@@ -918,7 +918,7 @@ async function startGame() {
   const loaded = await loadChapter();
   if (!loaded) {
     titleScreen();
-    if (loaded === null) coastLoadError(true);
+    if (loaded === null) wingLoadError(true);
     else if (unreadableSave !== null) showRecovery();
   } else {
     render();

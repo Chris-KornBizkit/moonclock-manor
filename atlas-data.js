@@ -62,7 +62,7 @@ function atlasParts(n,a,j) {
     set[7]=[a===3?"petal5":"optic4",a===4?theme[1]:"glass3"];
     set[9]=[own+[4,5,6,5,6][a],a===4?"steam5":a===1?theme[1]:"gear3"];
   }
-  if(b.post||b.coast) {
+  if(b.post||b.coast||b.grove) {
     // Previous stops supply the next chapter, with no dependency on optional deliveries.
     const previous=n===31?"parcel":"craft"+(n-1);
     set[1]=["cloth3",a===0?previous+3:a===2?"silk3":"sail3"];
@@ -70,6 +70,13 @@ function atlasParts(n,a,j) {
     set[6]=[fixture,a===3?previous+4:"gear3"];
     set[7]=[a===4?"petal5":"optic4",a===1&&other!=="glass"?other+4:"glass3"];
     set[9]=[own+[4,5,6,5,6][a],a===4?"steam5":a===2?previous+4:"gear3"];
+  }
+  if(b.grove) {
+    // Bring a piece of the previous ride up the tree. No optional harvests required.
+    if(a===1) set[1]=["cloth3",other+3];
+    if(a===2) set[4]=["wood4","vine3"];
+    if(a===3) set[7]=["petal5",own+4];
+    if(a===4) set[9]=[own+6,b.grove.drive];
   }
   if(a===2) set[2]=["brass3",own+4];
   if(set[j][0]===set[j][1]) set[j][0]="brass3";
@@ -85,7 +92,8 @@ function registerAtlasBook(b) {
   const n=b.number,store="voy"+n,family="craft"+n;
   b.store=store;
   b.family=family;
-  b.partner=b.coast?.partner??b.post?.partner??b.inn?.partner??partners[n-10];
+  b.extra=b.grove??b.coast??b.post??b.inn;
+  b.partner=b.extra?.partner??partners[n-10];
   b.tasks={};
   atlasFamilies.push({id:family,source:b.shop,items:b.chain,icon:family+6,needs:atlasKey(n,2)});
   atlasChapters.push({title:b.title,tasks:b.tasks,drawer:store,label:b.label,sources:[family,b.partner,"wood","gear"],store});
@@ -103,14 +111,14 @@ function registerAtlasBook(b) {
       const title=step===1?s.heading:step===7?s.place+"의 단서":step===13?s.challenge:s.work[slot];
       const story=step===1?s.opening:step===7?s.discovery:step===13?s.challenge:
         [s.place+"의 바닥부터 손봐요. "+(a?"다음 작업을 할 발판이 생겨요.":b.shop+"에서 "+b.chain[0]+"부터 합칠 수 있게 돼요."),
-         b.inn||b.post||b.coast?"‘"+s.work[1]+"’에 맞춰 재단해요. 다음에는 "+b.chain[2]+"에 표식을 새겨요.":"바람이 드는 틈을 막고 부드러운 천을 덧대요.",
+         b.extra?"‘"+s.work[1]+"’에 맞춰 재단해요. 다음에는 "+b.chain[2]+"에 표식을 새겨요.":"바람이 드는 틈을 막고 부드러운 천을 덧대요.",
          b.chain[2]+"에 문양을 새겨요. 선택한 표식이 "+s.place+"에 남아요.",
-         b.inn||b.post||b.coast?"이 작업을 마치면 ‘"+s.favor+"’ 의뢰도 받을 수 있어요.":"작은 부품을 손이 닿는 높이에 달아요. 주민의 부탁도 확인해 보세요.",
+         b.extra?"이 작업을 마치면 ‘"+s.favor+"’ 의뢰도 받을 수 있어요.":"작은 부품을 손이 닿는 높이에 달아요. 주민의 부탁도 확인해 보세요.",
          "잠시 머물 수 있는 자리를 꾸며요. 붓으로 언제든 다시 바꿀 수 있어요.",
          "현지에서 만든 "+b.chain[Number(atlasParts(n,a,slot)[0].slice(-1))-1]+"에 정교한 장식을 더해요.",
          "움직이는 부분이 걸리지 않게 조정해요.",
          "어두워져도 이곳을 찾을 수 있게 불을 밝혀요.",
-         b.inn||b.post||b.coast?"톱니를 돌려 보고 다음 공정에 쓸 ‘"+b.chain[[3,4,5,4,5][a]]+"’ 재료를 준비해요.":"톱니가 한 바퀴를 온전히 도는지 확인해요.",
+         b.extra?"톱니를 돌려 보고 다음 공정에 쓸 ‘"+b.chain[[3,4,5,4,5][a]]+"’ 재료를 준비해요.":"톱니가 한 바퀴를 온전히 도는지 확인해요.",
          a===4?b.ride+"의 첫 운행을 준비해요.":s.challenge+"에 쓸 마지막 부품을 맞춰요."][slot];
       const needs=kind==="craft"?atlasParts(n,a,slot):[(kind==="talk"?"guest":"ride")+n];
       const verb=kind==="talk"?"이야기":step===13?(a===4?"탑승하기":"도전하기"):atlasStyles[step]?"꾸미기":"완성하기";

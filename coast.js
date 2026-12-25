@@ -2,12 +2,12 @@
 
 // Attach the new records to the same registries used by the base game. This
 // runs once, after the story, stylesheet and mechanics have all arrived.
-function registerCoast(){
-  for(const story of coastStories){
+function registerStories(kind,stories){
+  for(const story of stories){
     const {title,label,host,trade,ride,shop,chain,routes,ending,acts}=story;
     district(title,label,host,trade,ride,shop,chain,routes,ending,acts.map(row=>row[0]));
     const book=atlasBooks.at(-1);
-    book.coast=story;
+    book[kind]=story;
     book.stops.forEach((stop,i)=>{
       const [,thanks,figure,trial,parts]=acts[i];
       Object.assign(stop,{figure,trial,parts,thanks});
