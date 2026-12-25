@@ -509,7 +509,7 @@ function showSettings() {
   const toggles = [["sound", "효과음"], ["motion","움직임 효과"]].map(([key,label]) =>
     `<button class="toggle" data-action="${key}"><strong>${label}</strong><span>${state[key] ? "켜짐" : "꺼짐"}</span></button>`).join("");
   const files = action("transfer", "<strong>저장 파일</strong><span>다른 기기로 옮기기 ›</span>", "toggle");
-  show("settings", "설정", toggles + files + `<p>${saveFailed ? "이 기기에 자동 저장할 수 없어요. 저장 파일을 내려받아 주세요." : "진행 상황은 이 브라우저에 자동 저장됩니다."}</p>`,
+  show("settings", "설정", toggles + files + (state.voy100?.welcome >= 0 ? action("road", "<strong>시즌 2</strong><span>미국 순회 ›</span>", "toggle") : "") + `<p>${saveFailed ? "이 기기에 자동 저장할 수 없어요. 저장 파일을 내려받아 주세요." : "진행 상황은 이 브라우저에 자동 저장됩니다."}</p>`,
     action("reset", "처음부터", "secondary") + action("help","놀이 방법"));
 }
 function help() {
@@ -727,7 +727,27 @@ board.addEventListener("click", event => {
   if (slot && event.detail === 0) selectSlot(Number(slot.dataset.index));
 });
 
+let loadingRoad = false;
+async function openRoad() {
+  if (loadingRoad || !(state.voy100?.welcome >= 0)) return;
+  loadingRoad = true;
+  try {
+    await Promise.all(["road-model.js","road-story.js","road.css"].map(wingFile));
+    await wingFile("road.js");
+    if (!(state.voy100?.welcome >= 0)) return;
+    closeDialog();
+    sceneCamera.stop();
+    roadView.open();
+  } catch {
+    show("coast-error", "노선표를 펼치지 못했어요", "<p>연결을 확인해 주세요. 저택의 기록은 그대로예요.</p>",
+      action("close","저택으로","secondary") + action("road","다시 시도"));
+  } finally {
+    loadingRoad = false;
+  }
+}
+
 const commands = {
+  road: openRoad,
   sceneFit:()=>sceneCamera.reset(),
   vista:openVista,
   ...deepCommands,
@@ -925,7 +945,7 @@ popup.addEventListener("click", event => {
   if (event.target === popup && currentDialog !== "train") closeDialog();
 });
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !popup.open && !$("#panorama")) {
+  if (event.key === "Escape" && !popup.open && !$("#road") && !$("#panorama")) {
     if (liveDecorKey === "all") return closeLiveDecor(true);
     if (benchOpen) return closeBench();
     selected = null;
@@ -942,7 +962,8 @@ async function startGame() {
     else if (unreadableSave !== null) showRecovery();
   } else {
     render();
-    if (isMailTask() && ["travelling","arrived"].includes(mailStatus())) shipping();
+    if (state.road?.active) await openRoad();
+    else if (isMailTask() && ["travelling","arrived"].includes(mailStatus())) shipping();
     else if (state.lake?.voyage) resumeSailing();
     else if (state.hill?.playing) openFinale();
     else if (state.forest?.trip && !state.forest.trip.paused) trainTrip();

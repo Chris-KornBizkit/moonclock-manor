@@ -31,6 +31,8 @@ function isManorSave(s) {
   if (!s.hill && (hillRooms.includes(s.room) || s.complete.some(k=>known(hillTasks,k)))) return false;
   if (!s.forest && (forestRooms.includes(s.room) || s.complete.some(k=>known(forestTasks,k)))) return false;
   if (!validAtlas(s,complete,record,unique,index)) return false;
+  if (s.road !== undefined && (!(s.voy100?.welcome >= 0) || typeof roadModel === "undefined" ||
+      !roadModel.valid(s.road))) return false;
   if (s.snow!==undefined) {
     if (!record(s.snow)||!s.sky||!complete("bloom60")||!validSnowSave(s,complete,unique,record)) return false;
   } else if (snowRooms.includes(s.room)||s.complete.some(k=>known(snowTasks,k))) return false;
@@ -156,7 +158,7 @@ document.querySelector("#saveFile").addEventListener("change", async event => {
     if (file.size > 524288) throw new Error();
     const backup = JSON.parse(await file.text());
     if (backup.game !== saveKey) throw new Error();
-    if (backup.state?.voy41 && !(await loadWings(savedWing(backup.state)))) return wingLoadError(false);
+    if (!(await loadSaveParts(backup.state))) return wingLoadError(false);
     if (!isManorSave(backup.state)) throw new Error();
     loaded = backup.state;
   } catch {
@@ -169,7 +171,7 @@ document.querySelector("#saveFile").addEventListener("change", async event => {
   const count = goals.filter(key=>loaded.complete.includes(key)).length;
   const warning = unreadableSave !== null || $("#titleScreen").hidden ? "이 브라우저의 진행 상황을 파일 내용으로 바꿀까요?" : "여기서 이어서 플레이할까요?";
   show("restore","저장 파일 불러오기",
-    `<p>제${number}장 · ${rooms[loaded.room]} · 목표 ${count} / ${goals.length}</p><p>${warning}</p>`,
+    `<p>제${number}장 · ${rooms[loaded.room]} · 목표 ${count} / ${goals.length}</p>${loaded.road ? "<p>시즌 2 · 미국 순회 " + loaded.road.progress + " / 650</p>" : ""}<p>${warning}</p>`,
     action("close","취소","secondary") + '<button class="primary" id="loadConfirmed">불러오기</button>');
   $("#loadConfirmed").onclick = () => {
     try {

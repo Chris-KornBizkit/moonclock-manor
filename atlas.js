@@ -33,7 +33,7 @@ const wingFiles=new Map();
 function wingFile(file){
   if(!wingFiles.has(file)){
     const css=file.endsWith(".css"),el=document.createElement(css?"link":"script");
-    const url=file+"?v=19";
+    const url=file+(/^(road|finale)/.test(file)?"?v=20":"?v=19");
     if(css){ el.rel="stylesheet"; el.href=url; }
     else el.src=url;
     wingFiles.set(file,new Promise((resolve,reject)=>{
@@ -43,6 +43,14 @@ function wingFile(file){
     }));
   }
   return wingFiles.get(file);
+}
+async function loadSaveParts(stored) {
+  if (stored?.voy41 && !(await loadWings(savedWing(stored)))) return false;
+  if (stored?.road !== undefined) {
+    try { await wingFile("road-model.js"); }
+    catch { return false; }
+  }
+  return true;
 }
 async function loadWings(last){
   const needed=wingBundles.filter(b=>b.first<=last&&!atlasBook(b.first));
@@ -123,7 +131,7 @@ function atlasObjective(){
   const info=end?"기념패　"+s.routes.length+" / 3":(g.act+1)+"막 · "+b.stops[g.act].place;
   updateMarkup($("#objective"),action("vopen",img(g.needs[0],label),"quest-icon")+
     action(end?"valbum-"+n:"vopen",`<strong>${end?b.ride:g.title}</strong><span>${info}</span>`,"quest-body")+
-    (n===100&&end?action("vceremony",s.welcome<0?"개장식":"엔딩"):nextAtlas(n+1)?action("vinvite-"+(n+1),(n+1)+"장 시작"):action("vopen",label)));
+    (n===100&&end?(s.welcome<0?action("vceremony","개장식"):action("road","시즌 2")):nextAtlas(n+1)?action("vinvite-"+(n+1),(n+1)+"장 시작"):action("vopen",label)));
 }
 function openAtlas(){
   const g=atlasNow();
@@ -307,6 +315,7 @@ function atlasAlbum(n,first=false){
   const start=first?`<button type="button" data-action="vista" class="hill-preview ${wingId(n,4)} medal-v vista-reward">${img("ride"+n)}<b>저택 전경 보기 ›</b></button>`:"";
   show((b.extra)&&first?"atlas-dialog inn-cover":"atlas-dialog",first?n+"장 완성 · "+b.ride:b.label+" 여행 수첩",start+
     `<p>${end?b.ending:b.gate?"첫 코스를 완주하면 다음 문이 열려요. 설계도에 기념패를 달아 보세요.":b.grove?"첫 기념패를 받으면 씨앗 봉투가 열려요. 마음에 드는 품종을 골라 옥상에 심어 보세요.":b.coast?"한 코스를 마치면 소라에 소리가 담겨요. 수첩에서 악보를 맞춰 보세요.":b.post?"한 코스를 마치면 우표첩에 배달할 편지가 나타나요. 다른 코스는 나중에 탈 수 있어요.":b.inn?"한 코스를 완주하면 객실 열쇠가 생겨요. 다른 코스는 언제든 돌아와서 탈 수 있어요.":"첫 운행에서 "+(n-9)+"시를 되찾고 세 코스의 기념패를 모아 보세요."}</p>`+invite+
+    (n===100&&s.welcome>=0?action("road","시즌 2 · 미국 순회","line7"):"")+
     (n===100&&end?action("vceremony",s.welcome<0?"시즌 1 개장식":"시즌 1 엔딩 다시 보기","line7"):"")+
     `<h3>${atlasNickname(n)??b.ride}　${s.routes.length} / 3</h3>`+cards+
     (s.routes.length===3?"<p>세 기념패를 모아 놀이기구 위에 왕관이 빛나요.</p>":"")+

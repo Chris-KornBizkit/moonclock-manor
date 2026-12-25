@@ -189,9 +189,9 @@ function gateAction(cmd,n,i){
        <p>모든 방과 수집 기록은 그대로 남아요. 문틈에 낯선 봉투가 끼어 있어요.</p>`,
        action("vplans-100","설계도","secondary small")+action("vnextcity","봉투 열기","primary small"));
   }
-  if(cmd==="vnextcity")show("atlas-dialog","시즌 2 예고 · 미국 뉴욕",
+  if(cmd==="vnextcity")show("atlas-dialog","시즌 2 · 뉴욕행, 백 번째 소인",
     `<div class="item-row">${img("cityMail")}<strong>오늘 오후 11시 59분</strong></div>
     <p>노란 택시가 지나가는 사진 뒷면에 휴대전화 번호가 적혀 있어요. 길 건너 세탁소 유리문에 우리 저택이 비쳐요.</p>
-    <p>“여긴 뉴욕이에요. 지하철 막차에서 내렸는데, 플랫폼에 손님을 기다리는 밤기차가 있어요. 이 표에 찍힌 달 모양을 아시나요?”</p>`,
-    action("go-parlor","응접실로","secondary small")+action("vista","저택 전경","primary small"));
+    <p>“여긴 뉴욕이에요. 지하철 막차에서 내렸는데, 플랫폼에 손님을 기다리는 밤기차가 있어요. 이 표에 찍힌 달 모양을 아시나요?”</p><p>미나의 사진 위에 백 칸짜리 노선표가 펼쳐져요. 첫 번째 칸에 호놀룰루의 붉은 우편함이 보여요.</p>`,
+    action("go-parlor","응접실로","secondary small")+action("vista","저택 전경","secondary small")+action("road","미국행 표","primary small"));
 }

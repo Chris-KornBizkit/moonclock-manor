@@ -487,7 +487,7 @@ async function loadChapter() {
   if (raw === null) return false;
   try {
     const stored = JSON.parse(raw);
-    if (stored?.voy41 && !(await loadWings(savedWing(stored)))) {
+    if (!(await loadSaveParts(stored))) {
       unreadableSave = raw;
       return null;
     }
