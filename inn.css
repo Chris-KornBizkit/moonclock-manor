@@ -1,0 +1,129 @@
+/* Sunrise guest wing. Images load only where their scenes are displayed. */
+.inncourt {background-image:url("assets/inncourt.webp")}
+.innbook {background-image:url("assets/innbook.webp")}
+.inndawn {background-image:url("assets/inndawn.webp")}
+.wing210 {background-image:url("assets/wing210.webp")}
+.wing211 {background-image:url("assets/wing211.webp")}
+.wing212 {background-image:url("assets/wing212.webp")}
+.wing213 {background-image:url("assets/wing213.webp")}
+.wing214 {background-image:url("assets/wing214.webp")}
+.course210 {background-image:url("assets/course210.webp")}
+.course211 {background-image:url("assets/course211.webp")}
+.course212 {background-image:url("assets/course212.webp")}
+.wing220 {background-image:url("assets/wing220.webp")}
+.wing221 {background-image:url("assets/wing221.webp")}
+.wing222 {background-image:url("assets/wing222.webp")}
+.wing223 {background-image:url("assets/wing223.webp")}
+.wing224 {background-image:url("assets/wing224.webp")}
+.course220 {background-image:url("assets/course220.webp")}
+.course221 {background-image:url("assets/course221.webp")}
+.course222 {background-image:url("assets/course222.webp")}
+.wing230 {background-image:url("assets/wing230.webp")}
+.wing231 {background-image:url("assets/wing231.webp")}
+.wing232 {background-image:url("assets/wing232.webp")}
+.wing233 {background-image:url("assets/wing233.webp")}
+.wing234 {background-image:url("assets/wing234.webp")}
+.course230 {background-image:url("assets/course230.webp")}
+.course231 {background-image:url("assets/course231.webp")}
+.course232 {background-image:url("assets/course232.webp")}
+.wing240 {background-image:url("assets/wing240.webp")}
+.wing241 {background-image:url("assets/wing241.webp")}
+.wing242 {background-image:url("assets/wing242.webp")}
+.wing243 {background-image:url("assets/wing243.webp")}
+.wing244 {background-image:url("assets/wing244.webp")}
+.course240 {background-image:url("assets/course240.webp")}
+.course241 {background-image:url("assets/course241.webp")}
+.course242 {background-image:url("assets/course242.webp")}
+.wing250 {background-image:url("assets/wing250.webp")}
+.wing251 {background-image:url("assets/wing251.webp")}
+.wing252 {background-image:url("assets/wing252.webp")}
+.wing253 {background-image:url("assets/wing253.webp")}
+.wing254 {background-image:url("assets/wing254.webp")}
+.course250 {background-image:url("assets/course250.webp")}
+.course251 {background-image:url("assets/course251.webp")}
+.course252 {background-image:url("assets/course252.webp")}
+.wing260 {background-image:url("assets/wing260.webp")}
+.wing261 {background-image:url("assets/wing261.webp")}
+.wing262 {background-image:url("assets/wing262.webp")}
+.wing263 {background-image:url("assets/wing263.webp")}
+.wing264 {background-image:url("assets/wing264.webp")}
+.course260 {background-image:url("assets/course260.webp")}
+.course261 {background-image:url("assets/course261.webp")}
+.course262 {background-image:url("assets/course262.webp")}
+.wing270 {background-image:url("assets/wing270.webp")}
+.wing271 {background-image:url("assets/wing271.webp")}
+.wing272 {background-image:url("assets/wing272.webp")}
+.wing273 {background-image:url("assets/wing273.webp")}
+.wing274 {background-image:url("assets/wing274.webp")}
+.course270 {background-image:url("assets/course270.webp")}
+.course271 {background-image:url("assets/course271.webp")}
+.course272 {background-image:url("assets/course272.webp")}
+.wing280 {background-image:url("assets/wing280.webp")}
+.wing281 {background-image:url("assets/wing281.webp")}
+.wing282 {background-image:url("assets/wing282.webp")}
+.wing283 {background-image:url("assets/wing283.webp")}
+.wing284 {background-image:url("assets/wing284.webp")}
+.course280 {background-image:url("assets/course280.webp")}
+.course281 {background-image:url("assets/course281.webp")}
+.course282 {background-image:url("assets/course282.webp")}
+.wing290 {background-image:url("assets/wing290.webp")}
+.wing291 {background-image:url("assets/wing291.webp")}
+.wing292 {background-image:url("assets/wing292.webp")}
+.wing293 {background-image:url("assets/wing293.webp")}
+.wing294 {background-image:url("assets/wing294.webp")}
+.course290 {background-image:url("assets/course290.webp")}
+.course291 {background-image:url("assets/course291.webp")}
+.course292 {background-image:url("assets/course292.webp")}
+.wing300 {background-image:url("assets/wing300.webp")}
+.wing301 {background-image:url("assets/wing301.webp")}
+.wing302 {background-image:url("assets/wing302.webp")}
+.wing303 {background-image:url("assets/wing303.webp")}
+.wing304 {background-image:url("assets/wing304.webp")}
+.course300 {background-image:url("assets/course300.webp")}
+.course301 {background-image:url("assets/course301.webp")}
+.course302 {background-image:url("assets/course302.webp")}
+
+.banner-inn {height:clamp(90px,17svh,160px);background-position:center;background-size:cover;border-radius:15px;display:flex;justify-content:center;align-items:end;box-shadow:inset 0 0 0 2px #8c4b28}
+.banner-inn b {background:#2a100cdb;color:#ffedbc;margin:7px;padding:.5em 1em;border-radius:22px;border:1px solid #e2af59;font-size:.88em}
+.keys-inn,.seats-inn {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.keys-inn {background:linear-gradient(#3e1e12,#703517);border:3px ridge #dca655;border-radius:16px;padding:8px 6px;margin-bottom:.8em}
+.key-inn {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:#29100ea8;border:1px solid #8a4b29;border-radius:14px;color:#ffe7b1;padding:.55em 0;font-size:clamp(11px,3.4vw,15px);min-width:0;line-height:1.35}
+.key-inn:disabled {color:#d2a384}
+.key-inn img,.key-inn svg {height:clamp(20px,4svh,42px);width:88%;object-fit:contain}
+.key-inn.gold-inn {border-color:#efc577;background:linear-gradient(140deg,#1b6766,#102f3c);box-shadow:inset 0 0 0 2px #042731}
+.key-inn.gold-inn small {color:#ffd38a}
+.key-inn:active:not(:disabled),.seat-inn:active:not(:disabled) {transform:translateY(2px)}
+.inn-note .item-row img {object-fit:contain}
+.inn-note p {text-align:left}
+.seats-inn {align-items:center;background:linear-gradient(#d6af7652,#ffefcf);border-radius:18px;padding:.66em .25em;margin-top:1em;border:1px solid #dda876}
+.seats-inn>img {grid-column:1/-1;margin:auto;height:clamp(54px,12svh,118px);width:80%;object-fit:contain}
+.seat-inn {padding:0;display:grid;grid-template-rows:auto auto;gap:.32em;color:#692e12;font-size:.84em}
+.seat-inn img {aspect-ratio:1;margin:auto;width:min(94%,60px);object-fit:contain;background:#122f34;border:2px ridge #dcac62;border-radius:50%}
+.seat-inn:disabled {opacity:.56}
+.inn-desk .inner p,.inn-table .inner p {margin-block:.65em}
+.loom-inn {display:flex;align-items:center;justify-content:center;gap:.75em}
+.swatch-inn {display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:clamp(83px,27vw,135px);margin:.48em 0;padding:4px;background:#643413;border-radius:11px}
+.swatch-inn i {display:grid;place-items:center;aspect-ratio:1;border-radius:5px;background:linear-gradient(145deg,#146860,#063941);color:#ffe49e;font-style:normal;border:1px dashed #f4dba5}
+.swatch-inn i:empty {background:linear-gradient(145deg,#ffaa69,#b53933);border-color:#ffb474}
+.trial-grid-v.weave-inn,.trial-grid-v.scale-inn {max-width:330px}
+.trial-grid-v.weave-inn .tile-v,.trial-grid-v.scale-inn .tile-v {aspect-ratio:auto;min-height:46px;font:800 .98em var(--serif)}
+.course-inn {isolation:isolate;background-position:50% 50%}
+.course-inn>svg {position:absolute;inset:0;width:100%;height:100%;stroke:#ffe7a0;stroke-width:.65;fill:none}
+.course-inn .trackbase-inn {stroke-width:2;stroke:#431e16ab}
+.car-inn {position:absolute;width:28%;height:39%;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 4px #331705ac)}
+.car-inn img {display:block;width:100%;height:100%;object-fit:contain}
+@media(prefers-reduced-motion:no-preference){
+  .travel-inn {animation:ride-inn .6s ease-in-out}
+}
+@keyframes ride-inn {
+  from {left:var(--px);top:var(--py)}
+  50% {transform:translate(-50%,-64%) rotate(-6deg)}
+}
+@media(max-width:360px),(max-height:660px){
+  .inn-desk .keys-inn {gap:3px;padding:5px 3px}
+  .key-inn {font-size:11px}
+  .inn-desk .inner,.inn-table .inner {padding-inline:12px}
+  .inn-table .banner-inn,.inn-desk .banner-inn {height:76px}
+  .inn-desk .inner p,.inn-table .inner p {font-size:.88em;line-height:1.45}
+  .inn-table .seats-inn {margin-top:.6em}
+}
