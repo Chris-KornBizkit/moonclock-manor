@@ -28,6 +28,20 @@ function isManorSave(s) {
   }
   if (!s.hill && (hillRooms.includes(s.room) || s.complete.some(k=>known(hillTasks,k)))) return false;
   if (!s.forest && (forestRooms.includes(s.room) || s.complete.some(k=>known(forestTasks,k)))) return false;
+  if (s.tide) {
+    const t=s.tide;
+    if (!record(t) || !s.playhouse || !complete("premiere") || !delivery(t.mail,"tideMail") ||
+        (tideRooms.includes(s.room) && !complete(tideGate[s.room])) ||
+        !Array.isArray(t.tiles) || t.tiles.length!==9 ||
+        !t.tiles.every((n,i)=>Number.isInteger(n) && n>=0 && n<tileTurns(i)) ||
+        (complete("relight") && !lightPath(t.tiles).solved) ||
+        !unique(t.relics) || !t.relics.every(n=>[1,2,3].includes(n)) ||
+        complete("waveRide")!==(t.relics.length>0)) return false;
+    const v=t.trip;
+    if (v!==null && (!record(v) || !unlockedTask("waveRide") || ![0,1,2,3].includes(v.height) ||
+        !["swing","catch","depths"].includes(v.phase) || (v.height===0 && v.phase!=="swing") ||
+        typeof v.paused!=="boolean")) return false;
+  } else if (tideRooms.includes(s.room) || s.complete.some(k=>known(tideTasks,k))) return false;
   if (s.playhouse) {
     const p=s.playhouse;
     const seat=n=>[0,1,2].includes(n);

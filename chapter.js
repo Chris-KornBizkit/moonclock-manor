@@ -12,7 +12,9 @@ const families = [
   { id: "vine", source: "유리 육묘함", items: ["꽃등 씨앗", "새싹 화분", "꽃등 덩굴", "꽃등 아치"], icon: "nursery", needs: "study" },
   { id: "steel", source: "선로 조립대", items: ["강철 띠", "짧은 레일", "긴 레일", "갈림 선로"], icon: "railbox", needs: "skylight" },
   { id: "carve", source: "조각칼 상자", items: ["피나무 토막","목마 머리","목마 흉상","목마 원형"], icon: "chisels", needs: "atelier" },
-  { id: "silk", source: "의상 바구니", items: ["비단실","금실 끈","술 장식","자수 안장"], icon: "costume", needs: "lounge" }
+  { id: "silk", source: "의상 바구니", items: ["비단실","금실 끈","술 장식","자수 안장"], icon: "costume", needs: "lounge" },
+  { id: "rope", source: "밧줄 감개", items: ["삼 섬유","꼰 노끈","정박 밧줄","선박 도르래"], icon: "reel6", needs: "market" },
+  { id: "optic", source: "렌즈 연마함", items: ["수정 조각","볼록 렌즈","삼각 프리즘","등대 렌즈"], icon: "lenskit", needs: "lamprotor" }
 ];
 
 const items = {};
@@ -40,6 +42,10 @@ items.scriptroll = { name:"첫 공연 대본" };
 items.crank = { name:"목마 캠축" };
 items.organ = { name:"손풍금" };
 items.stubs = { name:"첫 공연표" };
+items.chart6 = { name:"옛 항구 해도" };
+items.wheel6 = { name:"태엽 조타륜" };
+items.beam6 = { name:"등대 불빛" };
+items.seaglass6 = { name:"바다 보석" };
 
 const rooms = {
   parlor: "응접실",
@@ -56,7 +62,10 @@ const rooms = {
   oak: "나무집역",
   villa: "극장 별채",
   studio: "인형 공방",
-  theatre: "인형 대극장"
+  theatre: "인형 대극장",
+  harbor: "별물결 항구",
+  lightroom: "등대 등실",
+  wavepier: "고래 부두"
 };
 
 const mansionTasks = {
@@ -306,6 +315,68 @@ const theatreTasks = {
     story:"타고 싶은 목마를 고르세요. 오늘의 이야기는 내 자리에서 시작해요."
   }
 };
+const tideTasks = {
+  chartway: {
+    title:"항구 산책로 잇기", room:"villa", needs:["wood3","type2"], verb:"길 열기", unlocks:["premiere"],
+    story:"첫 공연표에 바닷물을 한 방울 떨어뜨리니 별채에서 항구로 이어지는 길이 보여요. 판재를 깔고 이정표에 이름을 새겨요."
+  },
+  market: {
+    title:"항구 야시장 꾸미기", room:"harbor", needs:["cloth3","glass2"], verb:"꾸미기", unlocks:["chartway"],
+    story:"좌판의 차양을 펴고 색유리 등을 걸어요. 밤바다를 보며 배를 기다릴 벤치도 골라 주세요."
+  },
+  crossing: {
+    title:"등대섬 나룻배 수리", room:"harbor", needs:["rope3","cedar3"], verb:"섬 건너기", unlocks:["market"],
+    story:"낡은 나룻배의 옆구리를 덧대고 굵은 밧줄을 묶어요. 등대지기가 쓰던 배를 타고 섬에 가요."
+  },
+  lamprotor: {
+    title:"등대 회전대 복원", room:"lightroom", needs:["gear3","brass3"], verb:"받침 세우기", unlocks:["crossing"],
+    story:"창을 닦고 회전대에 새 구동기를 넣어요. 받침 아래에서 등대지기의 렌즈 연마함을 찾았어요."
+  },
+  lanternroom: {
+    title:"등대 렌즈 조립", room:"lightroom", needs:["optic4","glass3"], verb:"등불 고르기", unlocks:["lamprotor"],
+    story:"둥근 창 안쪽에 층층이 빛을 모으는 렌즈를 끼워요. 저택에서 보일 불빛을 골라 주세요."
+  },
+  relight: {
+    title:"등대 빛길 잇기", room:"lightroom", needs:["beam6"], verb:"빛길 잇기", unlocks:["lanternroom"],
+    story:"빛이 세 별을 거쳐 바다로 나가도록 유리 조각을 돌려요. 세 번 깜박이면 옛 부두가 드러날 거예요."
+  },
+  tideMail: {
+    title:"밀물역에 해도 보내기", room:"post", needs:["type3","score2","chart6"], verb:"소인 찍기", unlocks:["market"],
+    story:"배에 남은 해도에 파도 소리를 옮겨 적었어요. 밀물역에 보내면 옛 놀이기구의 조타륜을 찾아 준대요."
+  },
+  quayBase: {
+    title:"고래 부두 다시 놓기", room:"wavepier", needs:["wood4","steel3"], verb:"널판 깔기", unlocks:["relight"],
+    story:"불빛이 닿는 자리에 잠긴 부두가 있어요. 레일 두 줄을 받치고 튼튼한 바닥을 올려요."
+  },
+  whaleHull: {
+    title:"고래 선체 만들기", room:"wavepier", needs:["cedar4","carve3"], verb:"고래 고르기", unlocks:["quayBase"],
+    story:"오리배 선체에 목각 기술로 지느러미를 붙여요. 바다 위를 날아오를 달고래를 골라 주세요."
+  },
+  whaleSeat: {
+    title:"좌석과 깃발 달기", room:"wavepier", needs:["silk3","cloth3"], verb:"깃발 고르기", unlocks:["whaleHull"],
+    story:"물보라를 맞아도 편안하도록 좌석을 누비고 뱃머리에 술 장식이 달린 깃발을 세워요."
+  },
+  arch6: {
+    title:"황동 지지탑 세우기", room:"wavepier", needs:["brass4","gear3"], verb:"지지탑 세우기", unlocks:["quayBase"],
+    story:"두 다리가 파도를 견디도록 황동 골조를 포개고 맨 위에 시계 축을 달아요."
+  },
+  rig6: {
+    title:"달고래 매달기", room:"wavepier", needs:["rope4"], verb:"도르래 달기", unlocks:["arch6","whaleSeat"],
+    story:"도르래에 두 가닥 줄을 걸고 객석을 들어 올려요. 고래의 꼬리가 바다에 닿을 듯해요."
+  },
+  winch6: {
+    title:"태엽 조타륜 연결", room:"wavepier", needs:["gear4","wheel6"], verb:"태엽 감기", unlocks:["rig6","tideMail"],
+    story:"밀물역에서 받은 조타륜에 구동기를 연결해요. 밧줄을 당길 때마다 한 단씩 더 높이 올라요."
+  },
+  buoys: {
+    title:"세 물빛 부표 띄우기", room:"harbor", needs:["optic3","rope2"], verb:"부표 띄우기", unlocks:["relight"],
+    story:"삼각 프리즘으로 등대 불빛을 나눠 세 부표에 담아요. 파도와 바람과 구름에 하나씩 빛이 걸렸어요."
+  },
+  waveRide: {
+    title:"달고래 바이킹 개장", room:"wavepier", needs:["seaglass6"], verb:"첫 탑승", unlocks:["winch6","buoys"],
+    story:"밧줄을 당겨 높이를 정하고 원하는 빛을 건져요. 첫 바다 보석을 항구로 가져오면 개장입니다."
+  }
+};
 // The order here drives the journal, save validation and workbench. Only
 // chapters explicitly started in this save expose their goals and drawers.
 const chapters = [
@@ -313,7 +384,8 @@ const chapters = [
   { title:"물 위에 찍는 소인", tasks:lakeTasks, drawer:"lake", label:"호숫가", sources:["glass","cedar","wood","gear"], store:"lake" },
   { title:"열네 번째 불빛", tasks:hillTasks, drawer:"hill", label:"언덕", sources:["brass","score","wood","gear"], store:"hill" },
   { title:"책장 끝의 종착역", tasks:forestTasks, drawer:"forest", label:"숲", sources:["vine","steel","wood","gear"], store:"forest" },
-  { title:"목마가 달리는 밤", tasks:theatreTasks, drawer:"playhouse", label:"극장", sources:["carve","silk","wood","gear"], store:"playhouse" }
+  { title:"목마가 달리는 밤", tasks:theatreTasks, drawer:"playhouse", label:"극장", sources:["carve","silk","wood","gear"], store:"playhouse" },
+  { title:"세 번 깜박인 등대", tasks:tideTasks, drawer:"tide", label:"항구", sources:["rope","optic","wood","gear"], store:"tide" }
 ];
 const tasks = {};
 const chapterOf = {};
@@ -355,7 +427,12 @@ const choices = {
   lamp: { label:"조명", values:["촛대","진주등"], need:"lounge" },
   puppet: { label:"무대 감독", values:["여우","토끼"], need:"director" },
   tent: { label:"목마 지붕", values:["루비","청록"], need:"canopyTop" },
-  march: { label:"반주", values:["은빛 왈츠","행진곡"], need:"pipe" }
+  march: { label:"반주", values:["은빛 왈츠","행진곡"], need:"pipe" },
+  stall6: { label:"야시장", values:["산호 상점","유리 상점"], need:"market" },
+  bench6: { label:"벤치", values:["바다색","산호색"], need:"market" },
+  glow6: { label:"등대 불빛", values:["꿀빛","얼음빛"], need:"lanternroom" },
+  hull6: { label:"달고래", values:["남빛 고래","노을 고래"], need:"whaleHull" },
+  flag6: { label:"깃발", values:["진홍색","청록색"], need:"whaleSeat" }
 };
 
 function newChapter() {
@@ -406,6 +483,7 @@ function progress(index = chapterIndex()) {
   return goals.filter(done).length + " / " + goals.length;
 }
 function canVisit(room) {
+  if (tideRooms.includes(room)) return done(tideGate[room]);
   if (room === "villa") return done("footbridge");
   if (room === "studio" || room === "theatre") return done("lounge");
   if (room === "library") return done("passage");
@@ -433,6 +511,10 @@ const available = task => unlocked(task) && !done(task);
 const installed = item => state.installed[state.task]?.includes(item);
 const count = item => state.board.filter(id => id === item).length;
 function owns(item) {
+  if (item === "chart6") return done("market");
+  if (item === "wheel6") return done("tideMail");
+  if (item === "beam6") return !!state.tide && lightPath(state.tide.tiles).solved;
+  if (item === "seaglass6") return !!state.tide?.relics.length;
   if (item === "scriptroll") return done("lounge");
   if (item === "crank") return done("stageMail");
   if (item === "organ") return state.playhouse?.cues===3;
@@ -483,6 +565,10 @@ function finishTask() {
   if (key === "bellMail") state.hill.mail = "collected";
   if (key === "pineMail") state.forest.mail = "collected";
   if (key === "stageMail") state.playhouse.mail = "collected";
+  if (key === "tideMail") state.tide.mail = "collected";
+  if (key === "chartway") state.room = "harbor";
+  if (key === "crossing") state.room = "lightroom";
+  if (key === "relight") state.room = "wavepier";
   if (key === "footbridge") state.room = "villa";
   if (key === "passage" || key === "homecoming") state.room = "library";
   if (key === "stairs") state.room = "saloon";

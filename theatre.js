@@ -127,11 +127,11 @@ function showObjective() {
   const hint=rehearsal?`신호 맞추기　${p.cues} / 3`:opened?`공연표　${p.tickets.length} / 3`:"세 자리 중 하나를 골라요";
   $("#objective").innerHTML=`<button class="quest-icon" data-action="openShow">${img(rehearsal?"organ":"whitehorse",label)}</button>
     <button class="quest-body" data-action="${opened?"playbills":"openShow"}"><strong>${opened?"동화 회전목마":tasks[state.task].title}</strong><span>${hint}</span></button>
-    ${action("openShow",label)}`;
+    ${canStartTide()&&!p.show?action("openShow",label,"secondary small replay-boat")+action("invite6","6장 시작"):action("openShow",label)}`;
 }
 const stageDirector=()=>choices.puppet.values[state.design.puppet]+" 감독";
 function openShow() {
-  if (!onShowTask()) return showGuide();
+  if (!onShowTask() && !done("premiere")) return showGuide();
   if (state.room!=="theatre") go("theatre",state.task);
   const p=state.playhouse;
   if (state.task==="cue") return rehearse();
@@ -217,7 +217,8 @@ function playbills(first=false,wasNew=false) {
   const note=first?"14 / 14　✦　동화 회전목마 개장!<br>다른 자리에 앉으면 새로운 동화가 시작돼요.":
     all?"세 가지 공연표를 모았어요! 극장 별채에 유리종 회전목마를 놓았어요.":"세 가지 표를 모으면 극장 별채에 유리종 회전목마가 생겨요.";
   show("playbills",first?"제5장 · 목마가 달리는 밤":`공연표 수첩　${p.tickets.length} / 3`,
-    `<div class="hill-preview bill-cover beacon">${img(all?"belljar":"stubs")}</div><p>${note}</p>${bills}`,
+    `<div class="hill-preview bill-cover beacon">${img(all?"belljar":"stubs")}</div><p>${note}</p>${bills}`+
+    (canStartTide()&&!p.show?action("invite6","6장 시작 · 항구 지도 펼치기","primary small"):""),
     action("go-villa","별채로","secondary small")+action("openShow",p.show?"이어 타기":"다시 타기","primary small"));
   if (all && wasNew) sparkle($(".bill-cover"));
 }

@@ -27,6 +27,7 @@ const taskSpots = {
   stairs:   { x: 49, y: 41, label: "나선 계단" },
   bellMail: { x: 80.8, y: 38, label: "종소리역 우편" },
   pineMail: { x: 80.8, y: 38, label: "솔방울역 우편" },
+  tideMail: { x: 80.8, y: 38, label: "밀물역 우편" },
   stageMail: { x: 80.8, y: 38, label: "가면역 우편" },
   seat:     { x: 26.2, y: 55.5, label: "창가 의자" },
   duck:     { x: 19.2, y: 43.0, label: "황동 오리" },
@@ -349,7 +350,7 @@ function updateBenchUI() {
   const canInstall = !isReady && available(state.task) &&
     task.needs.some(n => items[n].family && owns(n) && !installed(n));
 
-  const finale = atFinale() || onRailTask() || onShowTask();
+  const finale = atFinale() || onRailTask() || onShowTask() || onTideTask();
   const iconId = finale ? needId : ch1Done ? (state.design.cups ? "stars" : "berry") : (items[needId]?.family ? needId : "moon");
   const sub = ch1Done || finale ? "자유롭게 합성하기"
     : isReady ? "재료 준비 완료!"
@@ -361,6 +362,7 @@ function updateBenchUI() {
     <span class="bt-text"><strong>작업대</strong><span>${sub}</span></span>`;
 
   const needStatus = ch1Done ? "1장 복원 완료"
+    : onTideTask() ? done("waveRide") ? "6장 개장 완료" : state.task==="relight" ? "등대에서 빛길을 이으세요" : "고래 부두에서 탑승하세요"
     : onShowTask() ? done("premiere") ? "5장 개장 완료" : "무대에서 공연을 준비하세요"
     : onRailTask() ? done("homecoming") ? "4장 개장 완료" : "추가 재료가 필요 없어요"
     : atFinale() ? done("flight") ? "3장 개장 완료" : "추가 재료가 필요 없어요"

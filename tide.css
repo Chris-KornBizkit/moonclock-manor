@@ -1,0 +1,124 @@
+/* The harbor, the lantern room and the tide pier */
+.harbor {background-image:url("assets/harbor.webp")}
+.lightroom {background-image:url("assets/lightroom.webp")}
+.wavepier {background-image:url("assets/wavepier.webp")}
+.island {background-image:url("assets/island.webp")}
+.coralbay {background-image:url("assets/coralbay.webp")}
+.raynight {background-image:url("assets/raynight.webp");background-position:center 28%}
+.goldsky {background-image:url("assets/goldsky.webp")}
+.depths {background-image:url("assets/depths.webp")}
+.hill-preview.island {height:min(43svh,380px);background-position:50% 3%}
+.tide-invite .inner h2,.chapter-six .jewel-book .inner h2 {font-size:clamp(16px,5.1vw,22px);margin-inline:24px}
+.island span {position:absolute;bottom:5%;right:5%;width:32%;transform:rotate(11deg)}
+.island img {width:100%;filter:drop-shadow(0 4px 5px #170d0596)}
+.sea-prop,.sea-buoys,.beam-sweep,.swing-arm,.sea-whale,.sea-arch {position:absolute;pointer-events:none}
+.sea-prop img {object-position:center bottom;filter:drop-shadow(0 4px 3px #0d0c19a6)}
+.sea-stall {width:51%;height:39%;bottom:22%;left:1%;z-index:2}
+.sea-bench {width:44%;height:21%;right:4%;bottom:21%;z-index:2}
+.sea-clock {width:21%;height:32%;bottom:26%;right:10%}
+.sea-ferry {width:21%;height:13%;bottom:44%;left:49%;animation:harbor6 5s ease-in-out infinite}
+.sea-treasure {width:21%;height:16%;bottom:19%;left:40%;z-index:3}
+.sea-buoys {display:flex;justify-content:space-between;top:48%;width:21%;left:61%;transform:rotate(-9deg)}
+.sea-buoys i {width:23%;aspect-ratio:1;background:url("assets/buoy6.webp") center/contain no-repeat;filter:drop-shadow(0 0 4px #ffbc4a);animation:harbor6 3s ease-in-out infinite}
+.sea-buoys i:nth-child(2) {animation-delay:-1.5s}
+@keyframes harbor6 {50% {transform:translateY(-8%) rotate(4deg)}}
+.sea-lamp {width:61%;height:49%;left:19.5%;bottom:33%;z-index:2}
+.sea-base {width:67%;height:24%;bottom:21%;left:16.5%}
+.sea-base img,.sea-lamp img,.sea-deck img {object-fit:fill}
+.sea-kit {width:26%;height:16%;right:8%;bottom:19%;z-index:3}
+.beam-sweep {inset:0;--beam:#fff8b3;mix-blend-mode:screen}
+.ice-glow .beam-sweep {--beam:#9de9ff}
+.beam-sweep:before,.beam-sweep:after {content:"";position:absolute;inset:14% -20% 20%;background:radial-gradient(ellipse,var(--beam) 3%,transparent 66%);animation:light6 5s ease-in-out infinite}
+.beam-sweep:after {background:linear-gradient(90deg,transparent,var(--beam),transparent);clip-path:polygon(0 23%,50% 47%,100% 23%,100% 77%,50% 53%,0 77%);animation:sweep6 6s ease-in-out infinite}
+@keyframes light6 {50% {opacity:.45}}
+@keyframes sweep6 {0%,100% {transform:rotate(-15deg)}50% {transform:rotate(15deg)}}
+.tide-lit .beam-sweep {animation:triple6 1.5s ease-out}
+@keyframes triple6 {0%,33%,66% {opacity:0}15%,49%,82%,100% {opacity:1}}
+
+/* All moving pieces share a single pendulum pivot. */
+.sea-deck {bottom:14%;width:98%;height:16%;left:1%}
+.sea-crest {width:16%;height:10%;left:42%;bottom:14%;z-index:3}
+.sea-arch {inset:27% 6% 23%}
+.sea-arch i {position:absolute;inset:0;background:linear-gradient(90deg,#6b330c,#e69b27 16%,#fff6a9 41%,#b87019 70%,#743800 86%,#ffda6a);border:1px solid #e99d3d;box-shadow:0 2px 4px #230e06;border-radius:15px;width:6%;left:47%;transform-origin:50% 0;transform:skewX(-19deg)}
+.sea-arch i+i {transform:skewX(19deg)}
+.sea-pivot {top:20%;height:14%;left:38%;width:24%;z-index:4}
+.sea-pivot img {object-position:center}
+.swing-arm {top:27%;height:39%;width:64%;left:18%;z-index:2;transform-origin:50% 0;transform:rotate(var(--angle,0deg));transition:transform 1.05s cubic-bezier(.38,0,.62,1)}
+.swing-arm.rigged:before,.swing-arm.rigged:after {content:"";position:absolute;top:0;left:49%;width:2%;height:102%;background:repeating-linear-gradient(35deg,#683911 0,#eac67e 2px,#fff2b6 4px,#91642e 5px);box-shadow:0 0 1px #291304;transform-origin:50% 0;transform:skewX(-12deg)}
+.swing-arm.rigged:after {transform:skewX(12deg)}
+.sea-whale {left:0;bottom:-24%;height:54%;width:100%;z-index:1;filter:drop-shadow(0 5px 2px #1d0b0a88)}
+.sea-whale i {position:absolute;right:16%;width:21%;height:61%;top:-26%;z-index:-1}
+.swing-arm:not(.rigged) .sea-whale {bottom:-33%}
+.swing-arm.sailing {animation:pendulum6 4.4s cubic-bezier(.37,0,.63,1) infinite}
+@keyframes pendulum6 {0%,100% {transform:rotate(14deg)}50% {transform:rotate(-14deg)}}
+body:has(#popup[open]) #world :is(.sailing,.sea-ferry,.sea-buoys i),
+body:has(#popup[open]) #world .beam-sweep:before,
+body:has(#popup[open]) #world .beam-sweep:after {animation-play-state:paused}
+.sea-sample,.sea-vision,.swing-view {height:clamp(210px,40svh,375px)}
+.sea-sample .hill-set,.swing-view .hill-set {background-size:100% 100%}
+.sea-sample .sea-whale {height:66%}
+.sea-sample .sea-lamp {width:40%;left:30%}
+.sea-sample .sea-base {width:50%;left:25%}
+.sea-sample .sea-stall {left:4%}
+.sea-sample .sea-clock {bottom:29%}
+.sea-sample .sea-bench {right:7%}
+.swing-view {height:auto;aspect-ratio:1.05}
+.swing-view .swing-arm {height:36%;width:46%;left:27%}
+.swing-view .sea-whale {height:67%;bottom:-29%}
+.swing-view .sea-arch i,.sea-sample .sea-arch i {transform:skewX(-32deg)}
+.swing-view .sea-arch i+i,.sea-sample .sea-arch i+i {transform:skewX(32deg)}
+.swing-view .sea-crest {bottom:13%}
+.swing-scale {display:flex;justify-content:space-between;gap:4px}
+.swing-scale span {flex:1;padding:.3em .1em;border-radius:10px;background:#e7c99b;color:#56321e;font-size:.85em;white-space:nowrap}
+.swing-scale .at-level {color:#ffefb9;background:#145955;box-shadow:0 0 0 2px #c68229}
+.swing-scale img {height:2.2em;width:65%;display:block;object-fit:contain;margin:auto}
+.whale-ride .inner p {min-height:3.4em;margin:.7em 0 0}
+.whale-ride .footer {margin-top:.5em;gap:6px}
+.whale-ride .footer button {padding-inline:.84em;white-space:nowrap}
+.whale-ride [data-action="catch6"] {background:linear-gradient(#ae5c32,#8e2c17)}
+.sea-vision img {position:absolute;right:7%;bottom:6%;width:24%;height:30%;object-fit:contain;filter:drop-shadow(0 0 10px #ffe378);animation:jewel6 .65s ease-out}
+@keyframes jewel6 {from {transform:translateY(45%) rotate(-30deg) scale(.2)}}
+
+/* Three-by-three optical puzzle, with edge-to-edge tracks on each tile. */
+.lens-panel {margin:2.45em auto;width:min(94%,35svh,305px);display:grid;grid-template-columns:repeat(3,1fr);position:relative;border:5px ridge #d99646;border-radius:12px;background:#102639;box-shadow:0 4px 8px #79340673}
+.lens-panel strong {position:absolute;top:-2em;left:0;font-size:.9em}
+.lens-panel strong:last-child {top:auto;left:auto;right:0;bottom:-2em}
+.lens-panel.solved strong:last-child {color:#107163}
+.lens-tile {--ray:#9bb3c5;position:relative;aspect-ratio:1;border-radius:8px;background:radial-gradient(#214358,#0e1a31);box-shadow:inset 0 0 0 1.5px #c49a5d;isolation:isolate}
+.lens-tile.lit {--ray:#ffec91;background:radial-gradient(#448b8c,#104153)}
+.lens-tile i {position:absolute;background:var(--ray);z-index:-1}
+.lens-tile.lit i {box-shadow:0 0 10px #ffbd32}
+.lens-tile .edge1,.lens-tile .edge4 {top:0;left:45%;width:10%;height:50%}
+.lens-tile .edge2,.lens-tile .edge8 {top:45%;left:0;height:10%;width:50%}
+.lens-tile .edge4 {top:50%}
+.lens-tile .edge2 {left:50%}
+.lens-tile b {display:grid;place-items:center;width:45%;margin:auto;aspect-ratio:1;border-radius:50%;background:#18334d;border:2px solid var(--ray);color:var(--ray);font-size:clamp(16px,3svh,25px)}
+.lens-tile:nth-of-type(3n+2) b {background:#653348}
+.lens-tile.guide-turn {outline:4px solid #ffb537;outline-offset:-6px}
+.lens-tile:active {filter:brightness(1.55)}
+.lens-game .inner p {min-height:3.4em}
+.chapter-six :is(.journal-page,#drawerTabs) .segments button {min-width:42px;padding-inline:.13em}
+.chapter-six .tide-paint .segments button {padding-inline:.24em}
+#objective:has([data-action="invite6"]) :is(.primary,.secondary) {min-height:44px;white-space:nowrap}
+@media(max-width:600px) {
+  #objective:has([data-action="invite6"]) .quest-icon {display:none}
+  #objective:has([data-action="invite6"]) :is(.primary,.secondary) {padding-inline:.5em}
+  body.estate-mode #objective:has([data-action="invite6"]) {gap:.32em!important;padding-inline:.62em!important}
+  #objective:has([data-action="invite6"]) .quest-body {padding-left:0}
+  #objective:has([data-action="invite6"]) .quest-body strong {font-size:.98em}
+  .chapter-six .journal-page .segments {font-size:.87em}
+  .chapter-six .journal-page .footer button {padding-inline:.46em}
+  .chapter-six .inner h2 {font-size:1.37em}
+}
+@media(max-height:710px) {
+  .chapter-six :is(.jewel-book,.whale-ride,.lens-game,.tide-outfit,.tide-paint) .inner {padding:20px 14px 16px}
+  .sea-sample,.sea-vision {height:34svh}
+  .swing-view {width:min(100%,42svh)}
+  .chapter-six .bill-cover {height:15svh}
+  .whale-ride .footer button {padding-inline:.62em}
+  .whale-ride .inner p {margin-top:.5em}
+}
+@media(max-width:355px) {
+  .chapter-six :is(.journal-page,#drawerTabs) .segments button {min-width:37px;font-size:.94em}
+  .chapter-six .hill-actions .hill-link {font-size:12px;padding-inline:.55em}
+}

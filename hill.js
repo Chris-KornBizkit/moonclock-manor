@@ -4,7 +4,7 @@
 const hillRooms = ["saloon","terrace","summit"];
 const hillStyles = ["music","bridge","tune","cabin"];
 const isHillRoom = () => !!state.hill && hillRooms.includes(state.room);
-const usesOverlay = () => isEstateMode() || isHillRoom() || isForestRoom() || isTheatreRoom();
+const usesOverlay = () => isEstateMode() || isHillRoom() || isForestRoom() || isTheatreRoom() || isTideRoom();
 const canStartHill = () => !state.hill && done("album") && state.lake?.cards.rose && state.lake.cards.rail && !state.lake.voyage;
 const atFinale = () => !!state.hill && ["lights","flight"].includes(state.task);
 const tunes = [[523,659,784,880,784,659,587,523],[659,587,523,392,440,392,494,523]];
@@ -38,11 +38,12 @@ function hillMap() {
   const groups = [["본관",["parlor","hall","post","saloon"]],["호숫가",["garden","tea","dock"]],["언덕",["terrace","summit"]]];
   if (state.forest) groups.unshift(["북쪽 숲",forestRooms]);
   if (state.playhouse) groups.unshift(["철교 건너",theatreRooms]);
+  if (state.tide) groups.unshift(["바닷가",tideRooms]);
   const groupsHTML = groups.map(([name,ids])=>`<section class="region"><b>${name}</b><div>${ids.map(id=>{
     const mark = !canVisit(id) ? icon("lock") : id===state.room ? "현재" : tasks[state.task].room===id ? "✦" : icon("right");
     return `<button class="destination ${id}" data-action="go-${id}">${rooms[id]}<small>${mark}</small></button>`;
   }).join("")}</div></section>`).join("");
-  show("hill-map","저택 지도",groupsHTML,action(state.playhouse?"showGuide":state.forest?"forestGuide":"hillGuide","복원 안내","secondary small")+action("journal","저택 일지","primary small"));
+  show("hill-map","저택 지도",groupsHTML,action(state.tide?"tideGuide":state.playhouse?"showGuide":state.forest?"forestGuide":"hillGuide","복원 안내","secondary small")+action("journal","저택 일지","primary small"));
 }
 function hillGuide() {
   const lanes = [["저택 2층","stairs","music"],["장미원 길","bridge","pavilion"],["밤우편","bellMail","tune"],["관람차","spindle","lower","cabin","upper","lights","flight"]];
