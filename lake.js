@@ -15,7 +15,7 @@ function titleScreen() {
       <div class="crest">${img("moon")}</div>
       <h1>달태엽 저택</h1>
       <div class="flourish" aria-hidden="true">✧　✦　✧</div>
-      ${chapters.map((chapter, i) => `<button class="chapter-start" data-action="${i ? "intro" : "first"}">
+      ${chapters.slice(0,2).map((chapter, i) => `<button class="chapter-start" data-action="${i ? "intro" : "first"}">
         ${img(i ? "duck00" : "berry")}
         <span><small>제${i+1}장</small>${chapter.title}</span>
         ${icon("right")}</button>`).join("")}
@@ -47,6 +47,7 @@ function segmented(options, current) {
     `<button data-action="${cmd}" aria-pressed="${cmd===current}">${text}</button>`).join("")}</div>`;
 }
 function journalTabs(index) {
+  if (state.hill) return segmented([["bookOne","제1장"],["bookTwo","제2장"],["bookThree","제3장"]],["bookOne","bookTwo","bookThree"][index]);
   return segmented([["bookOne","제1장"],["bookTwo","제2장"]], index ? "bookTwo" : "bookOne");
 }
 function choiceTabs(key) {
@@ -63,10 +64,14 @@ function showDrawers(need) {
   if (lastNeed !== need) {
     if (["glass","cedar"].includes(need?.id)) state.lake.drawer = "lake";
     if (["cloth","type"].includes(need?.id)) state.lake.drawer = "house";
+    if (["brass","score"].includes(need?.id)) state.lake.drawer = "hill";
     lastNeed = need;
   }
-  $("#drawerTabs").innerHTML = segmented([["house","저택"],["lake","호숫가"]],state.lake.drawer);
-  const order = state.lake.drawer === "lake" ? ["glass","cedar","wood","gear"] : ["cloth","gear","wood","type"];
+  const tabs = [["house","저택"],["lake","호숫가"]];
+  if (state.hill) tabs.push(["hill","언덕"]);
+  $("#drawerTabs").innerHTML = segmented(tabs,state.lake.drawer);
+  const order = state.lake.drawer === "hill" ? ["brass","score","wood","gear"] :
+    state.lake.drawer === "lake" ? ["glass","cedar","wood","gear"] : ["cloth","gear","wood","type"];
   return order.map(id => families.find(family => family.id === id));
 }
 
@@ -119,6 +124,8 @@ function lakeRoom(room) {
     if (tasks[task].room === "tea") art.push(marker("task",tasks[task].title,50,task === "shutter" ? 53 : 49));
   }
   if (room === "dock") {
+    if (done("pavilion")) art.push(action("go-summit","언덕으로 "+icon("right"),"passage"));
+    if (state.hill) art.push(marker("sail","항해하기",58,32,"▶"));
     if (done("pier")) art.push(action("shop",img("jig","보트 창고 열기"),"boathouse"));
     else art.push('<div class="broken-jetty"></div>');
     if (done("hull")) art.push(`<div class="mooring ${done("paddle") ? "afloat" : ""}">${boat(design,done("launch"),true)}</div>`);
@@ -214,12 +221,13 @@ function voyageHint() {
 function voyageObjective() {
   const voyage = state.lake.voyage;
   const count = cardCount();
-  const label = voyage?.photo ? "엽서 꽂기" : voyage ? "항해 계속" : count === 2 ? "다시 타기" : "출항하기";
+  const label = voyage?.photo ? "엽서 꽂기" : voyage ? "항해 계속" : count === 2 ? "3장 시작" : "출항하기";
   const title = voyage ? routes[voyage.route].name : count === 2 ? "두 장의 파노라마" : "물 위에 소인 찍기";
   const details = count && !voyage ? "album" : "task";
   $("#objective").innerHTML = `<button class="quest-icon" data-action="${details}" aria-label="엽서 보기">${img(count ? "print" : "helm")}</button>
     <button class="quest-body" data-action="${details}"><strong>${title}</strong>
-      <span>호수 엽서 <b class="${count === 2 ? "ok" : ""}">${count} / 2</b></span></button>${action("sail",label)}`;
+      <span>호수 엽서 <b class="${count === 2 ? "ok" : ""}">${count} / 2</b></span></button>
+      ${canStartHill()?action("sail","다시 타기","secondary small replay-boat")+action("projectHill",label):action("sail",label)}`;
 }
 
 function routePicker() {
@@ -313,13 +321,13 @@ function albumDialog(headline) {
   const cards = state.lake.cards;
   const count = cardCount();
   const gallery = Object.entries(routes).map(([id,route]) =>
-    `<button class="keepsake" data-action="${cards[id] ? "view"+id : "sail"}">
+    `<button class="keepsake" data-action="${cards[id] ? "view"+id : state.lake.voyage ? "sail" : id}">
       ${cards[id] ? postcard(id,cards[id]) : '<span class="empty-card">'+stampShape(id)+'</span>'}
       <strong>${route.name}</strong><small>${cards[id] ? route.reward : "미수집"}</small></button>`).join("");
   const message = count===2 ? "두 엽서의 뒷면을 잇자 언덕 위에 관람차가 나타났어요." :
     count ? "제2장 완료! 남은 항로에서도 소인을 찍어 두 엽서의 뒷면을 이어 보세요." : "항해를 마치면 이곳에 엽서를 전시할 수 있어요.";
   show("souvenirs",headline || "호수 엽서첩 · "+count+" / 2",
-    albumFrame()+`<p>${message}</p><div class="route-options">${gallery}</div>`,
+    albumFrame()+`<p>${message}</p>`+(canStartHill()?action("projectHill","제3장 · 환등기에 비춰 보기","primary small"):"")+`<div class="route-options">${gallery}</div>`,
     action("go-tea","다실로","secondary")+action("sail",state.lake.voyage ? "항해 계속" : count===2 ? "다시 타기" : "출항하기"));
 }
 

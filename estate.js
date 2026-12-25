@@ -24,6 +24,8 @@ const estateViews = {
 
 // Pin & VFX anchor coordinates on the 1344x756 estate canvas (%)
 const taskSpots = {
+  stairs:   { x: 49, y: 41, label: "나선 계단" },
+  bellMail: { x: 80.8, y: 38, label: "종소리역 우편" },
   seat:     { x: 26.2, y: 55.5, label: "창가 의자" },
   duck:     { x: 19.2, y: 43.0, label: "황동 오리" },
   door:     { x: 38.2, y: 44.5, label: "유리문" },
@@ -269,6 +271,8 @@ function renderEstate() {
   }
 
   // 10. Floating Merge Mansion renovation pins for ALL currently available tasks on this estate!
+  if (done("stairs")) props.push(`<button class="ep-attic" data-action="go-saloon" aria-label="2층 음악실">${img("glass3")}</button>`);
+  if (done("music")) props.push(action("go-terrace","장미 테라스 "+icon("right"),"ep-passage to-terrace"));
   if (!liveDecorKey) {
     const visibleTasks = Object.keys(tasks).filter(key =>
       available(key) && estateRooms.includes(tasks[key].room) && taskSpots[key]
@@ -345,23 +349,24 @@ function updateBenchUI() {
   const canInstall = !isReady && available(state.task) &&
     task.needs.some(n => items[n].family && owns(n) && !installed(n));
 
-  const iconId = ch1Done ? (state.design.cups ? "stars" : "berry") : (items[needId]?.family ? needId : "moon");
-  const sub = ch1Done ? "자유롭게 합성하기"
+  const iconId = atFinale() ? needId : ch1Done ? (state.design.cups ? "stars" : "berry") : (items[needId]?.family ? needId : "moon");
+  const sub = ch1Done || atFinale() ? "자유롭게 합성하기"
     : isReady ? "재료 준비 완료!"
     : canInstall ? "부품 1개 준비 완료"
     : `${items[needId].name} 만들기`;
 
-  toggle.className = isReady || canInstall ? "ready-badge pulse" : (!ch1Done ? "pulse" : "");
+  toggle.className = isReady || canInstall ? "ready-badge pulse" : (!ch1Done && !atFinale() ? "pulse" : "");
   toggle.innerHTML = `<span class="bt-icon">${img(iconId)}<span class="bt-badge">${isReady ? "✓" : canInstall ? "1" : "+"}</span></span>
     <span class="bt-text"><strong>작업대</strong><span>${sub}</span></span>`;
 
   const needStatus = ch1Done ? "1장 복원 완료"
+    : atFinale() ? done("flight") ? "3장 개장 완료" : "추가 재료가 필요 없어요"
     : isReady ? `<b>✓ 재료 완성!</b> 저택에서 시공하세요`
     : `${items[needId].name} (${owns(needId) || installed(needId) ? "1 / 1" : "0 / 1"})`;
 
   header.innerHTML = `<span class="bh-item">${img(iconId)}</span>
     <div class="bh-copy">
-      <strong>${ch1Done ? "달태엽 저택 작업대" : task.title}</strong>
+      <strong>${ch1Done || atFinale() ? "달태엽 저택 작업대" : task.title}</strong>
       <span>${needStatus}</span>
     </div>
     ${isReady || canInstall ? action("goRenovate", isReady ? "시공하기 →" : "설치하기 →", "primary bh-go") : ""}
@@ -369,7 +374,7 @@ function updateBenchUI() {
 }
 
 function openBench() {
-  if (!isEstateMode()) return;
+  if (!usesOverlay()) return;
   if (popup.open) closeDialog();
   closeLiveDecor(true);
   benchOpen = true;
@@ -447,7 +452,7 @@ function triggerEstateRenovation(key) {
   else if (key === "mail") justPoppedProp = "mail";
   else if (key === "deck" || key === "ride") justPoppedProp = "ride";
 
-  const focusKey = key === "door" ? "door" : key;
+  const focusKey = estateViews[key] ? key : tasks[key].room;
   focusEstate(focusKey, true);
   renderEstate();
   spawnRenovationVFX(key);
@@ -637,6 +642,7 @@ function closeLiveDecor(discard = false) {
   }, { passive: false });
 
   window.addEventListener("resize", () => {
+    if (!scene.querySelector(".estate-stage")) return;
     if (liveDecorKey) focusDecorTarget();
     else if (isEstateMode()) applyCamera(false);
   });
@@ -647,7 +653,7 @@ const estateCommands = {
   closeBench,
   goRenovate() {
     closeBench();
-    focusEstate(state.task, true);
+    if (isEstateMode()) focusEstate(estateViews[state.task] ? state.task : tasks[state.task].room, true);
     taskDialog();
   },
   zoomIn() {

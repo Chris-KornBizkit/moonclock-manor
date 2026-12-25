@@ -6,7 +6,9 @@ const families = [
   { id: "wood", source: "목공 상자", items: ["짧은 판재", "맞댄 널판", "조립 패널", "바닥 모듈"], icon: "toolbox", needs: "seat" },
   { id: "type", source: "활자 서랍", items: ["낱개 활자", "역명 활자줄", "행선 소인틀"], icon: "mailbox", needs: "shelf" },
   { id: "glass", source: "유리 공예함", items: ["색유리 조각", "색유리 원판", "장미창"], icon: "glassbox", needs: "shutter" },
-  { id: "cedar", source: "조선용 나무틀", items: ["삼나무 쪽판", "휜 뱃전", "반쪽 선체", "오리배 선체"], icon: "jig", needs: "pier" }
+  { id: "cedar", source: "조선용 나무틀", items: ["삼나무 쪽판", "휜 뱃전", "반쪽 선체", "오리배 선체"], icon: "jig", needs: "pier" },
+  { id: "score", source: "악보 천공기", items: ["악보 조각", "두 마디 악보", "천공 악보", "고리 악보"], icon: "punch", needs: "music" },
+  { id: "brass", source: "황동 성형대", items: ["황동 막대", "바퀴살", "부채꼴 골조", "반원 골조"], icon: "former", needs: "pavilion" }
 ];
 
 const items = {};
@@ -22,6 +24,10 @@ for (const family of families) {
 items.letter = { name: "공방 봉투" };
 items.bearing = { name: "중심 베어링" };
 items.print = { name: "항해 엽서" };
+items.axle = { name: "관람차 주축" };
+items.barrel = { name: "오르골 원통" };
+items.musicbox = { name: "일곱 쌍의 추억" };
+items.admission = { name: "첫 승차권" };
 
 const rooms = {
   parlor: "응접실",
@@ -29,7 +35,10 @@ const rooms = {
   post: "우편 분류소",
   garden: "장미원",
   tea: "호수 다실",
-  dock: "선착장"
+  dock: "선착장",
+  saloon: "달빛 음악실",
+  terrace: "장미 테라스",
+  summit: "별빛 언덕"
 };
 
 const mansionTasks = {
@@ -117,10 +126,61 @@ const lakeTasks = {
     unlocks: ["launch"]
   }
 };
-const tasks = { ...mansionTasks, ...lakeTasks };
+const hillTasks = {
+  stairs: {
+    title:"접힌 계단 펴기", room:"hall", needs:["wood3","gear2"], verb:"손잡이 당기기", unlocks:["album"],
+    story:"회랑 끝에 접힌 나선 계단이 있어요. 발판을 대고 감개를 고치면 다실 위층으로 올라갈 수 있어요."
+  },
+  music: {
+    title:"달빛 음악실 꾸미기", room:"saloon", needs:["cloth3","glass3"], verb:"피아노 놓기", unlocks:["stairs"],
+    story:"의자에 방석을 깔고 둥근 창에 꽃빛을 들여요. 이 방의 첫 연주를 위해 피아노와 커튼을 골라 보세요."
+  },
+  bridge: {
+    title:"장미 아치교 잇기", room:"terrace", needs:["wood4","cloth2"], verb:"테라스 꾸미기", unlocks:["music"],
+    story:"석조 아치 위에 보행로를 깔고 장미 덩굴을 묶어요. 벤치에 앉으면 언덕까지 내다보여요."
+  },
+  pavilion: {
+    title:"언덕 대합실 열기", room:"summit", needs:["wood3","glass2"], verb:"등불 켜기", unlocks:["bridge"],
+    story:"유리문을 고치고 등불에 렌즈를 끼워요. 대합실 창고에 관람차 부품이 남아 있을까요?"
+  },
+  bellMail: {
+    title:"종소리역 밤우편", room:"post", needs:["type2","score3"], verb:"소인 찍기", unlocks:["music"],
+    story:"천공 악보를 보내면 옛 제작소에서 구멍 간격에 맞는 원통과 관람차 주축을 찾아 줄 거예요."
+  },
+  tune: {
+    title:"첫 곡 고르기", room:"saloon", needs:["score4","gear3","barrel"], verb:"곡 고르기", unlocks:["bellMail"],
+    story:"원통에 고리 악보를 감고 작은 구동기를 이어요. 관람차의 불빛이 연주에 맞춰 깨어날 거예요."
+  },
+  spindle: {
+    title:"관람차 주축 세우기", room:"summit", needs:["gear4","axle"], verb:"주축 걸기", unlocks:["pavilion","bellMail"],
+    story:"남아 있던 두 받침대를 일으켜 세우고, 제작소에서 보낸 주축에 큰 구동기를 연결해요."
+  },
+  lower: {
+    title:"아래쪽 바퀴 잇기", room:"summit", needs:["brass4"], verb:"반원 걸기", unlocks:["spindle"],
+    story:"황동 막대 8개로 첫 반원을 만들어요. 아래쪽 바퀴가 물에 비치면 커다란 원이 보일 거예요."
+  },
+  cabin: {
+    title:"14호 꾸미기", room:"summit", needs:["cloth3","glass2"], verb:"마감 고르기", unlocks:["lower"],
+    story:"내 방석과 같은 무늬로 첫 좌석을 만들어요. 14호의 지붕과 유리 빛을 나머지 열세 칸에도 입힙니다."
+  },
+  upper: {
+    title:"관람차 완성하기", room:"summit", needs:["brass4"], verb:"권양기 돌리기", unlocks:["cabin"],
+    story:"두 번째 반원을 올리면 바퀴가 둥글게 닫혀요. 복원한 열네 칸을 마주 보게 매달아 주세요."
+  },
+  lights: {
+    title:"일곱 쌍의 불 켜기", room:"summit", needs:["musicbox"], verb:"불 켜기", unlocks:["upper","tune"],
+    story:"저택에서 만난 물건의 짝을 찾아보세요."
+  },
+  flight: {
+    title:"14호 첫 손님 되기", room:"summit", needs:["admission"], verb:"탑승하기", unlocks:["lights"],
+    story:"승차권에 소인을 찍고 내 자리로 올라가요."
+  }
+};
+const tasks = { ...mansionTasks, ...lakeTasks, ...hillTasks };
 const chapters = [
   { title: "창밖의 첫 회전", goals: Object.keys(mansionTasks) },
-  { title: "물 위에 찍는 소인", goals: Object.keys(lakeTasks) }
+  { title: "물 위에 찍는 소인", goals: Object.keys(lakeTasks) },
+  { title: "열네 번째 불빛", goals: Object.keys(hillTasks) }
 ];
 const choices = {
   chair: { label: "창가 의자 위치", values: ["왼쪽 창가", "오른쪽 창가"], need: "seat" },
@@ -131,7 +191,14 @@ const choices = {
   table: { label: "차탁 위치", values: ["장미원 쪽", "철교 쪽"], need: "salon" },
   window: { label: "장미창", values: ["살구빛 동백", "청록빛 수련"], need: "salon" },
   duck: { label: "오리배 도색", values: ["흰 오리", "청둥오리"], need: "hull" },
-  awning: { label: "천막", values: ["줄무늬", "레이스"], need: "launch" }
+  awning: { label: "천막", values: ["줄무늬", "레이스"], need: "launch" },
+  piano: { label:"피아노", values:["월넛","상아색"], need:"music" },
+  drape: { label:"커튼", values:["벨벳","레이스"], need:"music" },
+  roses: { label:"장미", values:["진분홍","흰 장미"], need:"bridge" },
+  gardenSeat: { label:"가구", values:["긴 의자","찻상"], need:"bridge" },
+  melody: { label:"연주곡", values:["장미 왈츠","철교의 자장가"], need:"tune" },
+  roof: { label:"지붕", values:["왕관","초승달"], need:"cabin" },
+  pane: { label:"색유리", values:["호박색","청록색"], need:"cabin" }
 };
 
 function newChapter() {
@@ -174,13 +241,16 @@ function startLake() {
   save();
 }
 function chapterIndex() {
-  return state.lake ? 1 : 0;
+  return state.hill ? 2 : state.lake ? 1 : 0;
 }
 function progress(index = chapterIndex()) {
   const goals = chapters[index].goals;
   return goals.filter(done).length + " / " + goals.length;
 }
 function canVisit(room) {
+  if (room === "saloon") return done("stairs");
+  if (room === "terrace") return done("music");
+  if (room === "summit") return done("bridge");
   if (room === "tea") return !!state.lake;
   if (room === "dock") return done("salon");
   return room === "parlor" || done("door");
@@ -195,11 +265,14 @@ function save() {
 }
 
 const done = id => state.complete.includes(id);
-const unlocked = task => tasks[task].unlocks.every(done);
+const unlocked = task => (!hillTasks[task] || !!state.hill) && tasks[task].unlocks.every(done);
 const available = task => unlocked(task) && !done(task);
 const installed = item => state.installed[state.task]?.includes(item);
 const count = item => state.board.filter(id => id === item).length;
 function owns(item) {
+  if (item === "axle" || item === "barrel") return done("bellMail");
+  if (item === "musicbox") return state.hill?.lit === 7;
+  if (item === "admission") return !!state.hill?.picture;
   if (item === "print") return !!state.lake?.voyage?.photo;
   if (item === "letter") return done("duck") && !done("mail");
   if (item === "bearing") return done("mail") && !done("ride");
@@ -232,6 +305,8 @@ function finishTask() {
   state.complete.push(key);
   if (key === "mail") state.shipment = "collected";
   if (key === "lakeMail") state.lake.mail = "collected";
+  if (key === "bellMail") state.hill.mail = "collected";
+  if (key === "stairs") state.room = "saloon";
   if (key === "album") {
     const { route, photo } = state.lake.voyage;
     state.lake.cards[route] = photo;
@@ -241,6 +316,7 @@ function finishTask() {
   const remaining = chapters[chapterIndex()].goals.filter(available);
   if (key === "door") state.room = "hall";
   state.task = key === "lakeMail" ? "light" : remaining.find(id => tasks[id].room === state.room) ?? remaining[0] ?? key;
+  if (key === "bellMail") state.task = "tune";
   save();
 }
 
