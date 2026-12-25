@@ -1,4 +1,5 @@
 /* Sunrise guest wing. Images load only where their scenes are displayed. */
+.inn-cover .inner #dialogTitle {margin-inline:37px;font-size:clamp(16px,4.4vw,21px);text-wrap:balance}
 .inncourt {background-image:url("assets/inncourt.webp")}
 .innbook {background-image:url("assets/innbook.webp")}
 .inndawn {background-image:url("assets/inndawn.webp")}

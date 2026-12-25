@@ -28,7 +28,7 @@ function atlasInvite(n) {
   const text=n===21?"자정의 행렬이 끝났는데 종소리가 한 번 더 들려요. 미라가 담쟁이를 들추자 동관 열쇠 한 꾸러미가 쏟아져요.":n===10?state.snow.routes.length===3?
     "스노볼을 뒤집자 눈송이가 모래로 변해요. 금빛 모래시계에 ‘해가 두 번 지는 날’이라고 새겨져 있어요.":
     foxName()+"의 가방에 금빛 모래시계가 있어요. 윤이 승차권을 펼쳐요. ‘해가 두 번 지는 날, 사막의 역에서.’ 남은 소인은 나중에 모아도 돼요.":previous.ending;
-  show("atlas-dialog","제"+n+"장 · "+b.title,`<div class="hill-preview ${wingId(n,0)}"></div><p>${text}</p>
+  show(b.inn?"atlas-dialog inn-cover":"atlas-dialog","제"+n+"장 · "+b.title,`<div class="hill-preview ${wingId(n,0)}"></div><p>${text}</p>
     <div class="item-row">${img("ride"+n)}<strong>${b.ride}</strong>5막 · 65개</div>`,action("vbegin-"+n,b.stops[0].place+"에서 시작"));
 }
 function beginAtlas(n) {
@@ -237,7 +237,7 @@ function atlasAlbum(n,first=false){
   const invite=nextAtlas(n+1)?action("vinvite-"+(n+1),(n+1)+"장 시작 · "+atlasBook(n+1).label,"line7"):"";
   const ride=atlasBuilt(n,64)?action("vdepart-"+n,s.run?"이어 타기":end?"다시 타기":"첫 운행","primary small"):action("goal","현재 목표","primary small");
   const start=first?`<div class="hill-preview ${wingId(n,4)} medal-v">${img("ride"+n)}</div>`:"";
-  show("atlas-dialog",first?n+"장 완성 · "+b.ride:b.label+" 여행 수첩",start+
+  show(b.inn&&first?"atlas-dialog inn-cover":"atlas-dialog",first?n+"장 완성 · "+b.ride:b.label+" 여행 수첩",start+
     `<p>${end?b.ending:b.inn?"한 코스를 완주하면 객실 열쇠가 생겨요. 다른 코스는 언제든 돌아와서 탈 수 있어요.":"첫 운행에서 "+(n-9)+"시를 되찾고 세 코스의 기념패를 모아 보세요."}</p>`+invite+
     `<h3>${atlasNickname(n)??b.ride}　${s.routes.length} / 3</h3>`+cards+
     (s.routes.length===3?"<p>세 기념패를 모아 놀이기구 위에 왕관이 빛나요.</p>":"")+
