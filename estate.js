@@ -75,14 +75,7 @@ const cam = {
   x: 0.26,
   y: 0.56,
   zoom: 1.55,
-  initialized: false,
-  panning: false,
-  pointerId: null,
-  startX: 0,
-  startY: 0,
-  originX: 0,
-  originY: 0,
-  moved: false
+  initialized: false
 };
 
 let benchOpen = false;
@@ -110,11 +103,15 @@ function getFitZoom() {
   return Math.min(1, contain / getBaseScale());
 }
 
+const estateZoom = value => Math.min(2.35, Math.max(getFitZoom(), value));
+function cameraHeight() {
+  const bar = $("#decorBar");
+  return liveDecorKey && !bar.hidden && window.innerWidth <= window.innerHeight
+    ? bar.offsetTop + 56 : window.innerHeight;
+}
 function clampCamera(vh) {
   const vw = window.innerWidth;
-  const minZoom = getFitZoom();
-  const maxZoom = 2.35;
-  cam.zoom = Math.min(maxZoom, Math.max(minZoom, cam.zoom));
+  cam.zoom = estateZoom(cam.zoom);
   const scale = getBaseScale() * cam.zoom;
   const halfW = (vw / 2) / (ESTATE_W * scale);
   const halfH = (vh / 2) / (ESTATE_H * scale);
@@ -127,6 +124,8 @@ function updateWingBarState() {
   if (!bar) return;
   const isOverview = cam.zoom <= getFitZoom() + 0.08;
   const current = isOverview ? "overview" : activeWingFocus;
+  if (bar.dataset.focus === current) return;
+  bar.dataset.focus = current;
   for (const btn of bar.querySelectorAll("button")) {
     const id = btn.dataset.action?.slice(6);
     btn.setAttribute("aria-pressed", String(id === current));
@@ -137,9 +136,7 @@ function applyCamera(glide = false) {
   const stage = $(".estate-stage");
   if (!stage) return;
   const vw = window.innerWidth;
-  const bar = $("#decorBar");
-  const vh = liveDecorKey && !bar.hidden && vw <= window.innerHeight
-    ? bar.offsetTop + 56 : window.innerHeight;
+  const vh = cameraHeight();
   clampCamera(vh);
   const scale = getBaseScale() * cam.zoom;
   const tx = vw / 2 - cam.x * ESTATE_W * scale;
@@ -166,15 +163,17 @@ function ensureEstateDOM() {
   const world = $("#world");
   if (!world.querySelector(".estate-stage")) {
     world.className = "estate-world";
-    world.innerHTML = `${estateMaskSVG}
+    // A completed estate only needs the single, unmasked painting.
+    const finished = done("ride");
+    world.innerHTML = `${finished ? "" : estateMaskSVG}
       <div class="estate-stage">
-        <div class="estate-base"></div>
+        ${finished ? "" : `<div class="estate-base"></div>
         <div class="estate-zone z-seat" data-zone="seat"></div>
         <div class="estate-zone z-duck" data-zone="duck"></div>
         <div class="estate-zone z-door" data-zone="door"></div>
         <div class="estate-zone z-shelf" data-zone="shelf"></div>
         <div class="estate-zone z-mail" data-zone="mail"></div>
-        <div class="estate-zone z-deck" data-zone="deck"></div>
+        <div class="estate-zone z-deck" data-zone="deck"></div>`}
         <div class="estate-zone z-ride" data-zone="ride"></div>
         <div class="estate-props"></div>
         <div class="estate-vfx"></div>
@@ -335,7 +334,6 @@ function renderEstate() {
     applyCamera(false);
   }
 
-  updateBenchUI();
 }
 
 function updateBenchUI() {
@@ -378,11 +376,12 @@ function updateBenchUI() {
 
 function openBench() {
   if (!usesOverlay()) return;
+  sceneCamera.stop();
   if (popup.open) closeDialog();
   closeLiveDecor(true);
   benchOpen = true;
   document.body.classList.add("bench-open");
-  updateBenchUI();
+  drawBoard();
   play([392, 523], .14, .05);
 }
 
@@ -595,61 +594,6 @@ function closeLiveDecor(discard = false) {
   if (discard && isEstateMode()) renderEstate();
 }
 
-// Interactive Pan & Wheel Zoom on the Estate Viewport
-(function bindEstateCamera() {
-  const scene = document.querySelector("#scene");
-  if (!scene) return;
-
-  scene.addEventListener("pointerdown", event => {
-    if (!isEstateMode() || benchOpen || document.querySelector("#popup")?.open) return;
-    if (event.button !== 0 || !event.isPrimary) return;
-    if (event.target.closest("button")) return;
-    cam.panning = true;
-    cam.moved = false;
-    cam.pointerId = event.pointerId;
-    cam.startX = event.clientX;
-    cam.startY = event.clientY;
-    cam.originX = cam.x;
-    cam.originY = cam.y;
-    scene.setPointerCapture(event.pointerId);
-    scene.classList.add("panning");
-  });
-
-  scene.addEventListener("pointermove", event => {
-    if (!cam.panning || cam.pointerId !== event.pointerId) return;
-    const dx = event.clientX - cam.startX;
-    const dy = event.clientY - cam.startY;
-    if (Math.hypot(dx, dy) > 4) cam.moved = true;
-    const scale = getBaseScale() * cam.zoom;
-    cam.x = cam.originX - dx / (ESTATE_W * scale);
-    cam.y = cam.originY - dy / (ESTATE_H * scale);
-    applyCamera(false);
-  });
-
-  function stopPan(event) {
-    if (!cam.panning || cam.pointerId !== event.pointerId) return;
-    cam.panning = false;
-    cam.pointerId = null;
-    scene.classList.remove("panning");
-  }
-  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    scene.addEventListener(name, stopPan);
-  }
-
-  scene.addEventListener("wheel", event => {
-    if (!isEstateMode() || benchOpen || document.querySelector("#popup")?.open) return;
-    event.preventDefault();
-    const factor = event.deltaY < 0 ? 1.14 : 1 / 1.14;
-    cam.zoom *= factor;
-    applyCamera(false);
-  }, { passive: false });
-
-  window.addEventListener("resize", () => {
-    if (!scene.querySelector(".estate-stage")) return;
-    if (liveDecorKey) focusDecorTarget();
-    else if (isEstateMode()) applyCamera(false);
-  });
-})();
 
 const estateCommands = {
   openBench,

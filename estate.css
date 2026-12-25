@@ -4,6 +4,27 @@
 dialog { z-index: 50; }
 #toast { z-index: 45; }
 #particles { z-index: 46; }
+#world.tea, #world.dock, #world .hill-set { transform-origin:0 0 }
+#scene.panning { cursor:grabbing }
+#sceneReset {
+  position:absolute;z-index:15;left:12px;top:clamp(108px,16svh,166px);
+  padding:0 15px;min-height:44px;border:1px solid #efc06a;border-radius:26px;
+  background:linear-gradient(#64391af5,#301414f5);color:#ffebb3;font-size:13px;
+  box-shadow:0 2px 5px #190d0699;
+}
+body.bench-open #sceneReset, body.decorating #sceneReset {display:none}
+/* Only the foreground needs to animate behind a modal's blurred backdrop. */
+body:is(.bench-open, :has(> #popup[open])) #scene *,
+body:is(.bench-open, :has(> #popup[open])) #scene *::after {
+  animation-play-state:paused;
+}
+@media (max-aspect-ratio:1/1), (max-width:720px) {
+  /* The painting already covers the viewport on portrait screens. */
+  #world.hill-world::before {display:none}
+}
+@media (orientation:landscape) {
+  #sceneReset {top:auto;bottom:24%;left:18px}
+}
 
 /* Estate mode switches #scene into a full-screen interactive diorama viewport. */
 body.estate-mode #scene {
@@ -28,7 +49,7 @@ body.estate-mode #world {
   mask-image: none !important;
   overflow: hidden;
 }
-body.estate-mode #world > * { position: static; }
+body.estate-mode #world > * { position: absolute; }
 
 /* Pannable / zoomable 16:9 estate stage */
 .estate-stage {
@@ -57,11 +78,11 @@ body.estate-mode #world > * { position: static; }
   background: url("assets/estate-ruined.webp") center / 100% 100% no-repeat;
 }
 .estate-zone {
-  background: url("assets/estate-restored.webp") center / 100% 100% no-repeat;
+  background: center / 100% 100% no-repeat;
   opacity: 0;
   transition: opacity .85s ease, filter .9s ease;
 }
-.estate-zone.on { opacity: 1; }
+.estate-zone.on { opacity: 1; background-image:url("assets/estate-restored.webp"); }
 .estate-zone.revealing {
   animation: zoneBloom 1.15s ease-out;
 }

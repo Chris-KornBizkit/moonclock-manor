@@ -9,6 +9,7 @@ function titleScreen() {
   document.title = "달태엽 저택";
   const title = $("#titleScreen");
   $("#game").inert = true;
+  $("#game").hidden = true;
   title.hidden = false;
   title.innerHTML = `<div class="title-glints" aria-hidden="true">${$("#motes").innerHTML}</div>
     <div class="title-menu">
@@ -28,6 +29,7 @@ function enterGame() {
   $("#titleScreen").hidden = true;
   $("#titleScreen").replaceChildren();
   $("#game").inert = false;
+  $("#game").hidden = false;
   selected = undoBoard = null;
   cam.initialized = false;
   render();
@@ -72,7 +74,8 @@ function showDrawers(need) {
   const tabs = [["house","저택"],["lake","호숫가"]];
   if (state.hill) tabs.push(["hill","언덕"]);
   if (state.forest) tabs.push(["forest","숲"]);
-  $("#drawerTabs").innerHTML = segmented(tabs,state.lake.drawer);
+  const buttons = segmented(tabs,state.lake.drawer);
+  if ($("#drawerTabs").innerHTML !== buttons) $("#drawerTabs").innerHTML = buttons;
   const order = state.lake.drawer === "forest" ? ["vine","steel","wood","gear"] :
     state.lake.drawer === "hill" ? ["brass","score","wood","gear"] :
     state.lake.drawer === "lake" ? ["glass","cedar","wood","gear"] : ["cloth","gear","wood","type"];

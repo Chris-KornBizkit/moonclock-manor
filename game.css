@@ -23,7 +23,7 @@ button:hover { filter:brightness(1.1) }
 img { pointer-events:none; display:block; object-fit:contain }
 svg { width:1.35em;height:1.35em;flex-shrink:0;vertical-align:middle;pointer-events:none }
 #game { position:relative; height:100svh; min-height:520px; width:100%; overflow:hidden; isolation:isolate; }
-#scene { position:absolute; inset:0; background:#281512 url("assets/parlor.webp") center / 100% 100% no-repeat }
+#scene { position:absolute; inset:0; background:#281512 url("assets/parlor.webp") center / 100% 100% no-repeat;touch-action:none;overflow:hidden }
 #scene:after { content:""; position:absolute; inset:0; pointer-events:none; background:
   radial-gradient(ellipse 42% 23% at 5% 0%,#170907c9,transparent),
   linear-gradient(to bottom,#11070773,transparent 18%,transparent 72%,#19070480 100%),

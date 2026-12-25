@@ -214,37 +214,59 @@ function hintText() {
 }
 
 function drawBoard() {
+  objective();
+  if (usesOverlay()) {
+    updateBenchUI();
+    if (!benchOpen) return;
+  }
+
+  // Keep the 25 hit targets stable while the player taps and drags.
+  if (!board.children.length) {
+    board.innerHTML = state.board.map((_,i) => `<button class="slot" data-index="${i}"></button>`).join("");
+  }
   const showingTip = !done("seat") && state.board[11] === "cloth1" && state.board[12] === "cloth1" && selected === null;
-  board.innerHTML = state.board.map((id, index) => {
+  state.board.forEach((id, index) => {
+    const slot = board.children[index];
     const item = items[id];
     const matching = selected !== null && item?.next && state.board[selected] === id;
     const tip = showingTip && (index === 11 || index === 12);
-    const cls = selected === index ? "selected" : matching || tip ? "matching" : "";
-    return `<button class="slot ${cls}" data-index="${index}" aria-label="${item ? item.name : "빈칸"} ${index+1}" aria-pressed="${selected === index}">
-      ${item ? img(id) + `<span class="level">${item.level}</span>` : ""}
-      ${showingTip && index === 11 ? '<span class="hand">' + icon("hand") + '</span>' : ""}
-    </button>`;
-  }).join("");
+    const cls = selected === index ? "slot selected" : matching || tip ? "slot matching" : "slot";
+    if (slot.className !== cls) slot.className = cls;
+    const pressed = String(selected === index);
+    if (slot.getAttribute("aria-pressed") !== pressed) slot.setAttribute("aria-pressed",pressed);
+    const hand = showingTip && index === 11;
+    const content = (id ?? "") + (hand ? "-hand" : "");
+    if (slot.dataset.content === content) return;
+    slot.dataset.content = content;
+    slot.setAttribute("aria-label", (item ? item.name : "빈칸")+" "+(index+1));
+    slot.innerHTML = (item ? img(id) + `<span class="level">${item.level}</span>` : "") +
+      (hand ? '<span class="hand">' + icon("hand") + '</span>' : "");
+  });
   const need = items[currentNeed()].family;
   const drawers = showDrawers(need);
-  $("#drawers").innerHTML = drawers.map(family => {
+  const markup = drawers.map(family => {
     const locked = family.needs && !done(family.needs);
     const suggested = !locked && !ready() && available(state.task) && family === need && !showingTip;
     return `<button data-source="${family.id}" class="drawer ${locked ? "locked" : suggested ? "suggest" : ""}" aria-label="${family.source}${locked ? " 잠김" : ""}">
       ${img(family.icon)}${locked ? icon("lock") : ""}<span>${family.source}</span></button>`;
   }).join("");
+  const drawerBar = $("#drawers");
+  if (drawerBar.lastMarkup !== markup) {
+    drawerBar.innerHTML = markup;
+    drawerBar.lastMarkup = markup;
+  }
   $("#hint").innerHTML = `<div>${hintText()}</div>${undoBoard && selected === null ? round("undo", "undo", "작업 되돌리기") : ""}`;
   if ($(".return")) $(".return").title = $(".return").ariaLabel = "서랍에 되돌리기";
-  objective();
-  if (usesOverlay()) updateBenchUI();
 }
 function render() {
+  $("#game").hidden = false;
   document.body.classList.toggle("chapter-four",!!state.forest);
   document.body.classList.toggle("chapter-three",!!state.hill);
   document.body.classList.toggle("still", !state.motion);
   document.body.classList.toggle("chapter-two", !!state.lake);
   drawTools();
   roomArt();
+  sceneCamera.sync();
   drawBoard();
 }
 
@@ -263,6 +285,7 @@ function closeDialog() {
   draft = null;
 }
 function show(id, title, content, footer = "", dismiss = true) {
+  sceneCamera.stop();
   currentDialog = id;
   popup.className = id;
   popup.innerHTML = `<div class="paper inner">
@@ -379,7 +402,8 @@ function help() {
   show("help","놀이 방법", `<div class="chain">${img("cloth1")} + ${img("cloth1")} ${icon("right")} ${img("cloth2")}</div>
     <p>같은 물건 두 개를 겹치거나 차례로 눌러 한 단계 높은 물건을 만드세요. 아래 서랍을 누르면 재료가 하나씩 나와요.</p>
     <p>물건을 고르고 빈칸을 눌러 옮기거나 상자 버튼으로 서랍에 돌려놓으세요. 되돌리기 버튼으로 마지막 작업을 취소할 수 있어요.</p>
-    <p>목표를 눌러 만드는 법을 확인하고 부품을 설치하세요. 지도로 방을 옮기고 붓으로 저택을 다시 꾸밀 수 있어요.</p>`,action("close","알겠어요"));
+    <p>목표를 눌러 만드는 법을 확인하고 부품을 설치하세요. 지도로 방을 옮기고 붓으로 저택을 다시 꾸밀 수 있어요.</p>
+    <p>풍경 위에서 두 손가락을 벌리거나 오므리면 확대·축소돼요. 확대한 뒤 한 손가락으로 끌어 둘러보세요.</p>`,action("close","알겠어요"));
 }
 
 function photo() {
@@ -574,6 +598,7 @@ board.addEventListener("click", event => {
 });
 
 const commands = {
+  sceneFit:()=>sceneCamera.reset(),
   ...forestCommands,
   ...hillCommands,
   ...transferCommands,
@@ -651,7 +676,7 @@ const commands = {
     closeLiveDecor(true);
     save();
     closeDialog();
-    render();
+    $("#world").replaceChildren();
     titleScreen();
   }
 };
@@ -742,10 +767,12 @@ document.addEventListener("keydown", event => {
 });
 $("#motes").innerHTML = Array.from({length:28},(_,i) =>
   `<i style="left:${(i*47)%100}%;top:${(i*31)%89+7}%;animation-delay:-${i*.7}s"></i>`).join("");
-render();
 if (!existingGame) titleScreen();
-else if (isMailTask() && ["travelling","arrived"].includes(mailStatus())) shipping();
-else if (state.lake?.voyage) resumeSailing();
-else if (state.hill?.playing) openFinale();
-else if (state.forest?.trip && !state.forest.trip.paused) trainTrip();
+else {
+  render();
+  if (isMailTask() && ["travelling","arrived"].includes(mailStatus())) shipping();
+  else if (state.lake?.voyage) resumeSailing();
+  else if (state.hill?.playing) openFinale();
+  else if (state.forest?.trip && !state.forest.trip.paused) trainTrip();
+}
 if (saveFailed) toast("이 브라우저에서 저장 공간을 사용할 수 없어요.");
