@@ -332,3 +332,13 @@ dialog[open] {animation:appear .23s ease-out}
   .journal span {display:none}
   .inner h2 {font-size:1.35em}
 }
+
+/* The moon crest is the entry to the connected estate, including chapter 1. */
+#vistaLaunch {position:relative;pointer-events:auto;flex:none;min-width:40px;min-height:40px}
+#vistaLaunch span {position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);border:1px solid #ffdf8d;border-radius:20px;background:linear-gradient(#257364,#0b3e38);color:#fff2c9;box-shadow:0 1px 3px #25170d;font:800 clamp(11px,1.55svh,14px)/1.3 var(--serif);letter-spacing:.05em;padding:1px .5em;white-space:nowrap}
+#vistaLaunch[aria-busy=true] {opacity:.6}
+body:is(.bench-open,.decorating) #vistaLaunch{pointer-events:none}
+#popup .vista-link {display:flex;align-items:center;justify-content:center;gap:.5em;width:100%;margin-bottom:1em;min-height:46px}
+#popup .vista-link img {height:2.15em}
+#popup button.vista-reward {position:relative;display:block;color:#fff7d6}
+#popup .vista-reward b {position:absolute;bottom:6px;left:50%;transform:translateX(-50%);background:#382109e8;border:1px solid #f7c874;border-radius:20px;white-space:nowrap;padding:3px 12px;font-size:.87em}

@@ -1,0 +1,96 @@
+/* Fullscreen, with a single viewport-sized canvas even at maximum zoom. */
+#panorama {
+  position:fixed;inset:0;margin:0;padding:0;border:0;overflow:hidden;
+  width:100%;height:100%;max-width:none;max-height:none;background:#304836;
+  color:#ffefc6;font-family:var(--serif);font-weight:800;animation:none;
+  --rim:#f1c775;--oak:linear-gradient(#784327,#431e0e 95%);
+  --bevel:inset 0 0 0 2px #522309,inset 0 0 0 3px #ce8f46,0 2px 2px #2f1609,0 4px 11px #1e11096b;
+  --top:max(12px,env(safe-area-inset-top));--base:max(13px,env(safe-area-inset-bottom));
+}
+#panorama::backdrop{background:#122d21;backdrop-filter:none}
+body:has(#panorama[open]) #game *{animation-play-state:paused!important}
+#panorama canvas,.vista-vignette {position:absolute;inset:0;width:100%;height:100%}
+#panorama canvas {touch-action:none;outline:0;cursor:grab}
+#panorama canvas:active {cursor:grabbing}
+.vista-vignette {pointer-events:none;background:linear-gradient(#122b2391,transparent 13%,transparent 84%,#062a24af),radial-gradient(ellipse farthest-side,#0c281800 66%,#14270c12)}
+#panorama button{color:inherit;min-height:42px;min-width:42px;font-weight:800;line-height:1.25}
+#panorama button:disabled {opacity:.52;cursor:default}
+#panorama [hidden]{display:none!important}
+#panorama button:focus-visible{outline:3px solid white;outline-offset:1px}
+#panorama [data-v=close],.vista-zoom,.vista-menu,.vista-heading,.vista-mark,.vista-past{
+  border:1.5px solid var(--rim);box-shadow:var(--bevel);background:var(--oak);
+  text-shadow:0 2px 2px #3f170b;
+}
+#panorama [data-v=close],.vista-zoom,.vista-heading {position:absolute;top:var(--top);border-radius:26px}
+.vista-heading{left:14px;display:flex;align-items:center;gap:8px;padding:5px 21px 5px 7px;height:54px}
+.vista-heading img{width:40px;filter:drop-shadow(0 2px 2px #270d04)}
+.vista-heading b {display:block;font-size:17px;line-height:1.3;letter-spacing:.02em}
+.vista-heading small {display:block;color:#ffe4a4;font:700 12px/1.4 system-ui,sans-serif}
+#panorama [data-v=close],.vista-zoom{right:14px}
+#panorama [data-v=close]{height:46px;width:46px}
+#panorama .vista-zoom{top:calc(var(--top) + 64px);display:grid;width:46px;height:96px;padding:3px 0}
+#panorama .vista-zoom button+button{border-top:1px solid #ce9556}
+.vista-zoom svg,#panorama [data-v=close] svg{width:24px;height:24px}
+#panorama .vista-mark{position:absolute;transform:translate(-50%,-100%);padding:5px 12px;border-radius:20px;min-height:28px;
+  color:#fff8d1;white-space:nowrap;background:linear-gradient(#1d7566,#0a423e);font-size:13px}
+.vista-mark::after{content:"";position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);border:6px solid transparent;border-top:9px solid #ffde8c;border-bottom:0;filter:drop-shadow(0 2px 1px #422910)}
+.vista-foot{position:absolute;left:50%;bottom:var(--base);transform:translateX(-50%);width:min(464px,94vw);display:grid;gap:10px;justify-items:center;pointer-events:none}
+.vista-foot>*{pointer-events:auto}
+.vista-menu {display:grid;grid-template-columns:repeat(4,1fr);padding:4px;width:100%;border-radius:24px}
+#panorama .vista-menu button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:52px;font-size:13px;
+  border-radius:19px;text-shadow:0 2px 2px #301307;white-space:nowrap}
+#panorama .vista-menu button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #e7b861;background:linear-gradient(#278776,#10534c)}
+.vista-menu svg{color:#ffe5a5;width:23px;height:23px;filter:drop-shadow(0 2px 2px #291503)}
+.vista-tip{color:#fff5d4;background:#11271dd9;padding:6px 15px;border-radius:20px;text-align:center;font:700 12px/1.5 system-ui,sans-serif;text-shadow:0 1px 2px #142b20}
+#panorama .vista-tip button{color:var(--rim);text-decoration:underline}
+.vista-card,.vista-past {border-radius:23px;width:100%}
+.vista-card {color:#522815;background:radial-gradient(ellipse at center,#fff9e4,#ffe7b5);box-shadow:var(--bevel);border:2px solid #e4b467;padding:5px 12px 14px}
+.vista-row, .vista-past>div {display:flex;justify-content:space-between;align-items:center;text-align:center;gap:5px}
+.vista-row b {font-size:clamp(14px,4vw,18px);word-break:keep-all;line-height:1.36}
+.vista-meter {display:flex;gap:8px;align-items:center;padding:0 10px;margin:0 0 10px;color:#815022;font:700 12px/1.25 system-ui,sans-serif}
+.vista-meter i {background:#a37537;border-radius:8px;height:8px;flex:1;box-shadow:inset 0 2px 4px #31180e7d}
+.vista-meter em {display:block;height:100%;border-radius:inherit;background:linear-gradient(#47b794,#136c58);box-shadow:inset 0 0 0 1px #276853}
+.vista-rooms{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+#panorama .vista-rooms button {padding:5px 8px;border-radius:12px;flex:1 0 27%;background:linear-gradient(#218372,#12473e);border:1px solid #6d4026;box-shadow:inset 0 0 0 1px #ffd48a,0 2px 0 #794520;color:#fff9df;font-size:13px;word-break:keep-all}
+#panorama .vista-rooms button:disabled {background:#835b36;box-shadow:none;opacity:.76}
+.vista-rooms svg{width:14px;height:14px;margin-right:3px}
+.vista-past {padding:3px 20px 6px}
+.vista-past b {font-size:16px}
+#panorama .vista-past button{font-size:13px;text-decoration:underline;color:#ffdc8b}
+.vista-past input{display:block;accent-color:#f9c665;width:100%;height:38px;cursor:ew-resize;margin:0;touch-action:none}
+@media (max-height:550px) {
+  #panorama {--top:6px;--base:7px}
+  .vista-foot {gap:6px;width:min(420px,calc(100vw - 132px))}
+  #panorama .vista-menu button {min-height:40px;flex-direction:row;font-size:12px}
+  .vista-menu svg{width:18px;height:18px}
+  .vista-rooms{gap:3px}
+  #panorama .vista-rooms button{font-size:12px;min-height:36px}
+  .vista-meter{margin-bottom:5px}
+  .vista-card{padding:2px 8px 10px}
+}
+@media (max-width:360px){
+  #panorama .vista-mark{font-size:12px;padding-inline:8px}
+  #panorama .vista-rooms button{font-size:12px;padding-inline:4px}
+}
+
+.vista-past .vista-slider{display:flex;gap:10px;align-items:center}
+#panorama [data-v=play] {border:1px solid #d3a465;border-radius:50%;min-height:36px;min-width:36px;line-height:1;font:800 15px system-ui;background:#206456}
+.vista-foot .vista-fade{pointer-events:none;animation:vista-hint 4.5s both}
+@keyframes vista-hint{0%,78%{opacity:1}100%{opacity:0}}
+@media (max-width:600px),(max-height:550px) {
+  #panorama .vista-zoom{top:var(--top);right:66px;width:92px;height:46px;padding:0 3px;grid-template-columns:1fr 1fr}
+  #panorama .vista-zoom button+button{border-top:0;border-left:1px solid #ce9556}
+  .vista-heading {height:46px;left:10px;padding:4px 11px 4px 7px;gap:4px}
+  .vista-heading img {width:32px}
+  .vista-heading b {font-size:15px}
+}
+@media (max-width:325px){
+  .vista-heading img {display:none}
+  .vista-heading {padding-inline:14px}
+}
+@media (min-width:530px) and (max-height:550px){
+  .vista-foot:has(.vista-card:not([hidden])){width:min(48vw,380px);left:auto;right:10px;transform:none}
+  #panorama .vista-card:not([hidden])~.vista-menu button{font-size:11px;flex-direction:column}
+  #panorama .vista-card:not([hidden])~.vista-menu svg {width:17px;height:17px}
+  #panorama .vista-rooms button{font-size:11px;padding-inline:5px}
+}

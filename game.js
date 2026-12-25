@@ -363,6 +363,7 @@ function show(id, title, content, footer = "", dismiss = true) {
   sceneCamera.stop();
   currentDialog = id;
   popup.className = id;
+  if(id==="map"||id==="hill-map")content=action("vista",img("ui/moon")+"저택 전경 둘러보기"+icon("right"),"primary small vista-link")+content;
   popup.innerHTML = `<div class="paper inner">
     ${dismiss ? round("close", "close", "닫기") : ""}
     <h2 id="dialogTitle">${title}</h2>
@@ -447,6 +448,24 @@ function go(room, goal) {
   render();
   if (isEstateMode()) focusEstate(room, true);
   play([330,494]);
+}
+async function openVista(){
+  const crest=$("#vistaLaunch");
+  if(crest.hasAttribute("aria-busy")||benchOpen||liveDecorKey)return;
+  const before=currentDialog,room=state.room,task=state.task;
+  crest.setAttribute("aria-busy","true");
+  try{
+    await Promise.all([wingFile("vista.css"),wingFile("vista.js")]);
+    if(before===currentDialog&&room===state.room&&task===state.task&&!benchOpen&&!liveDecorKey){
+      sceneCamera.stop();
+      manorView.open();
+    }
+  }catch{
+    if(popup.open)show("vista-error","전경을 열지 못했어요","<p>연결을 확인하고 다시 시도해 주세요.</p>",action("map","지도 목록"));
+    else toast("전경을 불러오지 못했어요. 달 문장을 다시 눌러 보세요.");
+  }finally{
+    crest.removeAttribute("aria-busy");
+  }
 }
 function mapDialog() {
   if (state.hill) return hillMap();
@@ -710,6 +729,7 @@ board.addEventListener("click", event => {
 
 const commands = {
   sceneFit:()=>sceneCamera.reset(),
+  vista:openVista,
   ...deepCommands,
   ...skyCommands,
   ...snowCommands,
@@ -905,7 +925,7 @@ popup.addEventListener("click", event => {
   if (event.target === popup && currentDialog !== "train") closeDialog();
 });
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !popup.open) {
+  if (event.key === "Escape" && !popup.open && !$("#panorama")) {
     if (liveDecorKey === "all") return closeLiveDecor(true);
     if (benchOpen) return closeBench();
     selected = null;
