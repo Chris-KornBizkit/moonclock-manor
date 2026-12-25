@@ -191,10 +191,11 @@ function railObjective() {
   const title=opened?"반딧불 공중열차":tasks[state.task].title;
   const hint=opened?`꽃 수첩　${f.flowers.length} / 4`:trial?"서재의 모형 선로":"나무집역 → 북쪽 서재";
   $("#objective").innerHTML=`<button class="quest-icon" data-action="planRide">${img(trial?"minitree":carArt(state.design),label)}</button>
-    <button class="quest-body" data-action="${opened?"gardenBook":"planRide"}"><strong>${title}</strong><span>${hint}</span></button>${action("planRide",label)}`;
+    <button class="quest-body" data-action="${opened?"gardenBook":"planRide"}"><strong>${title}</strong><span>${hint}</span></button>
+    ${canStartShow()&&!f.trip?action("planRide",label,"secondary small replay-boat")+action("invitation5","5장 시작"):action("planRide",label)}`;
 }
 function openRail() {
-  if (!onRailTask()) return forestGuide();
+  if (!onRailTask() && !done("homecoming")) return forestGuide();
   closeBench();
   const f=state.forest;
   if (f.trip) {
@@ -225,7 +226,7 @@ function switchPanel(running=false) {
 }
 function chooseRoad() {
   const f=state.forest;
-  if (!onRailTask() || f.trip) return;
+  if ((!onRailTask() && !done("homecoming")) || f.trip) return;
   if (!f.tested) {
     f.tested=true;
     return complete();
@@ -305,7 +306,8 @@ function arrival(first,unlocked=false) {
     unlocked?"네 가지 꽃이 모두 피었어요. 서재 책장에 사계절 유리돔이 놓였어요!":"새로 피운 꽃은 대온실에서 계속 볼 수 있어요.";
   show("rail-end",first?"제4장 · 책장 끝의 종착역":unlocked?"사계절 유리돔":"오늘의 꽃길",
     (unlocked?globeShelf():northView())+
-    `<div class="light-jar">${bouquet(f.flowers)} ${f.flowers.length} / 4</div><p>${note}</p>`,
+    `<div class="light-jar">${bouquet(f.flowers)} ${f.flowers.length} / 4</div><p>${note}</p>`+
+    (canStartShow()?action("invitation5","5장 시작 · 철교 건너편"):""),
     action("go-dome","대온실로","secondary small")+action("gardenBook",unlocked?"조명 고르기":"꽃 수첩 보기","primary small"));
 }
 function globeShelf() {

@@ -49,9 +49,9 @@ function segmented(options, current) {
     `<button data-action="${cmd}" aria-pressed="${cmd===current}">${text}</button>`).join("")}</div>`;
 }
 function journalTabs(index) {
-  if (state.forest) return segmented([["bookOne","제1장"],["bookTwo","제2장"],["bookThree","제3장"],["bookFour","제4장"]],["bookOne","bookTwo","bookThree","bookFour"][index]);
-  if (state.hill) return segmented([["bookOne","제1장"],["bookTwo","제2장"],["bookThree","제3장"]],["bookOne","bookTwo","bookThree"][index]);
-  return segmented([["bookOne","제1장"],["bookTwo","제2장"]], index ? "bookTwo" : "bookOne");
+  const buttons=chapters.slice(0,chapterIndex()+1).map((_,i)=>
+    [["bookOne","bookTwo","bookThree","bookFour"][i] ?? "book-"+i, "제"+(i+1)+"장"]);
+  return segmented(buttons,buttons[index][0]);
 }
 function choiceTabs(key) {
   return segmented([["houseStyle","본관과 장미원"],["lakeStyle","다실과 오리배"]], key === "all" ? "houseStyle" : "lakeStyle");
@@ -65,21 +65,15 @@ function showDrawers(need) {
     return families.slice(0,4);
   }
   if (lastNeed !== need) {
-    if (["glass","cedar"].includes(need?.id)) state.lake.drawer = "lake";
-    if (["cloth","type"].includes(need?.id)) state.lake.drawer = "house";
-    if (["brass","score"].includes(need?.id)) state.lake.drawer = "hill";
-    if (["vine","steel"].includes(need?.id)) state.lake.drawer = "forest";
+    if (need && !["wood","gear"].includes(need.id)) state.lake.drawer = drawerFor(need.id);
     lastNeed = need;
   }
-  const tabs = [["house","저택"],["lake","호숫가"]];
-  if (state.hill) tabs.push(["hill","언덕"]);
-  if (state.forest) tabs.push(["forest","숲"]);
+  const accessible = chapters.slice(0,chapterIndex()+1);
+  const tabs = accessible.map(c=>[c.drawer,c.label]);
   const buttons = segmented(tabs,state.lake.drawer);
   if ($("#drawerTabs").innerHTML !== buttons) $("#drawerTabs").innerHTML = buttons;
-  const order = state.lake.drawer === "forest" ? ["vine","steel","wood","gear"] :
-    state.lake.drawer === "hill" ? ["brass","score","wood","gear"] :
-    state.lake.drawer === "lake" ? ["glass","cedar","wood","gear"] : ["cloth","gear","wood","type"];
-  return order.map(id => families.find(family => family.id === id));
+  const tab = accessible.find(c=>c.drawer === state.lake.drawer) ?? chapters[0];
+  return tab.sources.map(id => families.find(family => family.id === id));
 }
 
 function selectDrawer(name) {

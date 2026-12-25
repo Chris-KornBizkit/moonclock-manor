@@ -91,7 +91,8 @@ function marker(key, label, x, y, symbol = "!") {
   return `<button class="marker" style="left:${x}%;top:${y}%" data-action="${key}" aria-label="${label}" title="${label}"><span>${symbol}</span></button>`;
 }
 function roomArt() {
-  document.body.classList.toggle("hill-room", isHillRoom() || isForestRoom());
+  document.body.classList.toggle("hill-room", isHillRoom() || isForestRoom() || isTheatreRoom());
+  if (isTheatreRoom()) return renderTheatreRoom();
   if (isForestRoom()) return renderForestRoom();
   if (isHillRoom()) return renderHillRoom();
   if (isEstateMode()) {
@@ -158,6 +159,7 @@ function currentNeed() {
 }
 
 function objective() {
+  if (onShowTask()) return showObjective();
   if (onRailTask()) return railObjective();
   if (atFinale()) return finaleObjective();
   const task = tasks[state.task];
@@ -200,6 +202,7 @@ function hintText() {
     return `<strong>${item.name}</strong> ${used ? action("task", "목표에 사용", "inline") : item.next ? "→ " + items[item.next].name : "· 최고 단계"}${action("return",icon("box"),"return")}`;
   }
   if (state.task === "album") return voyageHint();
+  if (onShowTask()) return state.task==="cue" ? "감독의 그림자를 보고 소품을 골라요" : "목마를 타고 공연표를 모아 보세요";
   if (onRailTask()) return done("homecoming") ? "꽃 수첩에서 남은 길을 확인하세요" : "책장 위에서 열차가 다닐 길을 골라 보세요";
   if (atFinale()) return state.task === "lights" ? "추억의 짝을 찾아 주세요" : "14호에 앉아 내 저택을 둘러보세요";
   if (done("ride") && !state.lake) return "동쪽 창을 열고 호수로 떠나세요";
@@ -261,6 +264,7 @@ function drawBoard() {
 function render() {
   $("#game").hidden = false;
   document.body.classList.toggle("chapter-four",!!state.forest);
+  document.body.classList.toggle("chapter-five",!!state.playhouse);
   document.body.classList.toggle("chapter-three",!!state.hill);
   document.body.classList.toggle("still", !state.motion);
   document.body.classList.toggle("chapter-two", !!state.lake);
@@ -271,6 +275,11 @@ function render() {
 }
 
 function closeDialog() {
+  if (currentDialog === "stage-ride" && state.playhouse?.show) {
+    state.playhouse.show.paused = true;
+    save();
+    objective();
+  }
   if (currentDialog === "train-trip" && state.forest?.trip) {
     state.forest.trip.paused = true;
     save();
@@ -297,6 +306,7 @@ function show(id, title, content, footer = "", dismiss = true) {
   popup.scrollTop = 0;
 }
 function taskDialog() {
+  if (onShowTask()) return openShow();
   if (onRailTask()) return openRail();
   if (atFinale()) return openFinale();
   if (state.task === "album") return resumeSailing();
@@ -368,7 +378,7 @@ function go(room, goal) {
 function mapDialog() {
   if (state.hill) return hillMap();
   const locations = Object.entries(rooms).map(([room, name]) => {
-    if (hillRooms.includes(room) || forestRooms.includes(room)) return "";
+    if (hillRooms.includes(room) || forestRooms.includes(room) || theatreRooms.includes(room)) return "";
     if (!state.lake && ["tea","dock"].includes(room)) return "";
     const locked = !canVisit(room);
     const label = locked ? icon("lock") : room === state.room ? "현재 위치" : icon("right");
@@ -389,6 +399,9 @@ function journal(index = chapterIndex()) {
   if (index === 2 && canStartForest()) footer += action("northPhoto","4장 시작","primary small");
   if (index === 3) footer = action("forestGuide","복원 안내","secondary small")+
     (done("homecoming")?action("gardenBook","꽃 수첩"):action("goal","현재 목표"));
+  if (index === 3 && canStartShow()) footer += action("invitation5","5장 시작","primary small");
+  if (index === 4) footer = action("showGuide","복원 안내","secondary small")+
+    (done("premiere")?action("playbills","공연표 수첩"):action("goal","현재 목표"));
   show("journal-page", "저택 일지", `${tabs}<p>제${index+1}장 · ${chapters[index].title}　<b>${progress(index)}</b></p>${entries}`,footer);
 }
 function showSettings() {
@@ -413,6 +426,7 @@ function photo() {
 }
 function finish() {
   if (!ready() || !available(state.task)) return;
+  if (theatreStyles.includes(state.task)) return theatreStyle(state.task,true);
   if (forestStyles.includes(state.task)) return forestStyle(state.task,true);
   if (hillStyles.includes(state.task)) return hillStyle(state.task,true);
   if (["seat","deck","ride","salon","hull","launch"].includes(state.task)) return choose(state.task);
@@ -454,6 +468,7 @@ function complete() {
     else if (lakeTasks[key]) lakeFinished(key);
     else if (hillTasks[key]) hillFinished(key);
     else if (forestTasks[key]) forestFinished(key);
+    else if (theatreTasks[key]) theatreFinished(key);
     else toast(tasks[key].finish ?? "원형 데크를 완성했어요!");
   };
   if (beat) setTimeout(after, beat);
@@ -461,24 +476,21 @@ function complete() {
 }
 
 function isMailTask(key=state.task) {
-  return ["mail","lakeMail","bellMail","pineMail"].includes(key);
+  return ["mail","lakeMail","bellMail","pineMail","stageMail"].includes(key);
 }
 function mailStatus() {
-  if (state.forest) return state.forest.mail;
-  if (state.hill) return state.hill.mail;
-  return state.lake ? state.lake.mail : state.shipment;
+  return state[chapters[chapterIndex()].store]?.mail ?? state.shipment;
 }
 function setMailStatus(value) {
-  if (state.forest) { state.forest.mail = value; return; }
-  if (state.hill) { state.hill.mail = value; return; }
-  if (state.lake) state.lake.mail = value;
-  else state.shipment = value;
+  const chapter=state[chapters[chapterIndex()].store];
+  if (chapter) chapter.mail=value;
+  else state.shipment=value;
 }
 let deliveryTimer;
 function shipping() {
-  const station = state.forest ? "솔방울역" : state.hill ? "종소리역" : state.lake ? "호수역" : "공방 역";
+  const station = state.playhouse ? "가면역" : state.forest ? "솔방울역" : state.hill ? "종소리역" : state.lake ? "호수역" : "공방 역";
   if (mailStatus() === "stamped") {
-    show("stamped", station + "으로", `<div class="dispatch">${img(state.forest ? "tracing" : state.hill ? "score3" : state.lake ? "print" : "letter")}${img("lever")}</div><p>소인을 찍었어요. 손잡이를 당기면 오늘의 마지막 밤기차가 출발합니다.</p>`, action("dispatch", "발송 손잡이 당기기"));
+    show("stamped", station + "으로", `<div class="dispatch">${img(state.playhouse ? "scriptroll" : state.forest ? "tracing" : state.hill ? "score3" : state.lake ? "print" : "letter")}${img("lever")}</div><p>소인을 찍었어요. 손잡이를 당기면 오늘의 마지막 밤기차가 출발합니다.</p>`, action("dispatch", "발송 손잡이 당기기"));
   } else if (mailStatus() === "travelling") {
     show("train", "밤기차가 달려갑니다", `<div class="railway">${img("train")}</div><p>저택 승강장　↔　${station}</p>`,action("arrive","도착 장면으로","secondary"),false);
     clearTimeout(deliveryTimer);
@@ -599,12 +611,14 @@ board.addEventListener("click", event => {
 
 const commands = {
   sceneFit:()=>sceneCamera.reset(),
+  ...theatreCommands,
   ...forestCommands,
   ...hillCommands,
   ...transferCommands,
   ...lakeCommands,
   ...estateCommands,
   goal() {
+    if (onShowTask()) return openShow();
     if (onRailTask()) return openRail();
     if (atFinale()) return openFinale();
     if (currentDialog === "journal-page") closeDialog();
@@ -659,6 +673,7 @@ const commands = {
   arrive,
   collect() {
     if (mailStatus() !== "arrived") return;
+    if (state.task === "stageMail") return show("package","가면역 공작소의 답장",`<div class="dispatch">${img("crank")}${img("organ")}</div><p>“세 자리가 번갈아 뛰도록 캠을 셋 달았어요.”<br>캠축은 무대로, 손풍금은 별채로 옮겨 둘게요.</p>`,action("receive","부품 받기"),false);
     if (state.task === "pineMail") return show("package","솔방울역에서 온 소포",`<div class="dispatch">${img("trolley")}${img("lever")}${img("lever")}</div><p>“작은 손잡이를 돌려 보렴. 숲속의 큰 선로가 따라 움직일 거야.”<br>걸이바퀴는 나무집역에, 손잡이 둘은 서재에 둘게요.</p>`,action("receive","부품 받기"),false);
     if (state.task === "bellMail") return show("package","종소리역에서 온 소포",`<div class="dispatch">${img("axle")}${img("barrel")}</div><p>“일곱 음을 찾거든 맞은편 자리를 살펴보세요.”<br>주축은 언덕으로, 원통은 2층으로 옮겨 둘게요.</p>`,action("receive","주축과 원통 받기"),false);
     if (state.lake) return show("package","호수역에서 온 답장",`<div class="dispatch">${img("slide")}${img("print")}</div><p>“그림의 나머지 반은 호수가 가지고 있단다.”<br>환등기용 그림 원판과 빈 엽서가 들어 있어요.</p>`,action("receive","원판과 엽서 받기"),false);
@@ -684,6 +699,7 @@ const commands = {
 function run(command) {
   if (commands[command]) return commands[command]();
   const [kind, key, value] = command.split("-");
+  if (state.playhouse && theatreAction(kind,key,value)) return;
   if (state.forest && forestAction(kind,key,value)) return;
   if (state.hill && hillAction(kind,key,value)) return;
   if (handleEstateCommand(kind, key, value)) return;
@@ -697,7 +713,9 @@ function run(command) {
       return go(key);
     case "recipe": return recipe(key);
     case "sit": return sit(key);
+    case "book": return journal(Number(key));
     case "entry":
+      if (key === "premiere" && done(key)) return openShow();
       if (key === "album" && done("launch")) return resumeSailing();
       if (key === "flight" && done("flight")) return openFinale();
       if (key === "homecoming" && done(key)) return openRail();
@@ -709,7 +727,7 @@ function run(command) {
       return show("locked",tasks[key].title,`<p>먼저 ‘${tasks[key].unlocks.filter(task => !done(task)).map(task => tasks[task].title).join("’, ‘")}’ 목표를 마쳐 주세요.</p>`,action("journal","일지로"));
     case "source":
       closeDialog();
-      if (state.lake) state.lake.drawer = ["vine","steel"].includes(key) ? "forest" : ["brass","score"].includes(key) ? "hill" : ["glass","cedar"].includes(key) ? "lake" : "house";
+      if (state.lake) state.lake.drawer = drawerFor(key);
       if (usesOverlay()) openBench();
       return take(key);
     case "install":
@@ -774,5 +792,6 @@ else {
   else if (state.lake?.voyage) resumeSailing();
   else if (state.hill?.playing) openFinale();
   else if (state.forest?.trip && !state.forest.trip.paused) trainTrip();
+  else if (state.playhouse?.show && !state.playhouse.show.paused) stageRide();
 }
 if (saveFailed) toast("이 브라우저에서 저장 공간을 사용할 수 없어요.");

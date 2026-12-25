@@ -19,15 +19,26 @@ function isManorSave(s) {
   if (!Object.entries(s.installed).every(([key,list]) => unlockedTask(key) && unique(list) &&
     list.every(id=>tasks[key].needs.includes(id)))) return false;
   if (!Object.entries(s.design).every(([key,value]) => known(choices,key) && variant(value))) return false;
-  const chapter = s.forest ? forestTasks : s.hill ? hillTasks : s.lake ? lakeTasks : mansionTasks;
-  if (!known(chapter,s.task) || (complete(s.task) && !["ride","album","flight","homecoming"].includes(s.task))) return false;
+  const index = chapterIndex(s);
+  const chapter = chapters[index];
+  if (!known(chapter.tasks,s.task) || (complete(s.task) && s.task!==chapter.goals[chapter.goals.length-1])) return false;
   for (const [key,field] of Object.entries(choices)) {
-    const required = known(mansionTasks,field.need) || (s.lake && known(lakeTasks,field.need)) ||
-      (s.hill && known(hillTasks,field.need)) || (s.forest && known(forestTasks,field.need));
+    const required = chapterOf[field.need]<=index;
     if (required && !variant(s.design[key])) return false;
   }
   if (!s.hill && (hillRooms.includes(s.room) || s.complete.some(k=>known(hillTasks,k)))) return false;
   if (!s.forest && (forestRooms.includes(s.room) || s.complete.some(k=>known(forestTasks,k)))) return false;
+  if (s.playhouse) {
+    const p=s.playhouse;
+    const seat=n=>[0,1,2].includes(n);
+    if (!record(p) || !s.forest || !complete("homecoming") || !delivery(p.mail,"stageMail") ||
+        ![0,1,2,3].includes(p.cues) || complete("cue")!==(p.cues===3) ||
+        (p.cues>0 && !unlockedTask("cue")) || !unique(p.tickets) || !p.tickets.every(seat) ||
+        complete("premiere")!==(p.tickets.length>0) ||
+        (theatreRooms.includes(s.room) && !complete(s.room==="villa"?"footbridge":"lounge"))) return false;
+    if (p.show!==null && (!record(p.show) || !complete("cue") || !seat(p.show.seat) ||
+        ![0,1,2,3].includes(p.show.step) || typeof p.show.paused!=="boolean")) return false;
+  } else if (theatreRooms.includes(s.room) || s.complete.some(k=>known(theatreTasks,k))) return false;
   if (s.forest) {
     const f=s.forest;
     const route=r=>Array.isArray(r) && r.length===2 && [0,1].includes(r[0]) && [2,3].includes(r[1]);
@@ -50,7 +61,7 @@ function isManorSave(s) {
   const {mail,drawer,cards,voyage} = s.lake;
   const photo = p => record(p) && ["cups","deck","duck","awning"].every(k=>variant(p[k]));
   if (!complete("ride") || (s.room === "dock" && !complete("salon")) ||
-      !delivery(mail,"lakeMail") || !(s.forest?["house","lake","hill","forest"]:s.hill?["house","lake","hill"]:["house","lake"]).includes(drawer) || !record(cards) ||
+      !delivery(mail,"lakeMail") || !chapters.slice(0,index+1).some(c=>c.drawer===drawer) || !record(cards) ||
       complete("album") !== (Object.keys(cards).length > 0) ||
       !Object.entries(cards).every(([route,p])=>known(routes,route) && photo(p))) return false;
   if (s.hill) {
@@ -67,7 +78,7 @@ function isManorSave(s) {
     // Older photos capture only the decor available in the first three chapters.
     if (h.picture !== null && (!record(h.picture) || !known(routes,h.picture.stamp) ||
         !record(h.picture.design) || !Object.entries(choices).every(([k,c])=>
-          known(forestTasks,c.need) || variant(h.picture.design[k])))) return false;
+          chapterOf[c.need]>2 || variant(h.picture.design[k])))) return false;
   }
   return voyage === null || (record(voyage) && complete("launch") && known(routes,voyage.route) &&
     [0,1,2].includes(voyage.position) && (voyage.photo === null || photo(voyage.photo)));
@@ -110,7 +121,7 @@ document.querySelector("#saveFile").addEventListener("change", async event => {
       "<p>달태엽 저택에서 내려받은 저장 파일을 선택해 주세요. 현재 진행 상황은 그대로예요.</p>",
       action("readSave","다시 선택"));
   }
-  const number = loaded.forest ? 4 : loaded.hill ? 3 : loaded.lake ? 2 : 1;
+  const number = chapterIndex(loaded)+1;
   const goals = chapters[number-1].goals;
   const count = goals.filter(key=>loaded.complete.includes(key)).length;
   const warning = $("#titleScreen").hidden ? "이 브라우저의 진행 상황을 파일 내용으로 바꿀까요?" : "여기서 이어서 플레이할까요?";

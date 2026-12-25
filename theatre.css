@@ -1,0 +1,98 @@
+/* Across the bridge */
+.villa {background-image:url("assets/villa.webp")}
+.studio {background-image:url("assets/studio.webp")}
+.theatre {background-image:url("assets/theatre.webp")}
+.bridge-five {background-image:url("assets/bridge5.webp");background-position:50% 45%;height:min(40svh,380px)}
+.swanset {background-image:url("assets/swanset.webp")}
+.trainset {background-image:url("assets/trainset.webp")}
+.seedset {background-image:url("assets/seedset.webp")}
+.beacon {background-image:url("assets/beacon.webp")}
+.prop5,.horse-ring {position:absolute;pointer-events:none}
+.prop5 img {object-position:center bottom;filter:drop-shadow(0 5px 3px #1c070795)}
+.box-seat {width:55%;height:36%;left:22%;bottom:22%}
+.box-light {width:21%;height:36%;right:5%;bottom:26%}
+.box-script {width:15%;height:12%;left:40%;bottom:25%}
+.box-organ {width:30%;height:26%;left:3%;bottom:20%}
+.box-prize {width:21%;height:25%;right:9%;bottom:19%}
+.box-tools {width:29%;height:20%;left:37%;bottom:20%}
+.box-master {width:32%;height:42%;left:6%;bottom:22%}
+.box-mould {width:39%;height:28%;right:3%;bottom:21%}
+.box-curtain {width:94%;height:60%;left:3%;bottom:28%}
+.box-floor {width:94%;height:17%;left:3%;bottom:14%}
+.box-spindle {width:24%;height:41%;left:38%;bottom:21%;z-index:2}
+.box-top {width:91%;height:40%;left:4.5%;bottom:48%;z-index:5}
+.box-floor img,.box-top img,.box-spindle img,.box-curtain img {object-fit:fill}
+.horse-ring {inset:0}
+.gallop {position:absolute;left:33%;width:34%;height:37%;bottom:21%;transform-origin:center bottom;z-index:3}
+.gallop:before {content:"";position:absolute;inset:0 48%;background:linear-gradient(90deg,#724016,#ffc658,#fff4b7,#b67121,#532306);border-radius:50px;box-shadow:0 1px 1px #221104}
+.gallop i {position:absolute;inset:31% 0 4%;filter:drop-shadow(0 3px 2px #271309a6)}
+.gallop i:after {content:"";position:absolute;left:48%;top:51%;width:8%;height:13%;background:linear-gradient(90deg,#ffbf50,#811323 16%,#d23642 53%,#8c1116 84%,#ffbf50);clip-path:polygon(0 0,80% 0,100% 100%,50% 68%,4% 100%)}
+.aqua-bows .gallop i:after {background:linear-gradient(90deg,#ffbf50,#075858 16%,#19b7b5 53%,#085655 84%,#ffbf50)}
+.gallop:nth-child(2) {transform:translate(-89%,-9%) scale(.84);--shift:-4s}
+.gallop:nth-child(3) {transform:translate(89%,-9%) scale(.84);--shift:-8s}
+/* The back half of the orbit passes behind the spindle. */
+.spinning .gallop {animation:ring5 12s linear var(--shift,0s) infinite}
+.spinning .gallop i {animation:bob5 2.4s ease-in-out var(--shift,0s) infinite}
+body:has(#popup[open]) #world .spinning :is(.gallop,i) {animation-play-state:paused}
+@keyframes ring5 {
+  0%,100% {transform:translate(0,5%) scale(1);z-index:3}
+  12.5% {transform:translate(-65%,1%) scale(.97);z-index:3}
+  25% {transform:translate(-94%,-6%) scale(.88);z-index:3}
+  26% {z-index:1}
+  37.5% {transform:translate(-65%,-12%) scale(.8)}
+  50% {transform:translate(0,-16%) scale(.75);z-index:1}
+  62.5% {transform:translate(65%,-12%) scale(.8)}
+  74% {z-index:1}
+  75% {transform:translate(94%,-6%) scale(.88);z-index:3}
+  87.5% {transform:translate(65%,1%) scale(.97);z-index:3}
+}
+@keyframes bob5 {50% {transform:translateY(-14%)}}
+.hill-preview.stage-sample,.hill-preview.stage-frame.act-0 {height:clamp(210px,39svh,410px)}
+.stage-sample .hill-set,.stage-frame .hill-set {background-size:100% 100%}
+.stage-sample .box-seat,.stage-sample .box-light,.stage-sample .box-organ,.stage-sample .box-prize {transform:translateY(14%)}
+.cue-light {height:clamp(155px,30svh,288px);background-size:100% 100%}
+.cue-light:before {content:"";position:absolute;inset:19% 12% 17% 26%;background:radial-gradient(ellipse,#fff6c9 20%,#ffb33ca6 49%,transparent 72%)}
+.cue-light img {position:absolute;bottom:14%;left:4%;height:58%;width:30%;object-fit:contain}
+.cue-light img+img {left:41%;bottom:31%;height:38%;filter:brightness(0)}
+.stage-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.seat5 {padding:.55em .12em;color:#693215;background:linear-gradient(#fff2c6,#efbb6e);border-radius:14px;border:1px solid #b56a34;box-shadow:inset 0 0 0 2px #fff6cea8,0 3px 0 #85421b;font-size:.92em}
+.seat5:active {transform:translateY(2px)}
+.seat5 img {height:clamp(50px,9svh,88px);width:92%;margin:auto;object-fit:contain;filter:drop-shadow(0 3px 2px #50211050)}
+.seat5 b,.seat5 small,.bill b,.bill small {display:block;line-height:1.6}
+.seat5 b {margin-top:.3em}
+.stage-frame {height:min(45svh,425px);background-position:center 40%}
+.stage-frame.beacon,.bill-cover.beacon {background-position:50% 18%}
+.stage-steed,.cue-answer,.scene-mark {position:absolute}
+.stage-steed {right:5%;bottom:4%;width:48%;height:35%;animation:bob5 3s ease-in-out infinite}
+.stage-steed img,.cue-answer img,.bill-cover img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 3px #160e18ab)}
+.cue-answer {left:15%;bottom:30%;width:22%;height:20%;animation:reveal5 1.2s ease-out both}
+.trainset .cue-answer {bottom:67%}
+.seedset .cue-answer {bottom:22%}
+@keyframes reveal5 {from {transform:translateY(85%) scale(.4);opacity:0}to {filter:drop-shadow(0 0 9px #fff4a7)}}
+.scene-mark {z-index:8;left:7px;bottom:7px;border:1px solid #e8b35a;background:#35100ceb;color:#ffe3a7;font-size:.8em;border-radius:20px;padding:.4em .9em}
+.bill-cover {height:min(21svh,176px)}
+.bill-cover.beacon {background-position:50% 6%}
+.bill-cover img {position:absolute;right:8%;bottom:5%;width:34%;height:85%}
+.bill {display:flex;align-items:center;gap:1em;text-align:left;padding:.35em 1em;margin:.4em 0;border:1px dashed #af7546;border-radius:12px;background:#d9b68355}
+.bill img {width:3em;height:3em;object-fit:contain}
+.bill:not(.stamped5) img {filter:grayscale(1);opacity:.66}
+.stamped5 {background:#ffeab0;border:1px solid #ba8137;box-shadow:inset 0 0 0 2px #fff3c2,inset 0 0 0 3px #e3ad5e}
+.stamped5 small {color:#1b6754}
+.chapter-five :is(.journal-page,#drawerTabs,.stage-paint) .segments {overflow-x:auto;gap:.12em}
+.chapter-five :is(.journal-page,#drawerTabs) .segments button {padding-inline:.22em;min-width:44px}
+#objective:has([data-action="invitation5"]) :is(.primary,.secondary) {min-height:44px;white-space:nowrap}
+@media (max-width:600px) {
+  #objective:has([data-action="invitation5"]) .quest-icon {display:none}
+  #objective:has([data-action="invitation5"]) :is(.primary,.secondary) {padding-inline:.5em}
+  body.estate-mode #objective:has([data-action="invitation5"]) {gap:.33em!important;padding-inline:.62em!important}
+  #objective:has([data-action="invitation5"]) .quest-body {padding-left:0}
+  #objective:has([data-action="invitation5"]) .quest-body strong {font-size:.98em}
+  :is(.chapter-five,.chapter-four .invite-five) .inner {padding-inline:16px}
+  .chapter-five .journal-page .segments {font-size:.92em}
+}
+@media (max-height:710px) {
+  .chapter-five :is(.stage-ride,.seat-choice,.playbills,.stage-outfit,.stage-paint) .inner {padding-block:19px}
+  .chapter-five :is(.stage-ride,.seat-choice,.playbills) p {margin:.65em 0}
+  .hill-preview.stage-sample,.hill-preview.stage-frame {height:33svh}
+  .chapter-five .bill-cover {height:15svh}
+}
