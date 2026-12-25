@@ -28,6 +28,9 @@ function isManorSave(s) {
   }
   if (!s.hill && (hillRooms.includes(s.room) || s.complete.some(k=>known(hillTasks,k)))) return false;
   if (!s.forest && (forestRooms.includes(s.room) || s.complete.some(k=>known(forestTasks,k)))) return false;
+  if (s.sky!==undefined) {
+    if (!record(s.sky)||!s.abyss||!complete("deep55")||!validSkySave(s,complete,unique,record)) return false;
+  } else if (skyRooms.includes(s.room)||s.complete.some(k=>known(skyTasks,k))) return false;
   if (s.abyss) {
     if (!record(s.abyss) || !s.tide || !complete("waveRide") || !validDeepSave(s,complete,unique,record)) return false;
   } else if (deepRooms.includes(s.room) || s.complete.some(k=>known(abyssTasks,k))) return false;

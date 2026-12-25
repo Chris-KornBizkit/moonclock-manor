@@ -27,8 +27,8 @@ function deepEventReady() {
   return g.kind==="talk"?a.replies[g.act]!==-1:trialReady(a,g.act);
 }
 function openDeep() {
-  const g=currentDeep();
-  if (!onDeepEvent()) return deepGuide();
+  const g=currentDeep()??abyssTasks.deep55;
+  if (!onDeepEvent() && !deepLast()) return deepGuide();
   if (state.room!==g.room) go(g.room);
   if (g.kind==="talk") return talk7(g.act);
   if (g.act===4) {
@@ -188,7 +188,8 @@ function seaAlbum(first=false) {
   const text=first?"55 / 55　✦　별가오리 글라이더 개장!<br>일곱 번째 별이 저택으로 돌아왔어요.":a.encounters.length===6?
     "여섯 친구를 기록해 터널역에 별빛 수족관이 생겼어요!":"세 수로에서 여섯 친구를 만나면 터널역에 수족관이 생겨요.";
   show("album7",first?"바다 아래 잠든 별":`해양 도감　${a.encounters.length} / 6`,
-    `<p>${text}</p><div class="guide7 fauna7">${cards}</div><p>탐험한 수로 ${a.routes.length} / 3</p>`,
+    `<p>${text}</p><div class="guide7 fauna7">${cards}</div><p>탐험한 수로 ${a.routes.length} / 3</p>`+
+    (canStartSky()?action("invite8","8장 시작 · 은종을 따라가기","primary small"):""),
     action("deepGuide","탐험 안내","secondary small")+
     (restored7(54)?action("openDeep",a.run?"이어 타기":"수로 고르기","primary small"):action("close","닫기","primary small")));
 }
@@ -214,7 +215,7 @@ function validDeepSave(s,complete,unique,record) {
   if (deepRooms.includes(s.room)&&!cleared(deepPlaces[s.room][1])) return false;
   if (!arrayOf(a.errands,errands7.length,(v,i)=>range(v,3)&&(!v||cleared(errands7[i][1]))) ||
       !arrayOf(a.replies,5,(v,i)=>v===-1?!cleared(11*i+1):range(v,2)&&(!i||cleared(11*i))) ||
-      !Array.isArray(a.locker)||a.locker.length>capacity7(a) ||
+      !Array.isArray(a.locker)||a.locker.length>capacity7(a,s.sky??null) ||
       !a.locker.every(id=>typeof id==="string"&&Object.hasOwn(items,id)&&items[id].family&&
         (!items[id].family.needs||complete(items[id].family.needs)))) return false;
   if (!range(a.signal,tune7.length+1) || !arrayOf(a.water,2,(n,i)=>range(n,i?6:4)) ||

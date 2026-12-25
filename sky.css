@@ -1,0 +1,83 @@
+/* Chapter 8 · the glass garden */
+.shore8 {background-image:url("assets/shore8.webp")}
+.grove8 {background-image:url("assets/grove8.webp")}
+.scent8 {background-image:url("assets/scent8.webp")}
+.hall8 {background-image:url("assets/hall8.webp")}
+.tower8 {background-image:url("assets/tower8.webp")}
+.loom8 {background-image:url("assets/loom8.webp")}
+.port8 {background-image:url("assets/port8.webp")}
+.lookout8 {background-image:url("assets/lookout8.webp")}
+.roseair8 {background-image:url("assets/roseair8.webp")}
+.falls8 {background-image:url("assets/falls8.webp")}
+.comet8 {background-image:url("assets/comet8.webp")}
+.snow8 {background-image:url("assets/snow8.webp")}
+.chapter-eight .journal-page .segments:first-of-type button {font-size:clamp(10px,3.2vw,15px);padding-inline:0}
+.chapter-eight #drawerTabs .segments button {font-size:clamp(10px,3.2vw,13px);padding-inline:0}
+.chapter-eight #drawerTabs .segments {gap:0;padding-inline:.16em}
+.chapter-eight .ship-name7 {bottom:36%;z-index:1}
+.chapter-eight :is(.quest-icon,#benchToggle .bt-icon) {grid-template:100% / 100%}
+.chapter-eight .quest-icon img,.chapter-eight #benchToggle .bt-icon img {height:82%;object-fit:contain}
+.dew8 img {filter:hue-rotate(-92deg) saturate(.75) drop-shadow(1px 4px 3px #29163788)}
+.spark8 {position:absolute;bottom:53%;left:23%;color:#fff3bf;text-shadow:0 0 12px gold;font-size:22px}
+.invitation8 .hill-preview,.snow-letter8 .hill-preview {height:min(36svh,340px)}
+.chapter-eight .hill-map .region:nth-of-type(2)>div {grid-template-columns:repeat(3,minmax(0,1fr))}
+#objective:has([data-action="invite8"]) :is(.primary,.secondary) {min-height:44px;white-space:nowrap}
+.puzzle8 .footer button,.air-ride .footer button {padding-inline:.68em;min-height:44px}
+.puzzle8 p,.air-ride p {min-height:2.8em}
+.puzzle8 button:disabled {opacity:.45}
+.flowers8 {background:radial-gradient(#164f46,#082823);padding:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border:3px ridge #dfac60;border-radius:22px;width:min(100%,42svh);margin:auto}
+.flowers8 button {aspect-ratio:1;position:relative;border-radius:50%;border:1px solid #b8924b;background:#12342f;box-shadow:inset 0 1px 6px #0009}
+.flowers8 img {position:absolute;inset:10%;width:80%;height:80%;object-fit:contain;filter:grayscale(1) brightness(.7)}
+.flowers8 .lit8 {background:radial-gradient(#fff7ac,#bc6727);box-shadow:0 0 10px #fbd27595}
+.flowers8 .lit8 img {filter:drop-shadow(0 0 4px #ffeaab)}
+.flowers8 b {position:absolute;bottom:0;right:0;border-radius:50%;background:#573423;border:1px solid #ffc974;font-size:.83em;width:1.6em;line-height:1.5;color:#fff1bf}
+.bar8 {display:block;font-weight:700;padding:.7em .2em;background:#124b47;color:#fff7cc;border:2px ridge #edbd75;border-radius:12px;font-size:.96em}
+.pairs8,.weights8 {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:.75em 0}
+.pairs8 div {border-radius:12px;border:1px solid #c9955e;background:#f6cf85;display:flex;align-items:center;flex-direction:column;gap:5px;padding:.65em .12em}
+.pairs8 img {height:clamp(60px,12svh,110px);max-width:95%;object-fit:contain}
+.pairs8 span {font-size:.9em;font-weight:700}
+.weights8 button {height:clamp(44px,7svh,68px);font-size:1.3em}
+.strip8 {display:grid;grid-template-columns:44px repeat(4,1fr) 44px;align-items:center;margin:.48em 0;border-radius:12px;background:linear-gradient(100deg,#91384c,#bd5560,#873748);color:#ffe3a9;box-shadow:inset 0 0 0 2px #dfa049}
+.strip8 button {min-height:46px;color:#fff5be}
+.strip8 b {font-size:1.4em;font-weight:400;line-height:1.95}
+.pattern8 {background:#47324b}
+.pairs8 .tuned8,.silk8 .tuned8 {color:#fff6c8;background:#11675d}
+.flight8 {height:clamp(230px,42svh,410px);position:relative;isolation:isolate}
+.flight8:before {content:"";position:absolute;inset:0;background:linear-gradient(#08144244,#1d163459)}
+.flight8 i,.flight8 b,.flight8 span {position:absolute;transform:translateY(50%)}
+.flight8 i {left:0;width:100%;color:white;text-shadow:0 1px 3px #160c15;font-style:normal;font-weight:bold;text-align:left;padding-left:.45em}
+.flight8 i:after {content:"";position:absolute;left:9%;right:2%;top:50%;border-top:1px dashed #fffbdfcc}
+.flight8 b {background:#973b38;right:3%;border:1px solid #ffda81;padding:.32em .5em;border-radius:14px;color:#ffe69d;box-shadow:0 1px 3px #231117}
+.flight8 span {width:30%;height:26%;margin-left:-15%}
+@media(prefers-reduced-motion:no-preference) {
+  .soaring8 {animation:soar8 .6s ease-in-out}
+  @keyframes soar8 {from {left:var(--fromX);bottom:var(--fromY)}}
+}
+.flight8 img {width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 6px #1a0e18cc) drop-shadow(0 0 3px #ffefaa)}
+.flight8 .arrive8 {height:80%;width:80%;left:10%;margin:0;bottom:50%}
+.window8 .hill-preview {height:min(25svh,210px);position:relative}
+.panes8 {width:min(49%,25svh);aspect-ratio:1;position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);border-radius:50%;border:4px ridge #ffdc8c;background:#152740d9;box-shadow:0 0 14px #ffd75f85,inset 0 0 0 3px #69462e}
+.panes8 i,.panes8 b {position:absolute;left:39%;width:22%;display:block;top:5%;height:44%;border:2px solid #ffce7b;border-radius:76% 76% 52% 52%;transform-origin:center 102%;transform:rotate(calc(var(--i)*60deg));box-shadow:inset 0 0 0 2px #54321999}
+.panes8 .full8 {background:radial-gradient(ellipse,#fffbce,hsl(calc(var(--i)*55 + 340),94%,56%) 62%);box-shadow:0 0 6px #ffeaa077}
+.panes8 b {top:39%;height:22%;border-radius:50%;color:#ffdf90;background:#682938;display:grid;place-items:center}
+.panes8.p1 {filter:hue-rotate(150deg)}
+.window8 .panes8,.sample7 .panes8 {top:50%;height:92%;width:auto}
+.pane-line8 {display:flex;justify-content:space-between;padding:.52em .2em;border-bottom:1px solid #b7824f59;font-size:.94em}
+.window8 .segments {margin-top:.75em}
+@media(max-width:600px) {
+  #objective:has([data-action="invite8"]) .quest-icon {display:none}
+  body.estate-mode #objective:has([data-action="invite8"]) {gap:.22em!important;padding-inline:.45em!important}
+  #objective:has([data-action="invite8"]) :is(.primary,.secondary) {padding-inline:.46em}
+  #objective:has([data-action="invite8"]) .quest-body {padding-left:0}
+  #objective:has([data-action="invite8"]) .quest-body strong {font-size:clamp(11px,3.3vw,14px)}
+  .chapter-eight #roomUI .act-link7 {padding-inline:.53em}
+  .chapter-eight .journal-page .segments:first-of-type {padding-inline:1px}
+}
+@media(max-width:355px),(max-height:620px) {
+  .chapter-eight .puzzle8 .inner,.chapter-eight .air-ride .inner {padding:18px 12px}
+  .chapter-eight :is(.puzzle8,.air-ride) .footer button {padding-inline:.5em;font-size:.85em}
+  .chapter-eight .bar8 {font-size:.86em}
+  .chapter-eight .log8 .entry {font-size:.83em}
+  .chapter-eight #roomUI .place {padding-inline:.4em}
+  .strip8 button {min-height:43px}
+}

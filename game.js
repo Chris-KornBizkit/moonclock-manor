@@ -91,7 +91,8 @@ function marker(key, label, x, y, symbol = "!") {
   return `<button class="marker" style="left:${x}%;top:${y}%" data-action="${key}" aria-label="${label}" title="${label}"><span>${symbol}</span></button>`;
 }
 function roomArt() {
-  document.body.classList.toggle("hill-room", isHillRoom() || isForestRoom() || isTheatreRoom() || isTideRoom() || isDeepRoom());
+  document.body.classList.toggle("hill-room", isHillRoom() || isForestRoom() || isTheatreRoom() || isTideRoom() || isDeepRoom() || isSkyRoom());
+  if (isSkyRoom()) return renderSkyRoom();
   if (isDeepRoom()) return renderDeepRoom();
   if (isTideRoom()) return renderTideRoom();
   if (isTheatreRoom()) return renderTheatreRoom();
@@ -161,6 +162,7 @@ function currentNeed() {
 }
 
 function objective() {
+  if (onSkyEvent()) return skyObjective();
   if (onDeepEvent()) return deepObjective();
   if (onTideTask()) return tideObjective();
   if (onShowTask()) return showObjective();
@@ -213,6 +215,7 @@ function hintText() {
     if (hint) return hint;
   }
   if (state.task === "album") return voyageHint();
+  if (onSkyEvent()) return done("bloom60")?"창고를 정리하거나 의뢰를 완성하세요":"작업대를 닫고 이야기를 이어 가세요";
   if (onDeepEvent()) return done("deep55")?"자유롭게 합성하거나 의뢰를 완성하세요":"작업대를 닫고 이야기를 계속하세요";
   if (onTideTask()) return state.task==="relight" ? "세 별을 지나도록 유리판을 돌리세요" : "밧줄을 당겨 바다 보석을 건져요";
   if (onShowTask()) return state.task==="cue" ? "감독의 그림자를 보고 소품을 골라요" : "목마를 타고 공연표를 모아 보세요";
@@ -280,6 +283,7 @@ function render() {
   document.body.classList.toggle("chapter-five",!!state.playhouse);
   document.body.classList.toggle("chapter-six",!!state.tide);
   document.body.classList.toggle("chapter-seven",!!state.abyss);
+  document.body.classList.toggle("chapter-eight",!!state.sky);
   document.body.classList.toggle("chapter-three",!!state.hill);
   document.body.classList.toggle("still", !state.motion);
   document.body.classList.toggle("chapter-two", !!state.lake);
@@ -290,6 +294,10 @@ function render() {
 }
 
 function closeDialog() {
+  if (currentDialog==="air-ride" && state.sky?.flight) {
+    state.sky.flight.paused=true;
+    save(); objective();
+  }
   if (currentDialog === "deep-flight" && state.abyss?.run) {
     state.abyss.run.paused=true;
     save(); objective();
@@ -330,6 +338,7 @@ function show(id, title, content, footer = "", dismiss = true) {
   popup.scrollTop = 0;
 }
 function taskDialog() {
+  if (onSkyEvent()) return openSky();
   if (onDeepEvent()) return openDeep();
   if (onTideTask()) return openTide();
   if (onShowTask()) return openShow();
@@ -405,6 +414,7 @@ function go(room, goal) {
 function mapDialog() {
   if (state.hill) return hillMap();
   const locations = Object.entries(rooms).map(([room, name]) => {
+    if (skyRooms.includes(room)) return "";
     if (hillRooms.includes(room) || forestRooms.includes(room) || theatreRooms.includes(room) || tideRooms.includes(room) || deepRooms.includes(room)) return "";
     if (!state.lake && ["tea","dock"].includes(room)) return "";
     const locked = !canVisit(room);
@@ -415,6 +425,7 @@ function mapDialog() {
     + (done("door") ? "" : "<p>응접실의 유리문을 열면 회랑을 둘러볼 수 있어요.</p>"));
 }
 function journal(index = chapterIndex()) {
+  if (index===7) return skyJournal();
   if (index===6) return deepJournal();
   const entries = chapters[index].goals.map(key =>
     `<button class="entry ${done(key) ? "finished" : ""}" data-action="entry-${key}">
@@ -458,6 +469,7 @@ function photo() {
 }
 function finish() {
   if (!ready() || !available(state.task)) return;
+  if (skyTasks[state.task] && skyStyles[tasks[state.task].n]) return skyStyle(tasks[state.task].n,true);
   if (abyssTasks[state.task] && deepStyles[tasks[state.task].n]) return deepStyle(tasks[state.task].n,true);
   if (tideStyles.includes(state.task)) return tideStyle(state.task,true);
   if (theatreStyles.includes(state.task)) return theatreStyle(state.task,true);
@@ -505,6 +517,7 @@ function complete() {
     else if (theatreTasks[key]) theatreFinished(key);
     else if (tideTasks[key]) tideFinished(key);
     else if (abyssTasks[key]) deepFinished(tasks[key]);
+    else if (skyTasks[key]) skyFinished(tasks[key]);
     else toast(tasks[key].finish ?? "원형 데크를 완성했어요!");
   };
   if (beat) setTimeout(after, beat);
@@ -648,6 +661,8 @@ board.addEventListener("click", event => {
 const commands = {
   sceneFit:()=>sceneCamera.reset(),
   ...deepCommands,
+  ...skyCommands,
+  ...airCommands,
   ...trialCommands,
   ...tideCommands,
   ...theatreCommands,
@@ -657,6 +672,7 @@ const commands = {
   ...lakeCommands,
   ...estateCommands,
   goal() {
+    if (onSkyEvent()) return openSky();
     if (onDeepEvent()) return openDeep();
     if (onTideTask()) return openTide();
     if (onShowTask()) return openShow();
@@ -742,6 +758,7 @@ const commands = {
 function run(command) {
   if (commands[command]) return commands[command]();
   const [kind, key, value] = command.split("-");
+  if (state.sky && (skyAction(kind,key,value) || airAction(kind,key,value))) return;
   if (state.abyss && (deepAction(kind,key,value) || trialAction(kind,key))) return;
   if (state.tide && tideAction(kind,key,value)) return;
   if (state.playhouse && theatreAction(kind,key,value)) return;
@@ -760,6 +777,7 @@ function run(command) {
     case "sit": return sit(key);
     case "book": return journal(Number(key));
     case "entry":
+      if (key==="bloom60" && done(key)) return openSky();
       if (key === "deep55" && done(key)) return openDeep();
       if (key === "waveRide" && done(key)) return openTide();
       if (key === "premiere" && done(key)) return openShow();
@@ -846,5 +864,6 @@ else {
   else if (state.playhouse?.show && !state.playhouse.show.paused) stageRide();
   else if (state.tide?.trip && !state.tide.trip.paused) whaleRide();
   else if (state.abyss?.run && !state.abyss.run.paused) flightView();
+  else if (state.sky?.flight && !state.sky.flight.paused) balloonRide();
 }
 if (saveFailed) toast("이 브라우저에서 저장 공간을 사용할 수 없어요.");

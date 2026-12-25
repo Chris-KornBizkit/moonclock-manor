@@ -37,18 +37,25 @@ const errands7=[
   [0,34,"자매의 티타임","언니 몫의 방석을 하나 더 놓아 두고 싶어요.","cloth3","따뜻한 차 한 잔을 준비해 뒀어요. 연구실에서 함께 마셔요."],
   [2,45,"빈자리의 꽃","첫 손님을 위해 바다에서 피는 꽃 아치를 만들고 싶어요.","vine4","글라이더가 돌아올 때마다 등꽃이 살랑일 거예요."]
 ];
-const capacity7=a=>12+2*a.errands.filter(v=>v===2).length;
+const capacity7=(a,sky=state.sky)=>12+2*(a.errands.filter(v=>v===2).length+(sky?.jobs.filter(v=>v===2).length??0));
 let helping7=null;
 
 function workHint7() {
   const a=state.abyss;
+  if (state.sky && helping7>=errands7.length) {
+    const id=helping7-errands7.length,job=skyJobs[id];
+    if (state.sky.jobs[id]===1) {
+      if (state.board.includes(job[3])||a.locker.includes(job[3])) return action("order8-"+id,"의뢰 물건 전달하기","inline");
+      if (drawerFor(items[job[3]].family.id)===state.lake.drawer) return "의뢰 · "+items[job[3]].name+" 만들기";
+    }
+  }
   if (helping7!==null && a.errands[helping7]===1) {
     const [who,,,,id]=errands7[helping7];
     if (state.board.includes(id)||a.locker.includes(id)) return action("job7-"+helping7,residents7[who][0]+"에게 전달하기","inline");
     if (drawerFor(items[id].family.id)===state.lake.drawer) return residents7[who][0]+"의 의뢰 · "+items[id].name+" 만들기";
   }
   const id=currentNeed(),item=items[id];
-  if (onDeepEvent() || installed(id) || owns(id)) return "";
+  if (onSkyEvent() || onDeepEvent() || installed(id) || owns(id)) return "";
   if (a.locker.includes(id)) return action("locker7",item.name+" · 창고에서 꺼내기","inline");
   if (item.level<5 || !state.board.includes(null)) return "";
   const required=2**(item.level-1);
@@ -81,14 +88,15 @@ function deepObjective() {
   const label=a.run?"이어 타기":opened?"다시 타기":task.verb;
   const note=opened?`해양 도감　${a.encounters.length} / 6`:`${task.act+1}막 · ${deepActs[task.act]}`;
   $("#objective").innerHTML=action("openDeep",img(task.needs[0],label),"quest-icon")+
-    action(opened?"seaAlbum":"openDeep",`<strong>${opened?"별가오리 글라이더":task.title}</strong><span>${note}</span>`,"quest-body")+action("openDeep",label);
+    action(opened?"seaAlbum":"openDeep",`<strong>${opened?"별가오리 글라이더":task.title}</strong><span>${note}</span>`,"quest-body")+
+    (canStartSky()?action("openDeep",label,"secondary small")+action("invite8","8장 시작"):action("openDeep",label));
 }
-function deepJournal(act=currentDeep().act) {
+function deepJournal(act=currentDeep()?.act??4) {
   const entries=Object.entries(abyssTasks).filter(([,g])=>g.act===act).map(([id,g])=>
     `<button class="entry ${done(id)?"finished":""}" data-action="record7-${g.n}">${done(id)?icon("check"):available(id)?"✦":icon("lock")}<strong>${g.title}</strong>${g.kind==="talk"?"대화":g.kind==="trial"?"체험":rooms[g.room]}</button>`).join("");
   const tabs=segmented(deepActs.map((_,i)=>["act7-"+i,(i+1)+"막"]),"act7-"+act);
   show("journal-page log7","저택 일지",journalTabs(6)+`<p>바다 아래 잠든 별　<b>${progress(6)}</b></p>${tabs}<p><b>${deepActs[act]}</b></p>`+entries,
-    action("deepGuide","탐험 안내","secondary small")+action("goal","현재 목표","primary small"));
+    action("deepGuide","탐험 안내","secondary small")+(canStartSky()?action("invite8","8장 시작"):action("goal","현재 목표","primary small")));
 }
 function record7(n) {
   const k=deepKey(n),g=abyssTasks[k];
@@ -100,11 +108,11 @@ function record7(n) {
     action("act7-"+g.act,"일지로","secondary small")+action("go-"+g.room,"다시 방문","primary small"));
 }
 function deepGuide() {
-  const a=state.abyss,task=currentDeep();
+  const a=state.abyss,task=currentDeep()??abyssTasks.deep55;
   const active=a.errands.filter(v=>v===1).length;
   show("deep-guide",`${task.act+1}막 · ${deepActs[task.act]}`,
     `<p>${deepLast()?"일곱 번째 별이 켜졌어요.":task.story}</p>`+
-    action("goal",deepLast()?"글라이더 타기":task.title+"　›","primary small")+
+    action(deepLast()?"openDeep":"goal",deepLast()?"글라이더 타기":task.title+"　›","primary small")+
     `<div class="guide7">${[
       ["people7","nara7","주민 의뢰",active+"건 진행 중"],["locker7","tool7","창고",a.locker.length+" / "+capacity7(a)],
       ["journal","letter7","탐험 일지",progress(6)],["seaAlbum","clown7","해양 도감",a.encounters.length+" / 6"]
@@ -175,7 +183,7 @@ function locker7(note="") {
     `<p aria-live="polite">${note||"물건을 누르면 창고와 작업판 사이를 오가요."}</p>
      <h3>창고 · 꺼내기</h3><div class="store-grid7">${slots(bag,"get7")||"<span>아직 비어 있어요</span>"}</div>
      <h3>작업판 · 보관하기</h3><div class="store-grid7">${slots(state.board,"put7")||"<span>아직 비어 있어요</span>"}</div>`,
-    action("people7","주민 의뢰","secondary small")+action(benchOpen?"close":"openBench","작업대로","primary small"));
+    action(state.sky?"jobs8":"people7","주민 의뢰","secondary small")+action(benchOpen?"close":"openBench","작업대로","primary small"));
 }
 function transferItem7(i,deposit) {
   const a=state.abyss,bag=a.locker;
@@ -274,7 +282,7 @@ function renderDeepRoom() {
     ${action("people7","주민 의뢰","hill-link")}${action("locker7","창고","hill-link")}${action("seaAlbum","해양 도감","hill-link")}</div>`;
   $("#roomUI").innerHTML=action("map",icon("map")+rooms[room]+icon("right"),"place")+
     round("paint7","brush","다시 꾸미기")+round("deepGuide","book","탐험 안내")+
-    action("journal",`${currentDeep().act+1}막 · 일지`,"hill-link act-link7");
+    action("book-6",`${(currentDeep()?.act??4)+1}막 · 일지`,"hill-link act-link7");
 }
 function styleMenu7() {
   const groups=deepRooms.map(room=>{
