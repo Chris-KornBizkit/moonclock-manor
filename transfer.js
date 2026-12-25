@@ -28,6 +28,7 @@ function isManorSave(s) {
   }
   if (!s.hill && (hillRooms.includes(s.room) || s.complete.some(k=>known(hillTasks,k)))) return false;
   if (!s.forest && (forestRooms.includes(s.room) || s.complete.some(k=>known(forestTasks,k)))) return false;
+  if (!validAtlas(s,complete,record,unique,index)) return false;
   if (s.snow!==undefined) {
     if (!record(s.snow)||!s.sky||!complete("bloom60")||!validSnowSave(s,complete,unique,record)) return false;
   } else if (snowRooms.includes(s.room)||s.complete.some(k=>known(snowTasks,k))) return false;
@@ -135,7 +136,7 @@ document.querySelector("#saveFile").addEventListener("change", async event => {
   if (!file) return;
   let loaded;
   try {
-    if (file.size > 65536) throw new Error();
+    if (file.size > 262144) throw new Error();
     const backup = JSON.parse(await file.text());
     if (backup.game !== saveKey || !isManorSave(backup.state)) throw new Error();
     loaded = backup.state;

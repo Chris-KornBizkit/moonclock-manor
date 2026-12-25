@@ -4,7 +4,7 @@
 const hillRooms = ["saloon","terrace","summit"];
 const hillStyles = ["music","bridge","tune","cabin"];
 const isHillRoom = () => !!state.hill && hillRooms.includes(state.room);
-const usesOverlay = () => isEstateMode() || isHillRoom() || isForestRoom() || isTheatreRoom() || isTideRoom() || isDeepRoom() || isSkyRoom() || isSnowRoom();
+const usesOverlay = () => isEstateMode() || isHillRoom() || isForestRoom() || isTheatreRoom() || isTideRoom() || isDeepRoom() || isSkyRoom() || isSnowRoom() || !!atlasRoom[state.room];
 const canStartHill = () => !state.hill && done("album") && state.lake?.cards.rose && state.lake.cards.rail && !state.lake.voyage;
 const atFinale = () => !!state.hill && ["lights","flight"].includes(state.task);
 const tunes = [[523,659,784,880,784,659,587,523],[659,587,523,392,440,392,494,523]];
@@ -42,11 +42,12 @@ function hillMap() {
   if (state.abyss) groups.unshift(["해저 탐험",deepRooms]);
   if (state.sky) groups.unshift(["유리 정원과 하늘",skyRooms]);
   if (state.snow) groups.unshift(["설원역과 밤기차",snowRooms]);
+  for (const b of atlasBooks) if (state[b.store]) groups.unshift([b.number+"장 · "+b.title,b.stops.map((_,a)=>wingId(b.number,a))]);
   const groupsHTML = groups.map(([name,ids])=>`<section class="region"><b>${name}</b><div>${ids.map(id=>{
     const mark = !canVisit(id) ? icon("lock") : id===state.room ? "현재" : tasks[state.task].room===id ? "✦" : icon("right");
     return `<button class="destination ${id}" data-action="go-${id}">${rooms[id]}<small>${mark}</small></button>`;
   }).join("")}</div></section>`).join("");
-  show("hill-map","저택 지도",groupsHTML,action(state.snow?"snowGuide":state.sky?"skyGuide":state.abyss?"deepGuide":state.tide?"tideGuide":state.playhouse?"showGuide":state.forest?"forestGuide":"hillGuide","복원 안내","secondary small")+action("journal","저택 일지","primary small"));
+  show("hill-map","저택 지도",groupsHTML,action(state.voy10?"vguide":state.snow?"snowGuide":state.sky?"skyGuide":state.abyss?"deepGuide":state.tide?"tideGuide":state.playhouse?"showGuide":state.forest?"forestGuide":"hillGuide","복원 안내","secondary small")+action("journal","저택 일지","primary small"));
 }
 function hillGuide() {
   const lanes = [["저택 2층","stairs","music"],["장미원 길","bridge","pavilion"],["밤우편","bellMail","tune"],["관람차","spindle","lower","cabin","upper","lights","flight"]];

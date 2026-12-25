@@ -74,13 +74,13 @@ function snowObjective() {
   const label=s.run?"이어 타기":end?"다시 타기":g.verb;
   const note=end?`기념 소인　${s.routes.length*2} / 6`:`${g.act+1}막 · ${snowActs[g.act]}`;
   $("#objective").innerHTML=action("openSnow",img(g.n===65?engine9(state.design):g.needs[0],label),"quest-icon")+
-    action(end?"stamps9":"openSnow",`<strong>${end?"눈꽃 특급":g.title}</strong><span>${note}</span>`,"quest-body")+action("openSnow",label);
+    action(end?"stamps9":"openSnow",`<strong>${end?"눈꽃 특급":g.title}</strong><span>${note}</span>`,"quest-body")+(nextAtlas(10)?action("openSnow",label,"secondary small")+action("vinvite-10","10장 시작"):action("openSnow",label));
 }
-function snowJournal(act=currentSnow().act) {
+function snowJournal(act=currentSnow()?.act??4) {
   const entries=Object.entries(snowTasks).filter(([,g])=>g.act===act).map(([id,g])=>
     `<button class="entry ${done(id)?"finished":""}" data-action="record9-${g.n}">${done(id)?icon("check"):available(id)?"✦":icon("lock")}<strong>${g.title}</strong>${g.kind==="talk"?"대화":g.kind==="trial"?"체험":rooms[g.room]}</button>`).join("");
   show("journal-page log9","저택 일지",journalTabs(8)+`<p>집으로 오는 밤기차　<b>${progress(8)}</b></p>`+
-    segmented(snowActs.map((_,i)=>["act9-"+i,(i+1)+"막"]),"act9-"+act)+`<p><b>${snowActs[act]}</b></p>`+entries,
+    segmented(snowActs.map((_,i)=>["act9-"+i,(i+1)+"막"]),"act9-"+act)+`<p><b>${snowActs[act]}</b></p>`+(nextAtlas(10)?action("vinvite-10","10장 시작 · 사막의 역","line7"):"")+entries,
     action("snowGuide","운행 안내","secondary small")+action("goal","현재 목표","primary small"));
 }
 function snowRecord(n) {
@@ -93,7 +93,7 @@ function snowRecord(n) {
     action("act9-"+g.act,"일지로","secondary small")+action("go-"+g.room,"다시 방문","primary small"));
 }
 function snowGuide() {
-  const g=currentSnow(),a=state.abyss,s=state.snow;
+  const g=currentSnow()??snowTasks.frost65,a=state.abyss,s=state.snow;
   const cards=[
     ["jobs9","seol9","주민 의뢰",s.jobs.filter(v=>v===2).length+" / 6"],
     ["locker7","tool7","창고",a.locker.length+" / "+capacity7(a)],
@@ -197,7 +197,7 @@ function renderSnowRoom() {
   world.innerHTML=snowScene(room,state.design)+`<div class="hill-actions">
     ${action("jobs9","주민 의뢰","hill-link")}${action("locker7","창고","hill-link")}${action("stamps9","소인첩","hill-link")}</div>`;
   $("#roomUI").innerHTML=action("map",icon("map")+rooms[room]+icon("right"),"place")+
-    round("styles9","brush","다시 꾸미기")+round("snowGuide","book","운행 안내")+action("journal",`${currentSnow().act+1}막 · 일지`,"hill-link act-link7");
+    round("styles9","brush","다시 꾸미기")+round("snowGuide","book","운행 안내")+action("book-8",`${(currentSnow()?.act??4)+1}막 · 일지`,"hill-link act-link7");
 }
 function snowStyleMenu() {
   const groups=snowRooms.map(room=>{

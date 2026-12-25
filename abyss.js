@@ -37,9 +37,9 @@ const errands7=[
   [0,34,"자매의 티타임","언니 몫의 방석을 하나 더 놓아 두고 싶어요.","cloth3","따뜻한 차 한 잔을 준비해 뒀어요. 연구실에서 함께 마셔요."],
   [2,45,"빈자리의 꽃","첫 손님을 위해 바다에서 피는 꽃 아치를 만들고 싶어요.","vine4","글라이더가 돌아올 때마다 등꽃이 살랑일 거예요."]
 ];
-function capacity7(a,sky=state.sky,snow=state.snow) {
+function capacity7(a,sky=state.sky,snow=state.snow,game=state) {
   const cleared=list=>list?.filter(v=>v===2).length??0;
-  return 12+2*(cleared(a.errands)+cleared(sky?.jobs)+cleared(snow?.jobs));
+  return 12+2*(cleared(a.errands)+cleared(sky?.jobs)+cleared(snow?.jobs))+atlasCapacity(game);
 }
 let helping7=null;
 
@@ -59,7 +59,7 @@ function workHint7() {
     if (drawerFor(items[id].family.id)===state.lake.drawer) return residents7[who][0]+"의 의뢰 · "+items[id].name+" 만들기";
   }
   const id=currentNeed(),item=items[id];
-  if (onSnowEvent() || onSkyEvent() || onDeepEvent() || installed(id) || owns(id)) return "";
+  if (atlasEvent() || onSnowEvent() || onSkyEvent() || onDeepEvent() || installed(id) || owns(id)) return "";
   if (a.locker.includes(id)) return action("locker7",item.name+" · 창고에서 꺼내기","inline");
   if (item.level<5 || !state.board.includes(null)) return "";
   const required=2**(item.level-1);
@@ -187,7 +187,7 @@ function locker7(note="") {
     `<p aria-live="polite">${note||"물건을 누르면 창고와 작업판 사이를 오가요."}</p>
      <h3>창고 · 꺼내기</h3><div class="store-grid7">${slots(bag,"get7")||"<span>아직 비어 있어요</span>"}</div>
      <h3>작업판 · 보관하기</h3><div class="store-grid7">${slots(state.board,"put7")||"<span>아직 비어 있어요</span>"}</div>`,
-    action(state.snow?"jobs9":state.sky?"jobs8":"people7","주민 의뢰","secondary small")+action(benchOpen?"close":"openBench","작업대로","primary small"));
+    action(state.voy10?"vjobs-"+(chapterIndex()+1):state.snow?"jobs9":state.sky?"jobs8":"people7","주민 의뢰","secondary small")+action(benchOpen?"close":"openBench","작업대로","primary small"));
 }
 function transferItem7(i,deposit) {
   const a=state.abyss,bag=a.locker;

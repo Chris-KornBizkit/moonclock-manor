@@ -60,6 +60,9 @@ function toast(message) {
 }
 function sparkle(target) {
   if (!target || !state.motion) return;
+  // Fast consecutive merges can overlap while earlier sparks are still fading.
+  const particles = $("#particles");
+  if (state.voy10 && particles.childElementCount >= 80) return;
   const r = target.getBoundingClientRect();
   for (let i = 0; i < 10; i++) {
     const spark = document.createElement("i");
@@ -67,7 +70,7 @@ function sparkle(target) {
     spark.textContent = "✦";
     spark.style.left = r.left + r.width / 2 + "px";
     spark.style.top = r.top + r.height / 2 + "px";
-    $("#particles").appendChild(spark);
+    particles.appendChild(spark);
     const distance = 38 + Math.random() * 45;
     const animation = spark.animate([
       { transform: "scale(.5)" },
@@ -91,7 +94,8 @@ function marker(key, label, x, y, symbol = "!") {
   return `<button class="marker" style="left:${x}%;top:${y}%" data-action="${key}" aria-label="${label}" title="${label}"><span>${symbol}</span></button>`;
 }
 function roomArt() {
-  document.body.classList.toggle("hill-room", isHillRoom() || isForestRoom() || isTheatreRoom() || isTideRoom() || isDeepRoom() || isSkyRoom() || isSnowRoom());
+  document.body.classList.toggle("hill-room", isHillRoom() || isForestRoom() || isTheatreRoom() || isTideRoom() || isDeepRoom() || isSkyRoom() || isSnowRoom() || !!atlasRoom[state.room]);
+  if (atlasRoom[state.room]) return renderWing();
   if (isSnowRoom()) return renderSnowRoom();
   if (isSkyRoom()) return renderSkyRoom();
   if (isDeepRoom()) return renderDeepRoom();
@@ -152,7 +156,8 @@ function drawTools() {
   const number = chapterIndex() + 1;
   const title = chapters[chapterIndex()].title;
   document.title = "달태엽 저택 · " + title;
-  $(".chapter").innerHTML = `제${number}장 <span>◆</span> ${title}`;
+  const caption = number >= 10 ? atlasBook(number).stops[tasks[state.task].act].place : title;
+  $(".chapter").innerHTML = `제${number}장 <span>◆</span> ${caption}`;
   $("#tools").innerHTML = action("journal", icon("book") + `<span>${progress()}</span>`, "journal")
     + round("sound", state.sound ? "sound" : "mute", state.sound ? "소리 끄기" : "소리 켜기")
     + round("settings", "settings", "설정");
@@ -163,6 +168,7 @@ function currentNeed() {
 }
 
 function objective() {
+  if (atlasEvent()) return atlasObjective();
   if (onSnowEvent()) return snowObjective();
   if (onSkyEvent()) return skyObjective();
   if (onDeepEvent()) return deepObjective();
@@ -217,6 +223,7 @@ function hintText() {
     if (hint) return hint;
   }
   if (state.task === "album") return voyageHint();
+  if (atlasEvent()) return "작업대를 닫고 여정을 이어 가세요";
   if (onSnowEvent()) return done("frost65")?"주민 의뢰에 필요한 물건을 만들어 보세요":"작업대를 닫고 밤기차 이야기를 이어 가세요";
   if (onSkyEvent()) return done("bloom60")?"창고를 정리하거나 의뢰를 완성하세요":"작업대를 닫고 이야기를 이어 가세요";
   if (onDeepEvent()) return done("deep55")?"자유롭게 합성하거나 의뢰를 완성하세요":"작업대를 닫고 이야기를 계속하세요";
@@ -287,6 +294,7 @@ function render() {
   document.body.classList.toggle("chapter-six",!!state.tide);
   document.body.classList.toggle("chapter-seven",!!state.abyss);
   document.body.classList.toggle("chapter-eight",!!state.sky);
+  document.body.classList.toggle("atlas-open",!!state.voy10);
   document.body.classList.toggle("chapter-nine",!!state.snow);
   document.body.classList.toggle("chapter-three",!!state.hill);
   document.body.classList.toggle("still", !state.motion);
@@ -344,8 +352,10 @@ function show(id, title, content, footer = "", dismiss = true) {
   </div>`;
   if (!popup.open) popup.showModal();
   popup.scrollTop = 0;
+  if (state.voy10 && popup.classList.contains('journal-page')) centerAtlasTab(popup);
 }
 function taskDialog() {
+  if (atlasEvent()) return openAtlas();
   if (onSnowEvent()) return openSnow();
   if (onSkyEvent()) return openSky();
   if (onDeepEvent()) return openDeep();
@@ -423,7 +433,7 @@ function go(room, goal) {
 function mapDialog() {
   if (state.hill) return hillMap();
   const locations = Object.entries(rooms).map(([room, name]) => {
-    if (skyRooms.includes(room) || snowRooms.includes(room)) return "";
+    if (atlasRoom[room] || skyRooms.includes(room) || snowRooms.includes(room)) return "";
     if (hillRooms.includes(room) || forestRooms.includes(room) || theatreRooms.includes(room) || tideRooms.includes(room) || deepRooms.includes(room)) return "";
     if (!state.lake && ["tea","dock"].includes(room)) return "";
     const locked = !canVisit(room);
@@ -434,6 +444,7 @@ function mapDialog() {
     + (done("door") ? "" : "<p>응접실의 유리문을 열면 회랑을 둘러볼 수 있어요.</p>"));
 }
 function journal(index = chapterIndex()) {
+  if (index>=9) return atlasJournal(index+1);
   if (index===8) return snowJournal();
   if (index===7) return skyJournal();
   if (index===6) return deepJournal();
@@ -479,6 +490,7 @@ function photo() {
 }
 function finish() {
   if (!ready() || !available(state.task)) return;
+  if (atlasTasks[state.task] && atlasStyles[tasks[state.task].step]) return wingStyle(tasks[state.task],true);
   if (snowTasks[state.task] && snowStyles[tasks[state.task].n]) return snowStyle(tasks[state.task].n,true);
   if (skyTasks[state.task] && skyStyles[tasks[state.task].n]) return skyStyle(tasks[state.task].n,true);
   if (abyssTasks[state.task] && deepStyles[tasks[state.task].n]) return deepStyle(tasks[state.task].n,true);
@@ -530,6 +542,7 @@ function complete() {
     else if (tideTasks[key]) tideFinished(key);
     else if (abyssTasks[key]) deepFinished(tasks[key]);
     else if (skyTasks[key]) skyFinished(tasks[key]);
+    else if (atlasTasks[key]) atlasFinished(tasks[key]);
     else if (snowTasks[key]) snowFinished(tasks[key]);
     else toast(tasks[key].finish ?? "원형 데크를 완성했어요!");
   };
@@ -687,6 +700,7 @@ const commands = {
   ...lakeCommands,
   ...estateCommands,
   goal() {
+    if (atlasEvent()) return openAtlas();
     if (onSnowEvent()) return openSnow();
     if (onSkyEvent()) return openSky();
     if (onDeepEvent()) return openDeep();
@@ -774,6 +788,7 @@ const commands = {
 function run(command) {
   if (commands[command]) return commands[command]();
   const [kind, key, value] = command.split("-");
+  if (state.snow && atlasAction(kind,key,value)) return;
   if (state.snow && (snowAction(kind,key,value) || expressAction(kind,key))) return;
   if (state.sky && (skyAction(kind,key,value) || airAction(kind,key,value))) return;
   if (state.abyss && (deepAction(kind,key,value) || trialAction(kind,key))) return;

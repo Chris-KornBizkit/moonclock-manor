@@ -20,10 +20,11 @@ const families = [
   { id: "petal", source: "유리꽃 가마", items: ["유리 조각","유리 꽃잎","꽃봉오리","유리 백합","꽃은종","꽃등 샹들리에"], icon: "kiln8", needs: "bloom6" },
   { id: "sail", source: "비행 재봉대", items: ["금빛 실","바람 비단","삼각 천","주름 날개","기구 천","열기구 외피"], icon: "spool8", needs: "bloom34" },
   { id: "parcel", source: "밤우편 인쇄기", items: ["편지용 원지","편지지","눈꽃 봉투","봉인한 편지","가죽 행낭","밤우편함"], icon: "letterpress9", needs: "frost17" },
-  { id: "steam", source: "기관 제작대", items: ["구리판","구리 이음관","피스톤","쌍실린더","증기 보일러","설원 기관부"], icon: "forge9", needs: "frost29" }
+  { id: "steam", source: "기관 제작대", items: ["구리판","구리 이음관","피스톤","쌍실린더","증기 보일러","설원 기관부"], icon: "forge9", needs: "frost29" },
+  ...atlasFamilies
 ];
 
-const items = {};
+const items = {...atlasItems};
 for (const family of families) {
   family.items.forEach((name, i) => {
     const level = i + 1;
@@ -60,6 +61,7 @@ items.watch9={name:"설원역의 기억"};
 for (const [id,name] of snowEvents) items[id]={name};
 
 const rooms = {
+  ...Object.fromEntries(Object.entries(atlasRoom).map(([k,v])=>[k,v.place])),
   ...Object.fromEntries(snowRooms.map(id=>[id,snowPlaces[id][0]])),
   ...Object.fromEntries(skyRooms.map(id=>[id,skyPlaces[id][0]])),
   ...Object.fromEntries(deepRooms.map(id=>[id,deepPlaces[id][0]])),
@@ -403,7 +405,8 @@ const chapters = [
   { title:"세 번 깜박인 등대", tasks:tideTasks, drawer:"tide", label:"항구", sources:["rope","optic","wood","gear"], store:"tide" },
   { title:"바다 아래 잠든 별", tasks:abyssTasks, drawer:"abyss", label:"심해", sources:["seal","astro","wood","gear"], store:"abyss" },
   { title:"꽃이 피는 시각", tasks:skyTasks, drawer:"sky", label:"하늘", sources:["petal","sail","wood","gear"], store:"sky" },
-  { title:"집으로 오는 밤기차", tasks:snowTasks, drawer:"snow", label:"설원", sources:["parcel","steam","wood","gear"], store:"snow" }
+  { title:"집으로 오는 밤기차", tasks:snowTasks, drawer:"snow", label:"설원", sources:["parcel","steam","wood","gear"], store:"snow" },
+  ...atlasChapters
 ];
 const tasks = {};
 const chapterOf = {};
@@ -504,6 +507,7 @@ function progress(index = chapterIndex()) {
   return goals.filter(done).length + " / " + goals.length;
 }
 function canVisit(room) {
+  if (atlasRoom[room]) return wingOpen(room);
   if (snowRooms.includes(room)) return !!state.snow && done(snowKey(snowPlaces[room][1]));
   if (skyRooms.includes(room)) return !!state.sky && (!skyPlaces[room][1]||done(skyKey(skyPlaces[room][1])));
   if (deepRooms.includes(room)) return !!state.abyss && done(deepKey(deepPlaces[room][1]));
@@ -535,6 +539,7 @@ const available = task => unlocked(task) && !done(task);
 const installed = item => state.installed[state.task]?.includes(item);
 const count = item => state.board.filter(id => id === item).length;
 function owns(item) {
+  if (atlasEvent() && tasks[state.task].needs.includes(item)) return atlasReady();
   if (onSnowEvent() && tasks[state.task].needs.includes(item)) return snowReady();
   if (onSkyEvent() && tasks[state.task].needs.includes(item)) return skyReady();
   if (state.abyss && onDeepEvent() && tasks[state.task].needs.includes(item)) return deepEventReady();
@@ -578,7 +583,7 @@ function visit(room, goal) {
     state.task = goal;
     return;
   }
-  const local = Object.keys(tasks).find(key => available(key) && tasks[key].room === room);
+  const local = chapters[chapterIndex()].goals.find(key => tasks[key].room === room && available(key));
   if (local) state.task = local;
 }
 
@@ -611,7 +616,7 @@ function finishTask() {
   if (key === "bellMail") state.task = "tune";
   if (key === "pineMail") state.task = "miniature";
   if (key === "stageMail" && available("pipe")) state.task = "pipe";
-  if (abyssTasks[key] || skyTasks[key] || snowTasks[key]) state.room=tasks[state.task].room;
+  if (abyssTasks[key] || skyTasks[key] || snowTasks[key] || atlasTasks[key]) state.room=tasks[state.task].room;
   save();
 }
 

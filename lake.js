@@ -70,8 +70,12 @@ function showDrawers(need) {
   }
   const accessible = chapters.slice(0,chapterIndex()+1);
   const tabs = accessible.map(c=>[c.drawer,c.label]);
-  const buttons = segmented(tabs,state.lake.drawer);
-  if ($("#drawerTabs").innerHTML !== buttons) $("#drawerTabs").innerHTML = buttons;
+  const buttons = (state.voy10?action("vdrawers","전체","all-tabs"):"")+segmented(tabs,state.lake.drawer);
+  const bar=$("#drawerTabs");
+  if (bar.lastAtlasTabs!==buttons || !bar.children.length) {
+    bar.innerHTML=bar.lastAtlasTabs=buttons;
+    if (state.voy10) centerAtlasTab(bar);
+  }
   const tab = accessible.find(c=>c.drawer === state.lake.drawer) ?? chapters[0];
   return tab.sources.map(id => families.find(family => family.id === id));
 }

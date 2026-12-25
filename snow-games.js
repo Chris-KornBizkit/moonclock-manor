@@ -27,8 +27,8 @@ function snowReady() {
   return g.kind==="talk"?s.answers[g.scene]!==-1:solved9(s,g.act);
 }
 function openSnow() {
-  if (!onSnowEvent()) return snowGuide();
-  const g=currentSnow(),s=state.snow;
+  if (!onSnowEvent() && !built9(65)) return snowGuide();
+  const g=currentSnow()??snowTasks.frost65,s=state.snow;
   if (state.room!==g.room) go(g.room);
   if (g.kind==="talk") return snowTalk(g);
   if (g.act<4) return puzzle9();
@@ -200,7 +200,8 @@ function stamps9(first=false) {
   const note=first?"65 / 65　눈꽃 특급 개통!<br>소인을 누르면 윤이 받은 답장을 읽을 수 있어요.":all?
     "기념 소인 여섯 개를 모아 저택역에 스노볼이 생겼어요.":"노선 하나를 완주하면 두 집의 소인을 받아요.";
   show("stamps9",`기념 소인첩　${s.routes.length*2} / 6`,`<p>${note}</p><div class="guide7">${cards.join("")}</div>`+
-    (all?action("globe9","스노볼 속 다음 역","line7"):""),
+    (all?action("globe9","스노볼 속 다음 역","line7"):"")+
+    (nextAtlas(10)?action("vinvite-10","10장 시작 · 금빛 모래시계","line7"):""),
     action("snowGuide","운행 안내","secondary small")+(built9(64)?action("openSnow",s.run?"이어 타기":"노선 선택","primary small"):action("close","닫기","primary small")));
 }
 function read9(i) {
@@ -219,7 +220,7 @@ const expressCommands={
     if (state.snow.routes.length!==3) return;
     show("sand-letter9","녹지 않는 눈",`<div class="hill-preview sand9"></div>
       <p>스노볼을 뒤집자 새하얀 눈이 금빛 모래로 변해요. 모래시계 아래 작은 역 하나가 보여요. 승차권에는 ‘해가 두 번 지는 날’이라고 적혀 있어요.</p>`,
-      action("stamps9","소인첩으로","secondary small")+action("go-terminus9","저택역으로","primary small"));
+      (nextAtlas(10)?action("vinvite-10","10장 시작","line7"):"")+action("stamps9","소인첩으로","secondary small")+action("go-terminus9","저택역으로","primary small"));
   }
 };
 function expressAction(kind,key) {

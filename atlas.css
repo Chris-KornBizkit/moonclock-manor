@@ -1,0 +1,167 @@
+/* The illustrated regions are only downloaded when used. */
+.wing100 {background-image:url("assets/wing100.webp")}
+.wing101 {background-image:url("assets/wing101.webp")}
+.wing102 {background-image:url("assets/wing102.webp")}
+.wing103 {background-image:url("assets/wing103.webp")}
+.wing104 {background-image:url("assets/wing104.webp")}
+.wing110 {background-image:url("assets/wing110.webp")}
+.wing111 {background-image:url("assets/wing111.webp")}
+.wing112 {background-image:url("assets/wing112.webp")}
+.wing113 {background-image:url("assets/wing113.webp")}
+.wing114 {background-image:url("assets/wing114.webp")}
+.wing120 {background-image:url("assets/wing120.webp")}
+.wing121 {background-image:url("assets/wing121.webp")}
+.wing122 {background-image:url("assets/wing122.webp")}
+.wing123 {background-image:url("assets/wing123.webp")}
+.wing124 {background-image:url("assets/wing124.webp")}
+.wing130 {background-image:url("assets/wing130.webp")}
+.wing131 {background-image:url("assets/wing131.webp")}
+.wing132 {background-image:url("assets/wing132.webp")}
+.wing133 {background-image:url("assets/wing133.webp")}
+.wing134 {background-image:url("assets/wing134.webp")}
+.wing140 {background-image:url("assets/wing140.webp")}
+.wing141 {background-image:url("assets/wing141.webp")}
+.wing142 {background-image:url("assets/wing142.webp")}
+.wing143 {background-image:url("assets/wing143.webp")}
+.wing144 {background-image:url("assets/wing144.webp")}
+.wing150 {background-image:url("assets/wing150.webp")}
+.wing151 {background-image:url("assets/wing151.webp")}
+.wing152 {background-image:url("assets/wing152.webp")}
+.wing153 {background-image:url("assets/wing153.webp")}
+.wing154 {background-image:url("assets/wing154.webp")}
+.wing160 {background-image:url("assets/wing160.webp")}
+.wing161 {background-image:url("assets/wing161.webp")}
+.wing162 {background-image:url("assets/wing162.webp")}
+.wing163 {background-image:url("assets/wing163.webp")}
+.wing164 {background-image:url("assets/wing164.webp")}
+.wing170 {background-image:url("assets/wing170.webp")}
+.wing171 {background-image:url("assets/wing171.webp")}
+.wing172 {background-image:url("assets/wing172.webp")}
+.wing173 {background-image:url("assets/wing173.webp")}
+.wing174 {background-image:url("assets/wing174.webp")}
+.wing180 {background-image:url("assets/wing180.webp")}
+.wing181 {background-image:url("assets/wing181.webp")}
+.wing182 {background-image:url("assets/wing182.webp")}
+.wing183 {background-image:url("assets/wing183.webp")}
+.wing184 {background-image:url("assets/wing184.webp")}
+.wing190 {background-image:url("assets/wing190.webp")}
+.wing191 {background-image:url("assets/wing191.webp")}
+.wing192 {background-image:url("assets/wing192.webp")}
+.wing193 {background-image:url("assets/wing193.webp")}
+.wing194 {background-image:url("assets/wing194.webp")}
+.wing200 {background-image:url("assets/wing200.webp")}
+.wing201 {background-image:url("assets/wing201.webp")}
+.wing202 {background-image:url("assets/wing202.webp")}
+.wing203 {background-image:url("assets/wing203.webp")}
+.wing204 {background-image:url("assets/wing204.webp")}
+
+.atlas-open .chapter {white-space:nowrap;line-height:1.24}
+.atlas-open .journal,.atlas-open .journal span {white-space:nowrap;flex-shrink:0}
+.atlas-open .brand {min-width:0}
+.atlas-open .hill-actions .hill-link {padding-inline:.84em}
+.atlas-open .hill-map .region>div {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.atlas-open .hill-map .region button {background-position:50% 36%}
+.atlas-open .journal-page .segments:first-of-type,.atlas-open #drawerTabs .segments {position:relative;overflow-x:auto;overscroll-behavior:contain;justify-content:flex-start;scrollbar-width:none;touch-action:pan-x}
+body.atlas-open .journal-page .segments:first-of-type button {flex:none;min-width:56px;font-size:.91em}
+.atlas-open #drawerTabs {display:flex;align-items:stretch;gap:4px}
+.atlas-open #drawerTabs .segments {flex:1;min-width:0}
+body.atlas-open #drawerTabs .segments button {flex:none;min-width:48px;font-size:clamp(12px,3.4vw,15px)}
+body.atlas-open #drawerTabs .all-tabs {font-size:clamp(11px,3.2vw,15px);border-radius:12px;background:#143939;color:#ffedbc;min-width:44px;margin-bottom:1em;border:1px solid #e0b06c}
+.tabs-v {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em}
+.tabs-v button {min-height:44px}
+.atlas-dialog .hill-preview {height:clamp(135px,28svh,290px);background-position:50% 30%;background-size:cover}
+.atlas-dialog .medal-v {display:flex;align-items:end;justify-content:center}
+.medal-v img {height:74%;width:95%;object-fit:contain;filter:drop-shadow(0 5px 4px #220d0c99)}
+.talk-v .item-row img {object-fit:contain}
+.talk-v .card7 img[src*="guest"],.talk-v .card7 img[src*="wing"] {border-radius:10px;object-fit:cover;width:66px;max-width:100%}
+.talk-v p {text-align:left}
+.atlas-dialog .favor-v {font-size:.93em;gap:.6em;padding:.46em .6em}
+.favor-v small {display:block;color:#8a5337}
+.favor-v img {object-fit:contain}
+.favor-v .small {padding-inline:.72em}
+.opal-v img {filter:hue-rotate(150deg) saturate(.9) drop-shadow(0 4px 3px #45201099)}
+.atlas-open .wing-v {background-position:center 33%;height:clamp(68px,12svh,123px);padding:.8em}
+.wing-v:disabled {filter:grayscale(.9)}
+.dial-v,.v-meter,.trial-grid-v,.ride-v {border:3px ridge #ba7838;background-color:#112d3b;box-shadow:inset 0 0 20px #15223888,0 3px 1px #a5612538;color:#ffe8ad;border-radius:18px;overflow:hidden}
+.dial-v {width:min(100%,42svh);margin:auto;aspect-ratio:1;border-radius:50%;position:relative;background:radial-gradient(#245863,#041c2e);box-shadow:inset 0 0 0 3px #123440,inset 0 0 0 5px #daa964}
+.dial-v>button,.dial-v>b {position:absolute;transform:translate(-50%,-50%);width:17%;aspect-ratio:1;min-height:0;border-radius:50%;display:grid;align-content:center;justify-items:center;color:#fbdda1;font-size:.88em;line-height:1.2;padding:0}
+.dial-v>b {left:50%;top:10%}
+.dial-v>button:disabled {opacity:.52}
+.dial-v>.lit {background:linear-gradient(140deg,#fffbd1,#e99940);border:2px solid #aa7035;color:#632c11}
+.dial-v>div {position:absolute;inset:23% 28%;display:grid;grid-template-rows:80% 20%;align-items:center}
+.dial-v img {object-fit:contain;width:100%;height:100%}
+.trial-grid-v {display:grid;margin:.6em auto;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px;padding:7px;max-width:min(100%,38svh)}
+.trial-grid-v .tile-v {border-radius:12px;font:700 1.45em var(--serif);border:1px solid #c69955;background:linear-gradient(150deg,#225358,#0f303f);display:grid;place-items:center;position:relative;aspect-ratio:1;padding:0;min-width:0;min-height:0;color:#ffebc7;overflow:hidden}
+.trial-grid-v .tile-v[aria-pressed=true],.v-notes .sung {background:linear-gradient(145deg,#ffeeaf,#efa44b);color:#722c11;box-shadow:inset 0 0 0 2px #ffe8a0}
+.trial-grid-v .tile-v img {position:absolute;width:94%;height:94%;object-fit:contain}
+.order-v .tile-v img {object-fit:cover;border-radius:10px}
+.picture-v .tile-v i {position:absolute;inset:0;background-size:200% 200%}
+.picture-v i:after {content:"";width:10%;aspect-ratio:1;background:#ffcd50;box-shadow:0 0 0 2px #804217;position:absolute;left:45%;top:5%;border-radius:50%}
+.v-meter {display:grid;align-items:center;justify-items:center;grid-template-columns:42% 58%;padding:.5em .9em}
+.v-meter img {width:100%;object-fit:contain;height:12svh}
+.v-meter b {font-size:1.6em}
+.v-meter progress {grid-column:1/3;accent-color:#fcca62;width:100%}
+.v-notes,.controls-v {display:flex;gap:.32em;justify-content:center}
+.v-notes b {padding:.7em 0;border-radius:20px;background:#be7a3833;flex:1}
+.controls-v button {flex:1;min-width:0;padding-inline:.18em;font-size:.94em;min-height:45px}
+.ride-v {height:clamp(127px,26svh,235px);position:relative;background-size:cover;background-position:center 34%}
+.ride-track-v {position:absolute;inset:auto 0 13%;height:6px;background:#4f281a;border-block:1px solid #efad61}
+.ride-track-v i {position:absolute;border:2px solid #f4c974;background:#123b43;top:50%;transform:translate(-50%,-50%);width:16px;height:16px;border-radius:50%}
+.ride-track-v .visited {background:#fef3b5;box-shadow:0 0 14px 3px #fff2ae}
+.vehicle-v {position:absolute;bottom:20%;height:66%;width:31%;transform:translateX(-50%);filter:drop-shadow(0 6px 3px #200d13aa)}
+.vehicle-v img {width:100%;height:100%;object-position:center bottom;object-fit:contain}
+.drive-v .ride-cue-v {font-size:1.03em;font-weight:900;color:#622c13}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.still) .rolling {animation:drive-v .65s ease-out}
+  body:not(.still) .float-v {animation:drift-v 4s ease-in-out infinite}
+}
+@keyframes drive-v {from {transform:translateX(calc(-50% + var(--from)))} 55% {transform:translate(-67%,-12%) rotate(-4deg)}}
+@keyframes drift-v {50% {transform:translateY(-2%)}}
+@media(max-width:400px) {
+  .atlas-open #roomUI .place {font-size:12px;padding-inline:.4em}
+  .atlas-open #roomUI .act-link7 {font-size:12px;padding-inline:.55em}
+  .atlas-open .hill-actions {gap:4px}
+  .atlas-open .hill-actions .hill-link {padding-inline:.66em;font-size:12px}
+  .atlas-open .chapter {font-size:clamp(9px,2.65vw,11px);letter-spacing:-.05em;gap:.35em}
+  .atlas-open .journal {padding-inline:.54em;gap:.3em}
+  .chapter-nine .atlas-dialog .footer button {padding-inline:.65em;font-size:.9em}
+}
+
+.course100 {background-image:url("assets/course100.webp")}
+.course101 {background-image:url("assets/course101.webp")}
+.course102 {background-image:url("assets/course102.webp")}
+.course110 {background-image:url("assets/course110.webp")}
+.course111 {background-image:url("assets/course111.webp")}
+.course112 {background-image:url("assets/course112.webp")}
+.course120 {background-image:url("assets/course120.webp")}
+.course121 {background-image:url("assets/course121.webp")}
+.course122 {background-image:url("assets/course122.webp")}
+.course130 {background-image:url("assets/course130.webp")}
+.course131 {background-image:url("assets/course131.webp")}
+.course132 {background-image:url("assets/course132.webp")}
+.course140 {background-image:url("assets/course140.webp")}
+.course141 {background-image:url("assets/course141.webp")}
+.course142 {background-image:url("assets/course142.webp")}
+.course150 {background-image:url("assets/course150.webp")}
+.course151 {background-image:url("assets/course151.webp")}
+.course152 {background-image:url("assets/course152.webp")}
+.course160 {background-image:url("assets/course160.webp")}
+.course161 {background-image:url("assets/course161.webp")}
+.course162 {background-image:url("assets/course162.webp")}
+.course170 {background-image:url("assets/course170.webp")}
+.course171 {background-image:url("assets/course171.webp")}
+.course172 {background-image:url("assets/course172.webp")}
+.course180 {background-image:url("assets/course180.webp")}
+.course181 {background-image:url("assets/course181.webp")}
+.course182 {background-image:url("assets/course182.webp")}
+.course190 {background-image:url("assets/course190.webp")}
+.course191 {background-image:url("assets/course191.webp")}
+.course192 {background-image:url("assets/course192.webp")}
+.course200 {background-image:url("assets/course200.webp")}
+.course201 {background-image:url("assets/course201.webp")}
+.course202 {background-image:url("assets/course202.webp")}
+.cat-v img {border-radius:50%}
+body.atlas-open .journal-page .segments:first-of-type button {flex:0 0 18%;min-width:46px}
+body.atlas-open #drawerTabs .segments button {flex:0 0 19%;min-width:46px}
+body.atlas-open .hill-map .region .destination {background-color:#452016}
+body.atlas-open .hill-map .region {content-visibility:auto;contain-intrinsic-block-size:auto 186px}
