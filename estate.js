@@ -350,7 +350,7 @@ function updateBenchUI() {
   const canInstall = !isReady && available(state.task) &&
     task.needs.some(n => items[n].family && owns(n) && !installed(n));
 
-  const finale = atFinale() || onRailTask() || onShowTask() || onTideTask();
+  const finale = atFinale() || onRailTask() || onShowTask() || onTideTask() || onDeepEvent();
   const iconId = finale ? needId : ch1Done ? (state.design.cups ? "stars" : "berry") : (items[needId]?.family ? needId : "moon");
   const sub = ch1Done || finale ? "자유롭게 합성하기"
     : isReady ? "재료 준비 완료!"
@@ -362,6 +362,7 @@ function updateBenchUI() {
     <span class="bt-text"><strong>작업대</strong><span>${sub}</span></span>`;
 
   const needStatus = ch1Done ? "1장 복원 완료"
+    : onDeepEvent() ? done("deep55")?"7장 개장 완료":"작업대를 닫고 탐험을 계속하세요"
     : onTideTask() ? done("waveRide") ? "6장 개장 완료" : state.task==="relight" ? "등대에서 빛길을 이으세요" : "고래 부두에서 탑승하세요"
     : onShowTask() ? done("premiere") ? "5장 개장 완료" : "무대에서 공연을 준비하세요"
     : onRailTask() ? done("homecoming") ? "4장 개장 완료" : "추가 재료가 필요 없어요"
@@ -369,7 +370,8 @@ function updateBenchUI() {
     : isReady ? `<b>✓ 재료 완성!</b> 저택에서 시공하세요`
     : `${items[needId].name} (${owns(needId) || installed(needId) ? "1 / 1" : "0 / 1"})`;
 
-  header.innerHTML = `<span class="bh-item">${img(iconId)}</span>
+  const itemSlot = state.abyss ? action("locker7",icon("box")+"창고","locker-link") : `<span class="bh-item">${img(iconId)}</span>`;
+  header.innerHTML = `${itemSlot}
     <div class="bh-copy">
       <strong>${ch1Done || finale ? "달태엽 저택 작업대" : task.title}</strong>
       <span>${needStatus}</span>
@@ -391,6 +393,7 @@ function openBench() {
 
 function closeBench() {
   if (!benchOpen) return;
+  helping7=null;
   benchOpen = false;
   document.body.classList.remove("bench-open");
   selected = null;

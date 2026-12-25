@@ -14,7 +14,9 @@ const families = [
   { id: "carve", source: "조각칼 상자", items: ["피나무 토막","목마 머리","목마 흉상","목마 원형"], icon: "chisels", needs: "atelier" },
   { id: "silk", source: "의상 바구니", items: ["비단실","금실 끈","술 장식","자수 안장"], icon: "costume", needs: "lounge" },
   { id: "rope", source: "밧줄 감개", items: ["삼 섬유","꼰 노끈","정박 밧줄","선박 도르래"], icon: "reel6", needs: "market" },
-  { id: "optic", source: "렌즈 연마함", items: ["수정 조각","볼록 렌즈","삼각 프리즘","등대 렌즈"], icon: "lenskit", needs: "lamprotor" }
+  { id: "optic", source: "렌즈 연마함", items: ["수정 조각","볼록 렌즈","삼각 프리즘","등대 렌즈"], icon: "lenskit", needs: "lamprotor" },
+  { id: "seal", source: "잠수 공구통", items: ["고무 띠","밀폐 고리","황동 이음관","잠수 밸브","압력계","잠항 압력통"], icon: "tool7", needs: "deep6" },
+  { id: "astro", source: "별세공함", items: ["별가루","별 조각","별 지도","별 나침반","회전 천구의","천문 시계"], icon: "starbox7", needs: "deep29" }
 ];
 
 const items = {};
@@ -46,8 +48,11 @@ items.chart6 = { name:"옛 항구 해도" };
 items.wheel6 = { name:"태엽 조타륜" };
 items.beam6 = { name:"등대 불빛" };
 items.seaglass6 = { name:"바다 보석" };
+items.letter7 = { name:"주민의 이야기" };
+for (const [id,name] of deepTrials) items[id]={name};
 
 const rooms = {
+  ...Object.fromEntries(deepRooms.map(id=>[id,deepPlaces[id][0]])),
   parlor: "응접실",
   hall: "유리 회랑",
   post: "우편 분류소",
@@ -385,7 +390,8 @@ const chapters = [
   { title:"열네 번째 불빛", tasks:hillTasks, drawer:"hill", label:"언덕", sources:["brass","score","wood","gear"], store:"hill" },
   { title:"책장 끝의 종착역", tasks:forestTasks, drawer:"forest", label:"숲", sources:["vine","steel","wood","gear"], store:"forest" },
   { title:"목마가 달리는 밤", tasks:theatreTasks, drawer:"playhouse", label:"극장", sources:["carve","silk","wood","gear"], store:"playhouse" },
-  { title:"세 번 깜박인 등대", tasks:tideTasks, drawer:"tide", label:"항구", sources:["rope","optic","wood","gear"], store:"tide" }
+  { title:"세 번 깜박인 등대", tasks:tideTasks, drawer:"tide", label:"항구", sources:["rope","optic","wood","gear"], store:"tide" },
+  { title:"바다 아래 잠든 별", tasks:abyssTasks, drawer:"abyss", label:"심해", sources:["seal","astro","wood","gear"], store:"abyss" }
 ];
 const tasks = {};
 const chapterOf = {};
@@ -400,6 +406,7 @@ function drawerFor(id) {
   return chapters.find(c=>c.sources.includes(id))?.drawer ?? "house";
 }
 const choices = {
+  ...deepChoices,
   chair: { label: "창가 의자 위치", values: ["왼쪽 창가", "오른쪽 창가"], need: "seat" },
   pattern: { label: "방석 무늬", values: ["줄무늬", "들꽃무늬"], need: "seat" },
   deck: { label: "데크 테두리", values: ["모래색", "벽돌색"], need: "deck" },
@@ -483,6 +490,7 @@ function progress(index = chapterIndex()) {
   return goals.filter(done).length + " / " + goals.length;
 }
 function canVisit(room) {
+  if (deepRooms.includes(room)) return !!state.abyss && done(deepKey(deepPlaces[room][1]));
   if (tideRooms.includes(room)) return done(tideGate[room]);
   if (room === "villa") return done("footbridge");
   if (room === "studio" || room === "theatre") return done("lounge");
@@ -511,6 +519,7 @@ const available = task => unlocked(task) && !done(task);
 const installed = item => state.installed[state.task]?.includes(item);
 const count = item => state.board.filter(id => id === item).length;
 function owns(item) {
+  if (state.abyss && onDeepEvent() && tasks[state.task].needs.includes(item)) return deepEventReady();
   if (item === "chart6") return done("market");
   if (item === "wheel6") return done("tideMail");
   if (item === "beam6") return !!state.tide && lightPath(state.tide.tiles).solved;
@@ -584,6 +593,7 @@ function finishTask() {
   if (key === "bellMail") state.task = "tune";
   if (key === "pineMail") state.task = "miniature";
   if (key === "stageMail" && available("pipe")) state.task = "pipe";
+  if (abyssTasks[key]) state.room=tasks[state.task].room;
   save();
 }
 

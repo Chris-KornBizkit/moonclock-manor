@@ -91,7 +91,8 @@ function marker(key, label, x, y, symbol = "!") {
   return `<button class="marker" style="left:${x}%;top:${y}%" data-action="${key}" aria-label="${label}" title="${label}"><span>${symbol}</span></button>`;
 }
 function roomArt() {
-  document.body.classList.toggle("hill-room", isHillRoom() || isForestRoom() || isTheatreRoom() || isTideRoom());
+  document.body.classList.toggle("hill-room", isHillRoom() || isForestRoom() || isTheatreRoom() || isTideRoom() || isDeepRoom());
+  if (isDeepRoom()) return renderDeepRoom();
   if (isTideRoom()) return renderTideRoom();
   if (isTheatreRoom()) return renderTheatreRoom();
   if (isForestRoom()) return renderForestRoom();
@@ -160,6 +161,7 @@ function currentNeed() {
 }
 
 function objective() {
+  if (onDeepEvent()) return deepObjective();
   if (onTideTask()) return tideObjective();
   if (onShowTask()) return showObjective();
   if (onRailTask()) return railObjective();
@@ -181,6 +183,9 @@ function objective() {
     name = rooms[task.room];
     countText = "";
     button = "이동하기";
+  } else if (state.abyss?.locker.includes(id) && !owns(id) && !installed(id)) {
+    countText = "보관 중";
+    button = "창고 열기";
   } else if (isMailTask() && mailStatus() !== "waiting") {
     button = mailStatus() === "arrived" ? "소포 받기" : "발송하기";
     name = "밤기차 우편";
@@ -203,7 +208,12 @@ function hintText() {
     const used = tasks[state.task].needs.includes(id) && !installed(id) && available(state.task);
     return `<strong>${item.name}</strong> ${used ? action("task", "목표에 사용", "inline") : item.next ? "→ " + items[item.next].name : "· 최고 단계"}${action("return",icon("box"),"return")}`;
   }
+  if (state.abyss) {
+    const hint=workHint7();
+    if (hint) return hint;
+  }
   if (state.task === "album") return voyageHint();
+  if (onDeepEvent()) return done("deep55")?"자유롭게 합성하거나 의뢰를 완성하세요":"작업대를 닫고 이야기를 계속하세요";
   if (onTideTask()) return state.task==="relight" ? "세 별을 지나도록 유리판을 돌리세요" : "밧줄을 당겨 바다 보석을 건져요";
   if (onShowTask()) return state.task==="cue" ? "감독의 그림자를 보고 소품을 골라요" : "목마를 타고 공연표를 모아 보세요";
   if (onRailTask()) return done("homecoming") ? "꽃 수첩에서 남은 길을 확인하세요" : "책장 위에서 열차가 다닐 길을 골라 보세요";
@@ -269,6 +279,7 @@ function render() {
   document.body.classList.toggle("chapter-four",!!state.forest);
   document.body.classList.toggle("chapter-five",!!state.playhouse);
   document.body.classList.toggle("chapter-six",!!state.tide);
+  document.body.classList.toggle("chapter-seven",!!state.abyss);
   document.body.classList.toggle("chapter-three",!!state.hill);
   document.body.classList.toggle("still", !state.motion);
   document.body.classList.toggle("chapter-two", !!state.lake);
@@ -279,6 +290,10 @@ function render() {
 }
 
 function closeDialog() {
+  if (currentDialog === "deep-flight" && state.abyss?.run) {
+    state.abyss.run.paused=true;
+    save(); objective();
+  }
   if (currentDialog === "whale-ride" && state.tide?.trip) {
     state.tide.trip.paused = true;
     save();
@@ -315,6 +330,7 @@ function show(id, title, content, footer = "", dismiss = true) {
   popup.scrollTop = 0;
 }
 function taskDialog() {
+  if (onDeepEvent()) return openDeep();
   if (onTideTask()) return openTide();
   if (onShowTask()) return openShow();
   if (onRailTask()) return openRail();
@@ -332,19 +348,20 @@ function taskDialog() {
     const status = installed(id) ? "설치 완료" : owns(id) ? "준비 완료" : "만드는 법";
     const use = owns(id) && !installed(id) && items[id].family && task.needs.length > 1;
     const control = use ? action("install-" + id, "설치", "small primary")
+      : !installed(id) && !owns(id) && state.abyss?.locker.includes(id) ? action("locker7","창고 열기","small primary")
       : !owns(id) && !installed(id) ? action("recipe-" + id, status, "small primary") : `<b class="ok">✓ ${status}</b>`;
     return `<div class="item-row">${img(id)}<strong>${items[id].name}</strong>${control}</div>`;
   }).join("");
   show("goal", task.title, `<p>${task.story}</p>${rows}`,
     ready() ? action("finish", task.verb) : action(usesOverlay() ? "openBench" : "close", usesOverlay() ? "작업대 열기" : "작업대로"));
 }
-function recipe(id) {
+function recipe(id,job) {
   const { family, level, name } = items[id];
   const chain = family.items.slice(0,level).map((label,i) =>
     `<div>${img(family.id+(i+1))}<span>${label}</span></div>`).join(icon("right"));
   show("recipe", name + " 만드는 법",
     `<p>${family.source}에서 <b>${family.items[0]} ${2**(level-1)}개</b>를 꺼내<br>같은 물건끼리 두 개씩 합쳐 주세요.</p><div class="chain">${chain}</div>`,
-    action("source-" + family.id, family.source + " 열기"));
+    action("source-" + family.id + (job===undefined?"":"-"+job), family.source + " 열기"));
 }
 function choose(key = "all") {
   if (openLiveDecor(key)) return;
@@ -388,7 +405,7 @@ function go(room, goal) {
 function mapDialog() {
   if (state.hill) return hillMap();
   const locations = Object.entries(rooms).map(([room, name]) => {
-    if (hillRooms.includes(room) || forestRooms.includes(room) || theatreRooms.includes(room) || tideRooms.includes(room)) return "";
+    if (hillRooms.includes(room) || forestRooms.includes(room) || theatreRooms.includes(room) || tideRooms.includes(room) || deepRooms.includes(room)) return "";
     if (!state.lake && ["tea","dock"].includes(room)) return "";
     const locked = !canVisit(room);
     const label = locked ? icon("lock") : room === state.room ? "현재 위치" : icon("right");
@@ -398,6 +415,7 @@ function mapDialog() {
     + (done("door") ? "" : "<p>응접실의 유리문을 열면 회랑을 둘러볼 수 있어요.</p>"));
 }
 function journal(index = chapterIndex()) {
+  if (index===6) return deepJournal();
   const entries = chapters[index].goals.map(key =>
     `<button class="entry ${done(key) ? "finished" : ""}" data-action="entry-${key}">
       ${done(key) ? icon("check") : available(key) ? "✦" : icon("lock")}<strong>${tasks[key].title}</strong>${rooms[tasks[key].room]}</button>`).join("");
@@ -415,6 +433,7 @@ function journal(index = chapterIndex()) {
   if (index === 4 && canStartTide()) footer += action("invite6","6장 시작","primary small");
   if (index === 5) footer = action("tideGuide","복원 안내","secondary small")+
     (done("waveRide")?action("jewelBook","바다 보석함"):action("goal","현재 목표"));
+  if (index === 5 && canStartDeep()) footer += action("invite7","7장 시작","primary small");
   show("journal-page", "저택 일지", `${tabs}<p>제${index+1}장 · ${chapters[index].title}　<b>${progress(index)}</b></p>${entries}`,footer);
 }
 function showSettings() {
@@ -439,6 +458,7 @@ function photo() {
 }
 function finish() {
   if (!ready() || !available(state.task)) return;
+  if (abyssTasks[state.task] && deepStyles[tasks[state.task].n]) return deepStyle(tasks[state.task].n,true);
   if (tideStyles.includes(state.task)) return tideStyle(state.task,true);
   if (theatreStyles.includes(state.task)) return theatreStyle(state.task,true);
   if (forestStyles.includes(state.task)) return forestStyle(state.task,true);
@@ -484,6 +504,7 @@ function complete() {
     else if (forestTasks[key]) forestFinished(key);
     else if (theatreTasks[key]) theatreFinished(key);
     else if (tideTasks[key]) tideFinished(key);
+    else if (abyssTasks[key]) deepFinished(tasks[key]);
     else toast(tasks[key].finish ?? "원형 데크를 완성했어요!");
   };
   if (beat) setTimeout(after, beat);
@@ -547,7 +568,7 @@ function take(id) {
     return toast("‘" + tasks[source.needs].title + "’ 목표를 마치면 열려요.");
   }
   const empty = state.board.indexOf(null);
-  if (empty === -1) return toast("빈칸이 없어요. 합치거나 물건을 골라 서랍에 돌려놓으세요.");
+  if (empty === -1) return toast(state.abyss?"작업판이 가득 찼어요. 왼쪽 위 창고에 보관하세요.":"빈칸이 없어요. 합치거나 물건을 골라 서랍에 돌려놓으세요.");
   undoBoard = state.board.slice();
   state.board[empty] = id + "1";
   selected = null;
@@ -626,6 +647,8 @@ board.addEventListener("click", event => {
 
 const commands = {
   sceneFit:()=>sceneCamera.reset(),
+  ...deepCommands,
+  ...trialCommands,
   ...tideCommands,
   ...theatreCommands,
   ...forestCommands,
@@ -634,6 +657,7 @@ const commands = {
   ...lakeCommands,
   ...estateCommands,
   goal() {
+    if (onDeepEvent()) return openDeep();
     if (onTideTask()) return openTide();
     if (onShowTask()) return openShow();
     if (onRailTask()) return openRail();
@@ -642,6 +666,7 @@ const commands = {
     const task = tasks[state.task];
     if (state.task === "album" || (done("ride") && !state.lake)) return taskDialog();
     if (task.room !== state.room) return go(task.room,state.forest?state.task:undefined);
+    if (state.abyss?.locker.includes(currentNeed()) && !ready()) return locker7();
     if (ready() || task.needs.some(id => items[id].family && owns(id) && !installed(id))) return taskDialog();
     if (usesOverlay()) return openBench();
     recipe(currentNeed());
@@ -717,6 +742,7 @@ const commands = {
 function run(command) {
   if (commands[command]) return commands[command]();
   const [kind, key, value] = command.split("-");
+  if (state.abyss && (deepAction(kind,key,value) || trialAction(kind,key))) return;
   if (state.tide && tideAction(kind,key,value)) return;
   if (state.playhouse && theatreAction(kind,key,value)) return;
   if (state.forest && forestAction(kind,key,value)) return;
@@ -734,6 +760,7 @@ function run(command) {
     case "sit": return sit(key);
     case "book": return journal(Number(key));
     case "entry":
+      if (key === "deep55" && done(key)) return openDeep();
       if (key === "waveRide" && done(key)) return openTide();
       if (key === "premiere" && done(key)) return openShow();
       if (key === "album" && done("launch")) return resumeSailing();
@@ -749,6 +776,10 @@ function run(command) {
       closeDialog();
       if (state.lake) state.lake.drawer = drawerFor(key);
       if (usesOverlay()) openBench();
+      if (state.abyss && value!==undefined) {
+        helping7=Number(value);
+        state.lake.drawer=drawerFor(key);
+      }
       return take(key);
     case "install":
       install(key);
@@ -814,5 +845,6 @@ else {
   else if (state.forest?.trip && !state.forest.trip.paused) trainTrip();
   else if (state.playhouse?.show && !state.playhouse.show.paused) stageRide();
   else if (state.tide?.trip && !state.tide.trip.paused) whaleRide();
+  else if (state.abyss?.run && !state.abyss.run.paused) flightView();
 }
 if (saveFailed) toast("이 브라우저에서 저장 공간을 사용할 수 없어요.");

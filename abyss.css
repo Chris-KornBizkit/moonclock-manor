@@ -1,0 +1,129 @@
+/* Chapter 7 · underwater estate and illustrated journal */
+.keeper7 {background-image:url("assets/keeper7.webp")}
+.yard7 {background-image:url("assets/yard7.webp")}
+.cabin7 {background-image:url("assets/cabin7.webp")}
+.reef7 {background-image:url("assets/reef7.webp")}
+.wreck7 {background-image:url("assets/wreck7.webp")}
+.dome7 {background-image:url("assets/dome7.webp")}
+.archive7 {background-image:url("assets/archive7.webp")}
+.tunnel7 {background-image:url("assets/tunnel7.webp")}
+.coral7 {background-image:url("assets/coral7.webp")}
+.aurora7 {background-image:url("assets/aurora7.webp")}
+.abyss7 {background-image:url("assets/abyss7.webp")}
+.lily7 {background-image:url("assets/lily7.webp")}
+.ocean-room7 {background-position:center;overflow:hidden}
+.obj7,.glider7,.glider7 i,.ship-name7,.dome-stars7 {position:absolute;pointer-events:none}
+.obj7 img,.glider7 img {object-position:center bottom;filter:drop-shadow(1px 5px 4px #15080983)}
+.badge7 img {border-radius:50%;object-fit:cover;border:2px solid #ffd66b}
+.ship-name7 {bottom:38%;left:50%;transform:translateX(-50%);color:#fff3c9;box-shadow:0 1px 3px #280a00;background:linear-gradient(#875229,#382016);border:2px ridge #f1c46a;padding:.34em 1em;border-radius:40px;font-size:clamp(12px,2.1svh,20px)}
+.glider7 {bottom:26%;width:74%;height:47%;left:11%;z-index:1}
+.glider7 i {width:18%;height:23%;left:0;bottom:14%}
+.drift7,.animal7 img {animation:drift7 5s ease-in-out infinite}
+@keyframes drift7 {50%{transform:translate(5%,-6%) rotate(3deg)}}
+.dome-stars7 {left:18%;top:28%;color:#fffbd9;text-shadow:0 0 12px #ffd34c;font-size:1.7em}
+.sample7 .ocean-room7 {background-size:100% 100%}
+.sample7 .obj7 {transform:translateY(8%)}
+.sample7 .glider7 {height:65%;bottom:17%}
+.deep-letter img {position:absolute;right:7%;bottom:3%;width:32%;height:57%;object-fit:contain;filter:drop-shadow(0 0 15px #f6df87)}
+.deep-letter {height:min(40svh,375px)}
+.chapter-seven .act-link7 {min-height:40px;font-size:14px;margin-left:auto}
+.chapter-seven .inner h2,.deep-invite .inner h2 {font-size:clamp(16px,5vw,22px);margin-inline:25px}
+.chapter-seven .hill-map .region:first-of-type>div {grid-template-columns:repeat(3,minmax(0,1fr))}
+.chapter-seven .hill-map .region .destination {min-height:47px;font-size:.82em}
+#objective:has([data-action="invite7"]) :is(.primary,.secondary) {min-height:44px;white-space:nowrap}
+.chapter-seven :is(.journal-page,#drawerTabs) .segments button {padding-inline:2px;min-width:0}
+.chapter-seven .journal-page .segments {font-size:.84em}
+.chapter-seven .journal-page .segments:first-of-type {gap:1px;padding:3px}
+.chapter-seven .journal-page p {margin:.5em 0}
+.chapter-seven .entry {font-size:.88em}
+.chapter-seven .entry strong {min-width:0}
+.chapter-seven .recipe .chain {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chapter-seven .recipe .chain svg {display:none}
+.chapter-seven .recipe .chain div {font-size:.85em;gap:.25em}
+.chapter-seven .recipe .chain img {height:clamp(50px,9svh,76px);object-fit:contain}
+#benchHeader .locker-link {display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(#268474,#104c46);color:#fff1ba;font-size:2.8em;border:1px solid #cd9742;border-radius:.7em;min-width:4em;height:3.72em;gap:.17em;box-shadow:0 2px #804522}
+.locker-link svg {width:1.55em;height:1.55em}
+.chapter-seven #drawerTabs .segments {font-size:3.15em}
+.storage7 h3,.styles7 h3 {margin:.8em auto .4em;font-size:1em}
+.styles7 .small {margin:.18em;min-height:44px}
+.store-grid7 {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:#59331c;padding:6px;box-shadow:inset 0 0 6px #170a02;border-radius:12px}
+.store-grid7>span {grid-column:1/-1;color:#f3d09b;padding:.9em}
+.store-item7 {aspect-ratio:1;position:relative;border-radius:8px;background:radial-gradient(#fff1ce,#ecc58d);box-shadow:inset 0 0 3px #7a3618}
+.store-item7 img {position:absolute;inset:7%;width:86%;height:86%;object-fit:contain}
+.store-item7 small {position:absolute;right:1px;bottom:1px;background:#713713;color:white;border-radius:16px;min-width:1.55em;font-size:11px;padding:1px}
+.picked7 {outline:3px solid #48d9ac}
+.guide7,.bells7 {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:1em 0}
+.card7,.resident7,.line7 {border:1px solid #c59052;box-shadow:0 2px 1px #8f592a63,inset 0 0 0 2px #fff3ca;background:linear-gradient(#fff1c6,#efc284);color:#552d1c;border-radius:13px}
+.card7 {padding:.56em .08em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25em;font-size:.94em}
+.card7 img {width:85%;height:clamp(48px,8svh,80px);object-fit:contain;filter:drop-shadow(0 2px 2px #5a280f55)}
+.deep-guide .card7:first-child img {width:auto;border-radius:50%}
+.card7 small,.resident7 small,.person7 small {color:#824f30;font-weight:600}
+.line7 {padding:.7em .5em;min-height:46px;margin:.3em auto;display:block;width:100%;font-size:.96em}
+.person7,.resident7 {display:flex;align-items:center;gap:1em;text-align:left;margin:.7em 0}
+.person7 {background:linear-gradient(105deg,#133a49,#176157);border:3px ridge #ffce78;border-radius:18px;color:#fff3c9;padding:7px 1em;box-shadow:0 3px 4px #532f1944}
+.person7 img,.resident7 img {border-radius:50%;width:clamp(62px,10svh,94px);object-fit:cover;aspect-ratio:1;border:2px solid #edbf71}
+.person7 strong,.resident7 b,.resident7 small {display:block}
+.person7 strong {font-size:1.4em;font-family:var(--serif);margin-top:.15em}
+.person7 small {color:#ffdb90}
+.talk7 p,.resident-talk7 p,.request7 p {line-height:1.85;text-align:left}
+.talk7 blockquote {color:#14564e;margin:1em 0;padding:.6em;font-size:.96em;border-block:1px solid #bc8c4c}
+.resident7 {width:100%;padding:.5em .7em}
+.resident7 span {flex:1}
+.resident7 small {margin-top:.45em}
+.resident7 svg {width:20px;height:20px}
+.tone-score7 {display:flex;align-items:center;justify-content:space-between;gap:2px;background:#092e39;border-radius:12px;padding:.65em;color:#ffe59a}
+.tone-score7 b {border:1px solid #e0b164;border-radius:50%;width:2em;line-height:2em}
+.tone-score7 .hit7 {background:#ffdc77;color:#5f3813}
+.bells7,.fauna7 {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.bells7 img {height:min(15svh,124px)}
+.tanks7 {display:flex;align-items:end;justify-content:center;gap:4%}
+.tanks7>div {flex:1;font-size:.95em}
+.tanks7 .small {margin:2px;padding:.6em}
+.tanks7 .line7 {margin-top:7px}
+.water7 {margin:.8em auto;width:77%;border:4px ridge #d2994a;position:relative;height:calc(var(--rows)*min(4.8svh,38px));border-radius:8px 8px 23px 23px;overflow:hidden;background:linear-gradient(90deg,#113946,#266275,#113946)}
+.water7 i {position:absolute;inset:auto 0 0;background:linear-gradient(#7af5ff,#1192c4);box-shadow:inset 0 2px white}
+.water7:after {content:"";position:absolute;inset:0;background:linear-gradient(#fff6 1px,transparent 1px);background-size:100% calc(100% / var(--rows))}
+.water7 em {position:absolute;top:20%;right:0;color:#fff4ab;background:#9c401c;padding:.1em .5em;font-style:normal;transform:translateY(-50%);box-shadow:-105px 0 0 -5px #ffdd74}
+.reef-grid7,.stars7 {width:min(100%,42svh,325px);aspect-ratio:1;margin:auto;position:relative;background-size:cover;border:3px ridge #d6a455;border-radius:16px;overflow:hidden}
+.reef-grid7 {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#082c3c;padding:6px;gap:4px}
+.reef-grid7 button {position:relative;background:#15495c;min-height:40px;border-radius:11px;font-size:.95em;color:#ffefd5}
+.reef-grid7 img {position:absolute;inset:5%;width:90%;height:90%;object-fit:contain}
+.reef-grid7 button:enabled {background:#208e84;box-shadow:inset 0 0 0 2px #ffda7a}
+.reef-grid7 .visited7 {background:#205875;color:#ffd775}
+.stars7 svg {width:100%;height:100%;position:absolute;inset:0;background:#071c36bb}
+.stars7 button {width:clamp(40px,7svh,52px);aspect-ratio:1;border-radius:50%;position:absolute;transform:translate(-50%,-50%);color:#fff0b7;background:radial-gradient(#23696f,#14243e);border:2px solid #ffd379;box-shadow:0 0 7px #ffe68e77}
+.stars7 .current7 {background:#ffd96b;color:#583419}
+.puzzle7 .footer button {font-size:.85em;padding-inline:.6em}
+.puzzle7 p {min-height:3.4em}
+.route7 {display:flex;align-items:end;justify-content:space-between;position:relative;width:100%;background-size:cover;background-position:center 48%;height:min(15svh,140px);isolation:isolate;border-radius:14px;border:2px ridge #dc9b48;color:#ffeecc;padding:1em;margin:.5em 0;text-shadow:0 1px 4px #000}
+.route7:before {position:absolute;content:"";inset:0;z-index:-1;background:linear-gradient(transparent,#081824da);border-radius:12px}
+.route7 b {font-size:.8em}
+.ride7,.return-view7 {height:clamp(245px,46svh,430px)}
+.ride7 i {position:absolute;left:0;right:0;border-top:2px dashed #fffcc0;box-shadow:0 1px 2px #1e182c}
+.diver7,.animal7 {position:absolute;left:4%;width:44%;height:32%;transform:translateY(-50%);transition:top .42s ease-in-out}
+.animal7 {left:60%;width:35%;height:26%}
+.ride7 img {height:100%;width:100%;object-fit:contain;filter:drop-shadow(0 3px 2px #150d24b3) drop-shadow(0 0 4px #fff6c2ac)}
+.deep-flight .footer button {padding-inline:.76em}
+.unknown7 img {filter:brightness(.26);opacity:.65}
+.fauna7 .card7 {font-size:.85em;overflow-wrap:anywhere}
+@media(max-width:600px) {
+  #objective:has([data-action="invite7"]) .quest-icon {display:none}
+  body.estate-mode #objective:has([data-action="invite7"]) {gap:.25em!important;padding-inline:.6em!important}
+  #objective:has([data-action="invite7"]) :is(.primary,.secondary) {padding-inline:.5em}
+  #objective:has([data-action="invite7"]) .quest-body {padding-left:0}
+  #objective:has([data-action="invite7"]) .quest-body strong {font-size:.98em}
+  .chapter-seven .journal-page .inner,.chapter-seven .storage7 .inner {padding-inline:12px}
+  .chapter-seven .journal-page .segments:first-of-type {font-size:clamp(11px,3.45vw,15px)}
+  .chapter-seven #drawerTabs .segments button {min-width:0;font-size:clamp(10px,3.1vw,13px)}
+}
+@media(max-height:710px) {
+  .chapter-seven .inner {padding:20px 14px 17px}
+  .chapter-seven .inner p {margin:.65em 0;font-size:.92em}
+  .chapter-seven .inner h2 {margin-bottom:.6em}
+}
+@media(max-width:355px) {
+  .chapter-seven .act-link7 {font-size:12px}
+  .chapter-seven .hill-actions .hill-link {font-size:12px;padding-inline:.55em}
+  .chapter-seven .tanks7 .small {padding:.4em}
+  .chapter-seven .journal-page .footer button {padding-inline:.43em}
+}

@@ -183,11 +183,11 @@ function tideObjective() {
   const hint=puzzle?`등대의 별　${lightPath(t.tiles).stars} / 3`:opened?`바다 보석　${t.relics.length} / 3`:"밧줄을 당겨 높이 올라요";
   $("#objective").innerHTML=`<button class="quest-icon" data-action="openTide">${img(puzzle?lampArt(state.design):whaleArt(state.design),label)}</button>
     <button class="quest-body" data-action="${opened?"jewelBook":"openTide"}"><strong>${opened?"달고래 바이킹":tasks[state.task].title}</strong><span>${hint}</span></button>
-    ${action("openTide",label)}`;
+    ${canStartDeep()&&!t.trip?action("openTide",label,"secondary small replay-boat")+action("invite7","7장 시작"):action("openTide",label)}`;
 }
 function openTide() {
-  if (!onTideTask()) return tideGuide();
-  const room=tasks[state.task].room;
+  if (!onTideTask() && !done("waveRide")) return tideGuide();
+  const room=done("waveRide")?"wavepier":tasks[state.task].room;
   if (state.room!==room) go(room,state.task);
   if (state.task==="relight") return lensBoard();
   const t=state.tide;
@@ -269,7 +269,8 @@ function jewelBook(first=false,fresh=false) {
   const note=first?"15 / 15　✦　달고래 바이킹 개장!<br>다른 높이에서도 보석을 찾아보세요.":all?
     "세 보석을 모두 모아 항구 야시장에 유리 보물함을 놓았어요!":"세 높이의 보석을 모으면 야시장에 유리 보물함이 생겨요.";
   show("jewel-book",first?"제6장 · 세 번 깜박인 등대":`바다 보석함　${t.relics.length} / 3`,
-    `<div class="hill-preview bill-cover depths">${img(all?"seaglass6":whaleArt(state.design))}</div><p>${note}</p>${rows}`,
+    `<div class="hill-preview bill-cover depths">${img(all?"seaglass6":whaleArt(state.design))}</div><p>${note}</p>${rows}`+
+    (canStartDeep()&&!t.trip?action("invite7","7장 시작 · 유리병 열기","primary small"):""),
     action("go-harbor","항구로","secondary small")+action("openTide",t.trip?"이어 타기":"다시 타기","primary small"));
   if (all && fresh) sparkle($(".bill-cover"));
 }
