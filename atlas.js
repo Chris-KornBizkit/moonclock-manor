@@ -25,10 +25,10 @@ function centerAtlasTab(bar) {
 function atlasInvite(n) {
   if(!nextAtlas(n)) return;
   const b=atlasBook(n),previous=atlasBook(n-1);
-  const text=n===21?"자정의 행렬이 끝났는데 종소리가 한 번 더 들려요. 미라가 담쟁이를 들추자 동관 열쇠 한 꾸러미가 쏟아져요.":n===10?state.snow.routes.length===3?
+  const text=n===31?"다음 날 아침, 해나가 소포를 식탁에 올려놔요. 빨간 끈 사이에서 기적이 울리더니 찻숟갈 위로 작은 우편열차가 달려 나와요.":n===21?"자정의 행렬이 끝났는데 종소리가 한 번 더 들려요. 미라가 담쟁이를 들추자 동관 열쇠 한 꾸러미가 쏟아져요.":n===10?state.snow.routes.length===3?
     "스노볼을 뒤집자 눈송이가 모래로 변해요. 금빛 모래시계에 ‘해가 두 번 지는 날’이라고 새겨져 있어요.":
     foxName()+"의 가방에 금빛 모래시계가 있어요. 윤이 승차권을 펼쳐요. ‘해가 두 번 지는 날, 사막의 역에서.’ 남은 소인은 나중에 모아도 돼요.":previous.ending;
-  show(b.inn?"atlas-dialog inn-cover":"atlas-dialog","제"+n+"장 · "+b.title,`<div class="hill-preview ${wingId(n,0)}"></div><p>${text}</p>
+  show(b.inn||b.post?"atlas-dialog inn-cover":"atlas-dialog","제"+n+"장 · "+b.title,`<div class="hill-preview ${wingId(n,0)}"></div><p>${text}</p>
     <div class="item-row">${img("ride"+n)}<strong>${b.ride}</strong>5막 · 65개</div>`,action("vbegin-"+n,b.stops[0].place+"에서 시작"));
 }
 function beginAtlas(n) {
@@ -39,6 +39,7 @@ function beginAtlas(n) {
     moves:[0,1,2,3].map(a=>trialStart(trialSpec(n,a))),routes:[],run:null
   };
   if(b.inn) state[b.store].invited=false;
+  if(b.post) state[b.store].delivered=false;
   state.task=atlasKey(n,1);
   state.lake.drawer=b.store;
   lastNeed=selected=undoBoard=helping7=null;
@@ -72,7 +73,7 @@ const atlasNames=[
   ["길잡이","새별"],["우리 집","열두 번째"]
 ];
 const storySlot=g=>g.act*2+(g.step===7?1:0);
-const nameOptions=n=>atlasBook(n).inn?.names??atlasNames[n-10];
+const nameOptions=n=>atlasBook(n).post?.names??atlasBook(n).inn?.names??atlasNames[n-10];
 const atlasNickname=n=>nameOptions(n)[atlasSave(n).answers[0]];
 function atlasPortrait(n) {
   const b=atlasBook(n);
@@ -81,8 +82,8 @@ function atlasPortrait(n) {
 function atlasTalk(g,archive=false) {
   const n=g.book,b=atlasBook(n),s=atlasSave(n),stop=b.stops[g.act],slot=storySlot(g);
   const fav=s.answers[slot];
-  const title=slot===0?b.ride+"에 붙일 별명":slot===9&&b.inn?"객실 문패에 새길 그림":slot===9?"첫 승객에게 줄 선물":"여행 일지에 간직할 것";
-  const pictures=slot===0?["starvane","craft204"]:g.step===7?[b.family+Math.min(6,g.act+2),stop.figure]:["guest"+n,g.room];
+  const title=slot===0?b.ride+"에 붙일 별명":slot===9&&b.post?"우표에 새길 그림":slot===9&&b.inn?"객실 문패에 새길 그림":slot===9?"첫 승객에게 줄 선물":"여행 일지에 간직할 것";
+  const pictures=slot===0?(b.post?["mailparcel","mailboxred"]:["starvane","craft204"]):g.step===7?[b.family+Math.min(6,g.act+2),stop.figure]:["guest"+n,g.room];
   const labels=slot===0?nameOptions(n):g.step===7?[b.chain[Math.min(5,g.act+1)],stop.work[9]]:[b.host+"의 초상",stop.place+" 풍경"];
   const options=labels.map((name,i)=>action("vanswer-"+i,img(pictures[i])+"<b>"+name+"</b>","card7")).join("");
   const result=fav<0?`<b>${title}</b><div class="guide7">${options}</div>`:
@@ -96,7 +97,7 @@ function atlasFinished(g){
   if(g.n===65) return atlasAlbum(n,true);
   if(g.kind==="trial") {
     const dest=b.stops[g.act+1];
-    return show("atlas-dialog",(g.act+1)+"막 · "+g.title+" 완료",
+    return show(b.post?"atlas-dialog inn-cover":"atlas-dialog",(g.act+1)+"막 · "+g.title+" 완료",
       `<div class="hill-preview ${wingId(n,g.act+1)}"></div><p>${dest.place} 문이 열렸어요.</p>`,
       action("close","둘러보기","secondary small")+action("vopen",(g.act+2)+"막 시작","primary small"));
   }
@@ -125,7 +126,7 @@ function atlasRecord(n,i) {
 function wingScene(room,decor,preview=0){
   const {n,a}=atlasRoom[room],b=atlasBook(n),stop=b.stops[a],s=atlasSave(n);
   const made=i=>preview===a*13+i||atlasBuilt(n,a*13+i);
-  if(b.inn) return innScene(room,decor,made);
+  if(b.inn||b.post) return innScene(room,decor,made);
   const [mark,seat,light,finish]=decor.slice(a*4,a*4+4);
   const objects=[];
   const put=(id,x,y,w,h,cls="")=>objects.push(`<span class="obj7 ${cls}" style="left:${x}%;bottom:${y}%;width:${w}%;height:${h}%">${img(id)}</span>`);
@@ -154,7 +155,7 @@ function renderWing(){
   world.innerHTML=wingScene(room,atlasSave(n).decor)+`<div class="hill-actions">
     ${action("vjobs-"+n,"주민 의뢰","hill-link")}${action("locker7","창고","hill-link")}${action("valbum-"+n,"여행 수첩","hill-link")}</div>`;
   $("#roomUI").innerHTML=action("map",icon("map")+rooms[room]+icon("right"),"place")+
-    round("vstyles-"+n,"brush","다시 꾸미기")+(atlasBook(n).inn?round("vdesk","book","동관 열쇠판"):round("vclock","book","시계탑"))+
+    round("vstyles-"+n,"brush","다시 꾸미기")+(atlasBook(n).post?round("vpost","book","서문 우표첩"):atlasBook(n).inn?round("vdesk","book","동관 열쇠판"):round("vclock","book","시계탑"))+
     action("vact-"+n+"-"+a,(a+1)+"막 · 일지","hill-link act-link7");
 }
 function wingStyles(n) {
@@ -174,7 +175,7 @@ function wingStyle(g,build=false,pick){
   const temp=atlasSave(g.book).decor.slice();
   if(pick!==undefined) temp[index]=pick;
   wingDraft={g,build,index,pick:temp[index]};
-  const [label,...values]=(atlasBook(g.book).inn?innStyles:atlasStyles)[g.step];
+  const [label,...values]=(atlasBook(g.book).post?postStyles:atlasBook(g.book).inn?innStyles:atlasStyles)[g.step];
   const buttons=values.map((text,i)=>`<button aria-pressed="${temp[index]===i}" data-action="vpaint-${i}">${text}</button>`).join("");
   show("wing-style",g.title,`<div class="hill-preview sample7">${wingScene(g.room,temp,g.n)}</div><div class="choice"><strong>${label}</strong><div>${buttons}</div></div>`,
     action("vkeep",build?"완성하기":"저장하기"));
@@ -237,18 +238,19 @@ function atlasAlbum(n,first=false){
   const invite=nextAtlas(n+1)?action("vinvite-"+(n+1),(n+1)+"장 시작 · "+atlasBook(n+1).label,"line7"):"";
   const ride=atlasBuilt(n,64)?action("vdepart-"+n,s.run?"이어 타기":end?"다시 타기":"첫 운행","primary small"):action("goal","현재 목표","primary small");
   const start=first?`<div class="hill-preview ${wingId(n,4)} medal-v">${img("ride"+n)}</div>`:"";
-  show(b.inn&&first?"atlas-dialog inn-cover":"atlas-dialog",first?n+"장 완성 · "+b.ride:b.label+" 여행 수첩",start+
-    `<p>${end?b.ending:b.inn?"한 코스를 완주하면 객실 열쇠가 생겨요. 다른 코스는 언제든 돌아와서 탈 수 있어요.":"첫 운행에서 "+(n-9)+"시를 되찾고 세 코스의 기념패를 모아 보세요."}</p>`+invite+
+  show((b.inn||b.post)&&first?"atlas-dialog inn-cover":"atlas-dialog",first?n+"장 완성 · "+b.ride:b.label+" 여행 수첩",start+
+    `<p>${end?b.ending:b.post?"한 코스를 마치면 우표첩에 배달할 편지가 나타나요. 다른 코스는 나중에 탈 수 있어요.":b.inn?"한 코스를 완주하면 객실 열쇠가 생겨요. 다른 코스는 언제든 돌아와서 탈 수 있어요.":"첫 운행에서 "+(n-9)+"시를 되찾고 세 코스의 기념패를 모아 보세요."}</p>`+invite+
     `<h3>${atlasNickname(n)??b.ride}　${s.routes.length} / 3</h3>`+cards+
     (s.routes.length===3?"<p>세 기념패를 모아 놀이기구 위에 왕관이 빛나요.</p>":"")+
+    (b.post&&end?action("vletter-"+n,s.delivered?"도착한 답장":b.host+"의 우편물 배달하기","line7"):"")+
     (b.inn&&end?action("vguest-"+n,b.host+"의 열쇠 · 편지 읽기","line7"):"")+
     action("go-"+wingId(n,atlasStage(n)),b.inn?"동관으로 돌아가기":"마을로 돌아가기","line7"),
-    (b.inn?action("vdesk","열쇠판","secondary small"):action("vclock","시계탑","secondary small"))+ride);
+    (b.post?action("vpost","우표첩","secondary small"):b.inn?action("vdesk","열쇠판","secondary small"):action("vclock","시계탑","secondary small"))+ride);
 }
 function atlasCard(n,i){
   const b=atlasBook(n);
   if(!atlasSave(n).routes.includes(i)) return;
-  show("atlas-dialog",b.routes[i]+" 기념패",`<div class="hill-preview ${"course"+n+i} medal-v">${img(b.family+(4+i))}</div><p>${(b.inn?.songs??rideSongs[n-10])[i]}</p>`,
+  show("atlas-dialog",b.routes[i]+" 기념패",`<div class="hill-preview ${"course"+n+i} medal-v">${img(b.family+(4+i))}</div><p>${(b.post?.songs??b.inn?.songs??rideSongs[n-10])[i]}</p>`,
     action("valbum-"+n,"여행 수첩"));
 }
 function atlasDrawers(){
@@ -290,6 +292,10 @@ function atlasAction(cmd,key,value) {
     case "vnote":atlasNote(n,i);break;
     case "vgive":atlasGive(n,i);break;
     case "vclock":atlasClock();break;
+    case "vpost":postIndex();break;
+    case "vletter":postLetter(n);break;
+    case "vsend":postSend(n,i);break;
+    case "vwest":postHome();break;
     case "vdesk":if(state.voy21) innDesk();break;
     case "vguest":innGuest(n);break;
     case "vhost":innHost(n);break;
@@ -327,6 +333,7 @@ function validAtlas(save,complete,record,unique,index) {
     }
     if(!record(s)||n>10&&!built(n-1,65)) return false;
     if(b.inn&&(typeof s.invited!=="boolean"||(s.invited&&!built(n,65)))) return false;
+    if(b.post&&(typeof s.delivered!=="boolean"||(s.delivered&&!built(n,65)))) return false;
     const unlocked=i=>i===1||built(n,i-1);
     if(!every(s.answers,10,(x,j)=>{
       const i=Math.floor(j/2)*13+(j%2?7:1);

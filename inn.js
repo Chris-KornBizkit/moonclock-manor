@@ -11,27 +11,31 @@ const innStyles={
 };
 function innScene(room,decor,made) {
   const {n,a}=atlasRoom[room],b=atlasBook(n),s=atlasSave(n),stop=b.stops[a];
+  const post=b.post;
   const [crest,seat,lamp,opal]=decor.slice(4*a,4*a+4);
   const art=[];
   function place(id,x,y,w,h,style=""){
     art.push(`<span class="obj7 ${style}" style="left:${x}%;bottom:${y}%;width:${w}%;height:${h}%">${img(id)}</span>`);
   }
   if(made(3)) place(a===4?"flagred":"vine3",0,54,21,24);
-  if(made(4)) place(crest?b.family+3:"innkey",77,58,19,17);
-  if(made(5)&&!made(12)) place(a===2?"toolbox":"inncart",5,21,29,27);
-  if(made(6)) place(seat?"innchair":"innsofa",61,20,37,18);
+  if(made(4)) place(crest?b.family+3:post?"mailparcel":"innkey",77,58,19,17);
+  if(made(5)&&!made(12)) place(a===2?"toolbox":post?"mailcart":"inncart",5,21,29,27);
+  if(made(6)) place(post?(seat?"mailchair":"mailsofa"):seat?"innchair":"innsofa",61,20,37,18);
   if(made(8)&&!made(12)) place(b.family+(a<2?3:a<4?4:5),25,34,50,30);
   if(made(9)&&!made(12)) place(b.partner+3,33,21,21,14);
   if(made(12)){
     const wide=a===4;
     place(stop.figure,wide?5:18,wide?36:33,wide?90:64,wide?36:38,
       (opal?"opal-v ":"")+(wide&&atlasEnd(n)?"float-v":""));
+    if(n===38&&a===0) place("mailcat",38,39,23,17,"cat-v");
+    if(n===39&&a===1) place("maildove",46,39,19,15,"cat-v");
     if(n===23&&a===1) place("canary",41,39,18,16,"cat-v");
     if(n===29&&a===3) place("marmalade",41,39,18,16,"cat-v");
   }
-  if(made(10)) place(lamp?"lantern":"lantern9",22,20,15,14);
-  if(made(11)) place(n===21||a===4?"innpalm":"gardenrose8",0,20,24,19);
+  if(made(10)) place(lamp?"lantern":post?"lilybell8":"lantern9",22,20,15,14);
+  if(made(11)) place(post?"mailtree":n===21||a===4?"innpalm":"gardenrose8",0,20,24,19);
   if(s.jobs[a]) place(b.family+6,39,20,21,14);
+  if(post&&s.delivered&&a===post.mail.place)place("mailboxred",7,37,16,20);
   if(a===4&&s.routes.length===3) place("craft135",42,69,16,12);
   return `<div class="hill-set ocean-room7 ${room} ${made(2)?"":"aged"}">${art.join("")}</div>`;
 }
@@ -45,8 +49,9 @@ function innDesk(){
     return `<button class="key-inn ${won?"gold-inn":""}" ${cmd?'data-action="'+cmd+'"':"disabled"}>
       <small>${n-20}호실</small>${won?img("innkey"):icon("lock")}<b>${won?host:label}</b><small>${badge}</small></button>`;
   }).join("");
-  show("atlas-dialog inn-desk","동관 열쇠판",`<div class="banner-inn inncourt"><b>열쇠 ${keys} / 10　초대 ${invited} / 10</b></div>
+  show("atlas-dialog inn-desk"+(state.voy31||nextAtlas(31)?" has-post":""),"동관 열쇠판",`<div class="banner-inn inncourt"><b>열쇠 ${keys} / 10　초대 ${invited} / 10</b></div>
     <p>각 장의 첫 운행을 마치면 열쇠가 걸려요. 열쇠를 눌러 손님을 아침 식탁에 초대해 보세요.</p><div class="keys-inn">${row}</div>`+
+    (state.voy31?action("vpost","서문 우표첩","line7"):nextAtlas(31)?action("vinvite-31","31장 시작 · 수상한 소포","line7"):"")+
     action("vmeal",invited===10?"열 사람의 아침 식사":"아침 식탁 보기","line7"),
     action("vclock","시계탑","secondary small")+action("goal","현재 목표","primary small"));
 }
@@ -181,7 +186,7 @@ function innCue(n,r,k){
 }
 
 function innTrack(n,route,k,moved){
-  const heights=[
+  const heights=atlasBook(n).post?postTracks[n-31]:[
     [72,38,55,28,44,62],[54,40,62,46,35,52],[69,28,74,32,67,44],
     [58,52,46,48,53,60],[50,30,60,34,62,45],[70,36,68,28,64,36],
     [52,30,72,56,27,68],[62,55,62,48,57,65],[70,53,62,42,50,35],[70,57,64,42,51,30]

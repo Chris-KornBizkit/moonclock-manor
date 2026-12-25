@@ -30,12 +30,13 @@ function trialSpec(n,a) {
   const mix=atlasShuffle(9,seed),seq=mix.slice(0,4);
   const types={
     picture:[4,4],repeat:[4,6],balance:[3,5],stars:[9,9],
-    path:[9,9],pairs:[8,8],order:[5,5],weave:[6,6],measure:[6,3]
+    path:[9,9],pairs:[8,8],order:[5,5],weave:[6,6],measure:[6,3],rail:[4,10],stamp:[6,3]
   };
   const [size,limit]=types[mode];
-  const target=mode==="weave"||mode==="measure"?atlasShuffle(6,seed).slice(0,3):mode==="stars"?mix.slice(0,4+a%3):mode==="repeat"?
+  const target=mode==="rail"?atlasShuffle(5,seed):mode==="stamp"?[]:mode==="weave"||mode==="measure"?atlasShuffle(6,seed).slice(0,3):mode==="stars"?mix.slice(0,4+a%3):mode==="repeat"?
     mix.slice(0,6).map((v,i)=>(i+v)%4):mode==="order"?atlasShuffle(5,seed):
     mode==="pairs"?atlasShuffle(8,seed).map(x=>x%4):seq.map(x=>1+x%3);
+  if(mode==="rail"&&target.every((v,i)=>v===i))target.reverse();
   return {n,a,seed,mode,size,limit,target};
 }
 const pathSolutions=[
@@ -49,8 +50,9 @@ function nearTile(x,y) {return Math.abs(Math.floor(x/3)-Math.floor(y/3))+Math.ab
 function trialValid(d,m) {
   if(!Array.isArray(m)||m.length>d.limit||!m.every(v=>atlasRange(v,d.size))) return false;
   switch (d.mode) {
+    case "rail":return !!postCars(d,m);
     case "picture": return m.length===4;
-    case "weave": case "measure": case "stars": case "order": return new Set(m).size===m.length;
+    case "stamp": case "weave": case "measure": case "stars": case "order": return new Set(m).size===m.length;
     case "pairs": return new Set(m).size===m.length && m.every((x,i)=>!(i%2)||d.target[x]===d.target[m[i-1]]);
     case "balance": return m.every((_,i)=>atlasRange(countBeats(m.slice(0,i+1)),21));
     case "repeat": return m.every((x,i)=>x===d.target[i]);
@@ -59,6 +61,8 @@ function trialValid(d,m) {
 }
 function trialSolved(d,m) {
   switch (d.mode) {
+    case "rail":return postSwap(postCars(d,m))<0;
+    case "stamp":return m.length===3&&postInk(d,m)===511;
     case "weave":return innCloth(d.target)===innCloth(m);
     case "measure":return m.length===3&&innWeight(d,m)===innWeight(d,d.target);
     case "stars": return d.target.length===m.length && m.every(x=>d.target.includes(x));
@@ -99,6 +103,7 @@ function trialAdvice(d,m) {
       return (x+1)+"번과 "+(y+1)+"번은 한 쌍이에요.";
     }
     case "order":return m.some((v,i)=>d.target[v]!==i)?back:"다음은 "+(d.target.indexOf(m.length)+1)+"번 그림이에요.";
+    case "stamp":case "rail":return postHint(d,m);
     case "weave":case "measure":return innHint(d,m);
     case "stars":return (d.target.find(x=>!m.includes(x))??m.find(x=>!d.target.includes(x)))+1+"번 칸을 바꿔요.";
   }
@@ -112,6 +117,8 @@ function trialPanel(note="",miss=-1) {
   if(d.mode==="picture"){
     cols=2;rule="그림을 눌러 돌려요. 각 조각의 금빛 점을 위로 맞춰요.";
     body=grid(4,i=>tile(i,`<i style="background-image:url(assets/${g.room}.webp);background-position:${i%2*100}% ${Math.floor(i/2)*100}%;transform:rotate(${90*m[i]}deg)"></i>`,!m[i]));
+  } else if(d.mode==="stamp"||d.mode==="rail"){
+    [body,rule]=postTrial(d,m,tile);
   } else if(d.mode==="weave"||d.mode==="measure"){
     [body,rule]=innPuzzle(d,m,tile);
   } else if(d.mode==="stars"){
@@ -141,8 +148,8 @@ function trialPanel(note="",miss=-1) {
       return tile(i,m.includes(i)?m.indexOf(i)+1:j<0?"·":arrow||"⚑",m.includes(i));
     });
   } else {
-    rule=d.n===30?"동관에서 처음 만난 다섯 손님을 21장부터 순서대로 골라요.":"사막역에서 과자마을까지, 만났던 순서대로 다섯 사람을 골라요.";
-    body=grid(5,i=>tile(i,m.includes(i)?m.indexOf(i)+1:img("guest"+((d.n===30?21:10)+t[i])),m.includes(i)));
+    rule=d.n===40?"소포역에서 수정굴까지, 31장부터 만난 다섯 사람을 순서대로 골라요.":d.n===30?"동관에서 처음 만난 다섯 손님을 21장부터 순서대로 골라요.":"사막역에서 과자마을까지, 만났던 순서대로 다섯 사람을 골라요.";
+    body=grid(5,i=>tile(i,m.includes(i)?m.indexOf(i)+1:img("guest"+((d.n===40?31:d.n===30?21:10)+t[i])),m.includes(i)));
   }
   show("atlas-dialog trial-v",g.title,body+`<p aria-live="polite">${win?"완성했어요. 다음 장소가 열려요.":note||rule}</p>`,
     win?action("vpass","다음 막으로"):action("vhint","힌트","secondary small")+(d.mode==="picture"?"":action("vundo","한 수 전","secondary small"))+action("vreset","다시 풀기","secondary small"));
@@ -165,14 +172,14 @@ function trialMove(cmd,i) {
     else next.pop();
   } else if(cmd==="vmove"&&atlasRange(i,d.size)){
     if(d.mode==="picture") next[i]=(m[i]+1)%4;
-    else if(["stars","weave","measure"].includes(d.mode)&&m.includes(i)) next.splice(m.indexOf(i),1);
+    else if(["stars","weave","measure","stamp"].includes(d.mode)&&m.includes(i)) next.splice(m.indexOf(i),1);
     else if(d.mode==="pairs"&&m.includes(i)) return;
     else next.push(i);
     if(!trialValid(d,next)){
       if(d.mode==="pairs"){
         miss=i;next=m.slice(0,-1);
         note=(m.at(-1)+1)+"번과 다른 그림이에요. 다시 한 쌍을 골라요.";
-      }else return trialPanel(({measure:"선택한 추를 한 번 더 눌러 빼고 다른 추를 올려요.",balance:"눈금이나 횟수를 벗어났어요. 한 수 전으로 돌아가요.",path:"바로 옆의 빈칸을 골라요.",order:"이미 고른 사람이에요."})[d.mode]||"다음 음을 다시 확인해요.");
+      }else return trialPanel(({rail:"왼쪽 번호가 더 큰 두 칸을 찾아요.",stamp:"붙인 우표를 한 번 더 눌러 떼고 다른 무늬를 골라요.",measure:"선택한 추를 한 번 더 눌러 빼고 다른 추를 올려요.",balance:"눈금이나 횟수를 벗어났어요. 한 수 전으로 돌아가요.",path:"바로 옆의 빈칸을 골라요.",order:"이미 고른 사람이에요."})[d.mode]||"다음 음을 다시 확인해요.");
     }
   } else return;
   s.moves[g.act]=next;
@@ -197,6 +204,7 @@ const rideSongs=[
   ["찻잔을 타던 첫 손님들이 장미를 던져요.","오리배들이 저마다 한 손님씩 태우고 따라와요.","열두 번 종이 울리자 저택의 모든 창이 열려요."]
 ];
 function rideCue(n,r,k) {
+  if(atlasBook(n).post) return postCue(n,r,k);
   if(atlasBook(n).inn) return innCue(n,r,k);
   const z=(n*7+r*11+k*13+k*r*2)%31;
   const x=z%3,y=(z+k+1)%3;
@@ -263,11 +271,11 @@ function atlasRide(n,note="",moved=false) {
   const k=r.steps.length,arrived=k===5,route=r.route;
   const points=[14,28,43,57,72,86];
   const cue=arrived?null:rideCue(n,route,k);
-  const track=b.inn?innTrack(n,route,k,moved):`<div class="ride-v ${"course"+n+route}">
+  const track=b.inn||b.post?innTrack(n,route,k,moved):`<div class="ride-v ${"course"+n+route}">
     <div class="ride-track-v">${points.map((p,i)=>`<i style="left:${p}%" class="${i<=k?"visited":""}"></i>`).join("")}</div>
     <div class="vehicle-v ${moved?"rolling":""}" style="left:${points[k]}%;--from:${k===0?0:(points[k-1]-points[k])*3}%">${img("ride"+n)}</div>
     </div>`;
-  const content=arrived?`<p>${(b.inn?.songs??rideSongs[n-10])[route]}</p>`:
+  const content=arrived?`<p>${(b.post?.songs??b.inn?.songs??rideSongs[n-10])[route]}</p>`:
     `<p class="ride-cue-v">${cue.cue}</p><div class="controls-v">${cue.labels.map((v,i)=>action("vdrive-"+n+"-"+i,v,"small primary")).join("")}</div><p aria-live="polite">${note||cue.tip}</p>`;
   show("atlas-dialog drive-v",b.routes[route]+"　"+k+" / 5",track+content,
     arrived?action("vland-"+n,"기념패 받기"):action("vpark-"+n,"코스 변경","secondary small")+action("vhelp-"+n,"길 안내","secondary small"));
