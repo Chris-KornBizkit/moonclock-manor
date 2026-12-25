@@ -1,0 +1,244 @@
+/* The chapter selection uses the full lake panorama. */
+#titleScreen {
+  position:fixed; inset:0; z-index:2; overflow:auto;
+  background:#041f27 url("assets/lakeside.webp") center / cover no-repeat;
+  isolation:isolate;
+}
+#titleScreen::before {
+  position:absolute; inset:0; content:""; z-index:-1;
+  background:radial-gradient(ellipse 33% 62% at 23% 54%,#00141eb0,transparent),
+    linear-gradient(90deg,#0011193d,transparent 62%),linear-gradient(transparent 77%,#00102261);
+}
+.title-menu {
+  position:absolute; top:50%; left:23%; transform:translate(-50%,-48%);
+  width:min(38vw,69svh,660px); font-size:min(3.1vw,5.7svh,53px);
+  display:flex; flex-direction:column; align-items:center; text-align:center;
+}
+.crest,.flourish {width:68%;display:flex;align-items:center;justify-content:center;gap:5%}
+.crest img {width:32%;filter:drop-shadow(0 .1em .1em #071214) drop-shadow(0 0 .36em #ffb45375)}
+.crest:before,.crest:after,.flourish:before,.flourish:after {
+  content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#ffce72);
+  box-shadow:0 2px 6px #ffd08733
+}
+.crest:after,.flourish:after {rotate:180deg}
+.title-menu h1 {
+  font-size:1.87em;line-height:1.3;margin:.17em 0 .08em;white-space:nowrap;
+  color:#ffebad;text-shadow:0 .035em #8c4318,0 .065em #4a1a05,0 .085em .12em #071116,0 0 .35em #ffcb5366;
+}
+.flourish {font-size:.4em;margin:0 0 2.4em;color:#ffc96e}
+.chapter-start {
+  display:flex;align-items:center;width:78%;text-align:left;gap:5%;position:relative;
+  font:900 .54em/1.55 var(--serif);border:2px solid #efbe69;border-radius:.85em;
+  color:#ffefc3;background:linear-gradient(160deg,#874726,#5b2519 64%,#742b1b);
+  box-shadow:0 0 0 2px #482116,0 .3em .65em #001419a6,inset 0 0 0 .12em #381d18,inset 0 0 0 .16em #e0a94d,inset 0 .24em .27em #fbd28291;
+  padding:.52em .95em .52em .75em;text-shadow:0 2px 2px #1d0e07;transition:translate .2s;
+}
+.chapter-start + .chapter-start {margin-top:.85em;background:linear-gradient(152deg,#237f76,#0c514c 65%,#186459)}
+.chapter-start:hover {translate:0 -3px}
+.chapter-start img {width:23%;height:2.85em;filter:drop-shadow(0 .12em .1em #1e0a04)}
+.chapter-start span {flex:1;letter-spacing:-.04em;white-space:nowrap}
+.chapter-start small {display:block;font:700 .6em/1.6 "Malgun Gothic",sans-serif;letter-spacing:.12em;color:#ffcf75}
+.chapter-start svg {width:.92em;color:#ffe09a}
+.title-glints {position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.title-glints i {position:absolute;width:4px;height:4px;background:#fff6a9;border-radius:50%;box-shadow:0 0 6px 3px #ffbc48;animation:firefly 5s infinite both}
+@media(max-aspect-ratio:13/10){
+  #titleScreen {background-position:60% center}
+  .title-menu {left:24%;width:44vw;font-size:3.55vw}
+}
+@media(max-aspect-ratio:1/1){
+  #titleScreen {background-position:72% top;background-size:auto 66%;background-color:#031c22}
+  #titleScreen:before {background:linear-gradient(#031a2391,transparent 42%,transparent 49%,#031c22 66%)}
+  .title-menu {top:0;left:0;transform:none;width:100%;height:100%;font-size:min(7vw,3.45svh);padding:3svh 0 5svh}
+  .crest {width:min(46vw,27svh)}
+  .title-menu h1 {font-size:2em;text-shadow:0 .045em #653217,0 1px 12px #000,0 2px 18px #130703}
+  .flourish {margin-top:auto;margin-bottom:2.4em;width:min(65vw,36svh)}
+  .chapter-start {width:min(82vw,46svh);font-size:.7em}
+}
+@media(max-aspect-ratio: 3/5) {
+  #titleScreen {background-size:auto min(63svh,123vw);background-position:69% 6svh}
+  #titleScreen:before {background:linear-gradient(#031c22 6svh,#031c229e 13svh,transparent 31svh,transparent min(50svh,105vw),#031c22 min(63svh,6svh + 123vw))}
+  .title-menu {padding-bottom:7svh}
+  .chapter-start {font-size:.66em;width:85vw}
+}
+/* Shared workbench and chapter navigation. */
+.chapter-two {--panel:min(39vw,56svh,599px)}
+.segments {display:flex;gap:.38em;padding:.3em;background:#a0633128;border-radius:14px;box-shadow:inset 0 1px 3px #74381042}
+.segments button {flex:1;padding:.5em .4em;border-radius:11px;line-height:1.35;white-space:nowrap}
+.segments [aria-pressed=true] {background:linear-gradient(#298571,#11594e);color:#fff0c1;box-shadow:0 1px 3px #37130973,inset 0 0 0 1px #dcaa56}
+#drawerTabs .segments {margin:0 0 1.1em; font-size:3em;background:#421c0f; box-shadow:0 1px #dd9146,inset 0 1px 4px #260900}
+#drawerTabs button {padding:.28em .45em;color:#f0c58c}
+#drawerTabs [aria-pressed=true] {color:#fff0be}
+.chapter-two .drawer span {font-size:2.87em}
+.chapter-two #hint {height:9em}
+.chapter-two #hint>div {font-size:3.17em}
+.chapter-two .journal-page .inner {padding-top:1.4em}
+.chapter-two .entry {padding-block:.44em}
+.chapter-two .entry svg {width:1.05em}
+.chapter-two .journal-page p {margin:.7em}
+.chapter-two .quest-body strong {font-size:1.25em}
+.chapter-two .quest-body span {font-size:.88em}
+.chapter-two .place {min-width:0}
+.chapter-two #roomUI {gap:.65em}
+.chapter-two .primary:disabled {opacity:.5;filter:saturate(.3);cursor:default}
+#roomUI [data-action=album] {background:#fff0c0 url("assets/print.webp") center / 77% auto no-repeat}
+#roomUI [data-action=album] svg {display:none}
+@media (max-aspect-ratio: 13/10) { .chapter-two {--panel:44vw} }
+@media (max-width:940px) and (orientation:landscape) { .chapter-two {--panel:min(41vw,54svh)} }
+@media (max-aspect-ratio:1/1) {
+  .chapter-two {--panel:min(91vw,44svh,480px)}
+  .chapter-two #game {--top:max(244px,calc(100svh - var(--panel)*1.52));height:calc(var(--top) + var(--panel)*1.52)}
+  .chapter-two #drawerTabs .segments {font-size:3.42em;margin-bottom:1em}
+  .chapter-two .drawer span {font-size:3.15em}
+  .chapter-two .quest-body strong {font-size:1.19em}
+  .chapter-two #objective {gap:.68em}
+  .chapter-two #objective .primary {padding-inline:.92em}
+  .chapter-two #hint>div {font-size:3.55em}
+  .chapter-two .chapter {letter-spacing:-.04em}
+  .chapter-two #roomUI {gap:7px}
+}
+@media (max-aspect-ratio:1/1) and (max-height:740px) {
+  .chapter-two {--panel:min(91vw,41svh)}
+}
+@media(max-width:360px) {
+  .chapter-two .quest-body strong {font-size:1.12em}
+  .chapter-two .quest-body span {font-size:.83em}
+  .chapter-two .journal-page .entry {font-size:.82em}
+  .chapter-two #objective .primary {padding-inline:.65em}
+}
+/* The east wing and boathouse. */
+.tea {background-image:url("assets/tea.webp")}
+.dock {background-image:url("assets/dock.webp")}
+.sample.lakeside {background-image:url("assets/lakeside.webp");background-position:78% 50%}
+.sample.room-sample {background-size:100% 100%}
+.inner .save-note {font-size:.83em;color:#36604f}
+.shutters {inset:0;background:url("assets/shutters.webp") center / 100% 100%}
+.rose-window {position:absolute;left:50%;top:14.3%;translate:-50% -50%;width:23%;height:23%;filter:drop-shadow(0 0 13px #ffaa54)}
+.rose-window.aqua {filter:drop-shadow(0 0 13px #55f6f9)}
+.rose-window img,.tea-table img,.duck-boat img,.crossing img,.footpath>img {width:100%;height:100%}
+.tea-table {position:absolute;width:32%;height:33%;bottom:20%;filter:drop-shadow(0 7px 5px #311207ae)}
+.tea-table.side0 {left:16%}
+.tea-table.side1 {right:15%}
+.room-sample .tea-table {height:44%;bottom:11%}
+.tea:has(.rose-window):after {content:"";position:absolute;pointer-events:none;top:64%;width:65%;left:16%;height:24%;background:radial-gradient(ellipse,#ffbc5f80,transparent 70%);mix-blend-mode:screen}
+.tea:has(.aqua):after {background:radial-gradient(ellipse,#41ffde80,transparent 70%)}
+#world .passage {right:9%;top:17%;font-size:clamp(13px,1.9svh,20px);padding:.59em 1.1em;display:flex;align-items:center;gap:.4em;background:#371a10e6;border:1px solid #ffc877;color:#ffe7b1;border-radius:34px;box-shadow:0 3px 4px #250a0398}
+.passage svg {width:1em}
+.projector {width:15%;height:15%;left:43%;top:61%;filter:drop-shadow(0 0 8px #ffbd56)}
+.souvenir {width:11%;height:11%;top:34%;z-index:1;filter:drop-shadow(0 3px 4px #2c0e05)}
+.music-box {left:2%}
+.toy-train {right:7%}
+.wall-frame {width:21%;right:6%;top:47%;rotate:3deg}
+#world .wall-frame .diptych {width:100%;margin:0;border-width:3px}
+.boathouse {left:9%;top:37%;width:14%;height:15%;filter:drop-shadow(0 3px 5px #38190d)}
+.broken-jetty {top:38%;left:31%;width:34%;height:27%;background:url("assets/dock.webp") 92% 57% / 305% 370%;mask-image:radial-gradient(ellipse,#000 40%,transparent 72%)}
+.mooring {width:55%;height:46%;bottom:21%;left:29%;pointer-events:none}
+.duck-boat {position:absolute;width:100%;height:100%;container-type:size;filter:drop-shadow(0 4px 4px #00153094)}
+.duck-boat img {object-position:center bottom}
+/* Match the sprite's painted hub. Compress the spin along the short axis of the wheel. */
+.paddle {
+  position:absolute;bottom:0;left:50%;translate:-50% 0;pointer-events:none;
+  --ratio:1.136;--hub:67% 81%;--radii:13.2% 16.9%;
+  width:min(100%,calc(100cqh * var(--ratio)));aspect-ratio:var(--ratio);
+}
+.paddle.mallard {--ratio:1.123;--hub:67.1% 81.2%}
+.paddle.bare {--ratio:1.336;--hub:65.8% 76.1%;--radii:13.75% 20.8%}
+.paddle img {display:block;clip-path:ellipse(var(--radii) at var(--hub));transform-origin:var(--hub);animation:paddling 5s linear infinite}
+@keyframes paddling {
+  from {transform:scaleX(.89) rotate(0deg) scaleX(1.1236)}
+  to {transform:scaleX(.89) rotate(-360deg) scaleX(1.1236)}
+}
+.duck-boat:before,.duck-boat:after {content:"";position:absolute;left:0;bottom:2%;width:98%;height:11%;border-radius:50%;border:2px solid #fdeda2af;box-shadow:0 0 5px #fadf8485;z-index:-1}
+.duck-boat:after {width:88%;left:6%;bottom:3%;height:9%}
+.afloat .duck-boat {animation:bob 4s ease-in-out infinite}
+.afloat .duck-boat:before {animation:ripple 3s infinite}
+.afloat .duck-boat:after {animation:ripple 3s -1.4s infinite}
+@keyframes ripple {from {opacity:1;scale:.84}to {opacity:0;scale:1.35 2}}
+@keyframes bob {50%{translate:0 -2%;rotate:-1.8deg}}
+.room-sample .duck-boat {width:48%;height:67%;top:23%;left:28%}
+.window-lake {left:35%;top:36%;width:31%;height:17%;overflow:hidden}
+.window-lake .duck-boat {width:45%;left:22%;animation:drift 12s ease-in-out infinite alternate}
+@keyframes drift {from{left:55%}to{left:0}}
+.distant-water {left:27%;top:16.5%;height:13%;width:42%;pointer-events:none}
+.distant-water:before {content:"";position:absolute;inset:51% 0 -13%;background:url("assets/dock.webp") 96% 62% / 270% 690%;mask-image:radial-gradient(ellipse,#000 32%,transparent 71%)}
+.distant-water .duck-boat {width:23%;height:68%;bottom:14%;left:32%;animation:drift 16s ease-in-out alternate infinite}
+#world.garden .ride {z-index:1}
+#world.garden .marker {z-index:2}
+.footpath>img {left:0;bottom:0;width:32%;height:38%;animation:step-in 1.2s ease-out}
+@keyframes step-in {from{translate:-10% 10%}}
+.workshop {display:flex;align-items:end;justify-content:center;aspect-ratio:1.8;background:linear-gradient(0deg,#3b1a0e50,#2f0e0399),url("assets/parlor.webp") right / 150% 100%;overflow:hidden;border-radius:15px;border:3px ridge #a26030;padding:4%}
+.workshop img {max-width:25%;filter:drop-shadow(0 3px 4px #140401)}
+.workshop img:nth-child(2) {max-width:50%;align-self:center}
+@media(max-aspect-ratio:1/1) {
+  #world .passage {font-size:11px;right:4%;top:21%}
+  .rose-window {top:19%}
+  .mooring {bottom:32%;height:39%}
+  .projector {top:57%}
+  .tea-table {bottom:27%}
+  #world.dock .marker {top:47%!important}
+  #world.dock:has(.mooring) .marker {left:82%!important}
+  #world.garden:has(.distant-water) .marker {top:47%!important}
+  .distant-water {left:39%;width:35%;top:18%}
+}
+@media(max-aspect-ratio:1/1) and (max-height:740px) {
+  .mooring {height:35%;bottom:34%}
+}
+/* Two shores, framing the reflection and collecting the prints. */
+#popup:is(.steer,.boarding,.souvenirs,.proof) {width:min(574px,98vw)}
+.route-options {display:grid;grid-template-columns:1fr 1fr;gap:.95em}
+.route-option,.keepsake {min-width:0;padding:.4em .4em .72em;box-shadow:inset 0 0 0 1px #b77b3b,0 2px 3px #68341456;background:#fff4d5;border-radius:.9em}
+.route-options strong {display:block;font:900 1.11em var(--serif);-webkit-text-stroke:.02em;margin:.8em 0 .28em}
+.route-options small {font-size:.82em;color:#80511d}
+.vignette,.lake-card,.boat-view,.empty-card {display:block;position:relative;overflow:hidden;border-radius:.6em;isolation:isolate}
+.vignette {aspect-ratio:1.22}
+.shore {position:absolute;inset:0;background-size:100% 100%;overflow:hidden}
+.shore.rose {background-image:url("assets/rose.webp")}
+.shore.rail {background-image:url("assets/rail.webp")}
+.shore .ride {left:31%;top:39%;width:38%;height:14%}
+.shore .teacup {height:104%}
+.crossing {position:absolute;top:9%;height:18%;width:21%;left:39%;animation:train-pass 10s -4s infinite linear;filter:drop-shadow(0 1px 2px #081122)}
+.crossing img {object-position:center bottom}
+@keyframes train-pass {from{translate:300%}to{translate:-300%}}
+.reflected {position:absolute;inset:0;transform:scaleY(-1);opacity:.44;filter:blur(2px);mask-image:linear-gradient(transparent 12%,#000 42%)}
+.rose>.reflected {translate:0 6%}
+.rail>.reflected {translate:0 1%}
+.through {height:clamp(200px,37svh,356px);border-radius:48% 48% 5% 5%;border:5px solid #52240e}
+.through .duck-boat {height:31%;width:39%;top:59%;left:31%;animation:bob 4s ease infinite}
+.treats {display:flex;justify-content:center;gap:.8em}
+.boat-view {height:clamp(210px,42svh,400px);box-shadow:0 0 0 2px #985829,0 0 0 4px #f6c980;background:#123150}
+.boat-view .shore {width:122%;left:calc(-11% - var(--steer)*9%)}
+.boat-view .wheel {position:absolute;bottom:-17%;height:35%;left:50%;translate:-50%;rotate:calc(var(--steer)*44deg);filter:drop-shadow(0 -4px 3px #1c0e02aa)}
+.boat-view .wheel img {height:100%}
+.sight {position:absolute;top:59%;left:50%;width:min(31%,17svh);aspect-ratio:1;translate:-50% -50%;border-radius:50%;box-shadow:0 0 0 3px #763511,0 0 0 5px #ffc152,inset 0 0 0 2px #ffce71,inset 0 0 32px #00192e; background:#03223880;container-type:inline-size}
+.sight:after {content:"";position:absolute;inset:49.5% -9%;height:1%;background:#ffebaa}
+.signal,.echo {position:absolute;inset:0;clip-path:inset(0 0 50%);display:grid;place-items:center;color:#ffffc4;filter:drop-shadow(0 0 7px #ffae00)}
+.echo {clip-path:inset(50% 0 0);translate:calc(var(--shift)*33%) 0;opacity:.88}
+.petals {font:normal 84cqw/1 "Segoe UI Symbol",serif}
+.crescent {display:block;width:64%;aspect-ratio:1;border-radius:50%;background:currentColor;mask-image:radial-gradient(circle at 79% 50%,transparent 48%,#000 49%)}
+.aligned .sight {box-shadow:0 0 0 3px #fffbbe,0 0 24px 7px #ffd466;background:#125f61ca}
+.aligned .sight:after {opacity:0}
+.aligned .echo {opacity:1}
+.helm-controls {max-width:87%;margin:auto}
+.lake-card,.empty-card {aspect-ratio:1.44;border:.4em solid #fff8e6;box-shadow:0 2px 8px #64250872;border-radius:4px;container-type:inline-size}
+.lake-card .duck-boat {height:32%;width:28%;top:55%;left:8%}
+.lake-card .crossing {animation:none}
+.lake-card .teacup {animation:none}
+.lake-card .inscription {position:absolute;left:0;bottom:0;right:0;padding:.35em 0;font:900 4cqw var(--serif);background:#fff8e6;color:#77452a;letter-spacing:.2em}
+.postmark,.empty-card {color:#a74320;display:grid;place-items:center;container-type:inline-size}
+.postmark {position:absolute;right:4%;bottom:16%;width:18%;aspect-ratio:1;border:4px double currentColor;border-radius:50%;background:#ffe6bde8;rotate:15deg}
+.empty-card {background:#ecd5ae;color:#b5966b}
+.empty-card .petals {font-size:39cqw}
+.empty-card .crescent {width:33%}
+.diptych {position:relative;display:flex;aspect-ratio:2;width:92%;margin:0 auto;border:6px ridge #c48539;box-shadow:0 3px 6px #4d210788;border-radius:6px;overflow:hidden}
+.half {width:50%;background:#593321}
+.half:not(.filled):before {content:"✧";display:grid;place-items:center;color:#bc8a4a;font-size:2em;height:100%;box-shadow:inset 0 0 18px #22100a}
+.half.filled {background:url("assets/panorama.webp") left / 200% 100%}
+.half.rail.filled {background-position:right}
+.souvenirs .filled {animation:appear .6s ease}
+.keepsake {font-size:.94em}
+@media(max-width:400px) {
+  .route-options {gap:.5em}
+  .route-options strong {font-size:1em}
+  .route-options small {font-size:.76em}
+  .postmark {border-width:2px}
+  .proof .primary,.proof .secondary {padding-inline:.93em}
+}

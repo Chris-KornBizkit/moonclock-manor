@@ -1,0 +1,837 @@
+/* Unified Chapter 1 Merge-Mansion-style Cutaway Estate & Live Decorating */
+
+#titleScreen { z-index: 40; }
+dialog { z-index: 50; }
+#toast { z-index: 45; }
+#particles { z-index: 46; }
+
+/* Estate mode switches #scene into a full-screen interactive diorama viewport. */
+body.estate-mode #scene {
+  background: radial-gradient(ellipse at 50% 45%, #23152c 0%, #100916 75%, #09050c 100%);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+body.estate-mode #scene.panning { cursor: grabbing; }
+body.estate-mode #scene::after {
+  background:
+    radial-gradient(ellipse 55% 25% at 8% 0%, #10070c99, transparent),
+    linear-gradient(to bottom, #0e060b55, transparent 15%, transparent 80%, #10060a70 100%);
+}
+body.estate-mode #motes { width: 100%; opacity: .65; }
+body.estate-mode #world {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: none !important;
+  mask-image: none !important;
+  overflow: hidden;
+}
+body.estate-mode #world > * { position: static; }
+
+/* Pannable / zoomable 16:9 estate stage */
+.estate-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1344px;
+  height: 756px;
+  transform-origin: 0 0;
+  will-change: transform;
+  isolation: isolate;
+}
+.estate-stage.gliding {
+  transition: transform .68s cubic-bezier(.22, 1, .36, 1);
+}
+.estate-base,
+.estate-zone {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+.estate-base {
+  background: url("assets/estate-ruined.webp") center / 100% 100% no-repeat;
+}
+.estate-zone {
+  background: url("assets/estate-restored.webp") center / 100% 100% no-repeat;
+  opacity: 0;
+  transition: opacity .85s ease, filter .9s ease;
+}
+.estate-zone.on { opacity: 1; }
+.estate-zone.revealing {
+  animation: zoneBloom 1.15s ease-out;
+}
+@keyframes zoneBloom {
+  0% { opacity: 0; filter: brightness(1.65) saturate(1.25); }
+  45% { opacity: 1; filter: brightness(1.32) saturate(1.18); }
+  100% { opacity: 1; filter: brightness(1) saturate(1); }
+}
+
+.estate-masks {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.estate-zone.z-seat { mask: url(#mask-seat); -webkit-mask: url(#mask-seat); }
+.estate-zone.z-duck { mask: url(#mask-duck); -webkit-mask: url(#mask-duck); }
+.estate-zone.z-door { mask: url(#mask-door); -webkit-mask: url(#mask-door); }
+.estate-zone.z-shelf { mask: url(#mask-shelf); -webkit-mask: url(#mask-shelf); }
+.estate-zone.z-mail { mask: url(#mask-mail); -webkit-mask: url(#mask-mail); }
+.estate-zone.z-deck { mask: url(#mask-deck); -webkit-mask: url(#mask-deck); }
+.estate-zone.z-ride { mask: none; }
+
+/* Subtle ambient light & props directly grounded on the 1344x756 diorama */
+.estate-props {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.estate-props > * { position: absolute; }
+.estate-props button { pointer-events: auto; }
+.estate-props img { width: 100%; height: 100%; object-fit: contain; }
+
+/* Parlor cozy hearth shimmer (only when seat/parlor is restored) */
+.ep-flame {
+  left: 15.2%;
+  top: 49.5%;
+  width: 8.2%;
+  height: 13.5%;
+  background: radial-gradient(ellipse, #ffb23878, #ff7b1c26 52%, transparent 72%);
+  mix-blend-mode: screen;
+  animation: fire 1.35s alternate infinite;
+  pointer-events: none;
+}
+
+/* Interactive Parlor Armchair grounded on the Persian medallion rug */
+.ep-chair {
+  left: 25.5%;
+  top: 54.5%;
+  width: 10.6%;
+  height: 19.8%;
+  transform: translate(-50%, -50%);
+  transition: left .55s cubic-bezier(.22, 1, .36, 1), top .55s cubic-bezier(.22, 1, .36, 1), transform .45s ease;
+  z-index: 4;
+}
+.ep-chair::before {
+  content: "";
+  position: absolute;
+  inset: 78% 10% -6% 10%;
+  background: radial-gradient(ellipse, #130506d6, transparent 70%);
+  transform: rotate(6deg);
+  pointer-events: none;
+}
+.ep-chair img { filter: drop-shadow(0 6px 6px #18080488); }
+.ep-chair.worn img { filter: brightness(.72) saturate(.7) drop-shadow(0 5px 5px #12060499); }
+.ep-chair.west { left: 21.8%; top: 58.2%; }
+.ep-chair.east { left: 32.2%; top: 61.2%; transform: translate(-50%, -50%) scaleX(-1); }
+
+/* Carpenter's toolbox revealed beside the parlor rug */
+.ep-tools {
+  left: 14.5%;
+  top: 66.5%;
+  width: 5.4%;
+  height: 9.2%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 5px 5px #1a0905aa);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Brass wind-up duck on fireplace mantle */
+.ep-duck {
+  left: 19.2%;
+  top: 46.8%;
+  width: 3.6%;
+  height: 6.2%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+}
+.ep-duck.lit img {
+  filter: drop-shadow(0 0 7px #ffbe3b);
+  animation: duckWaddle 3.2s ease-in-out infinite;
+}
+@keyframes duckWaddle {
+  0%, 75%, 100% { transform: translate(0, 0) rotate(0deg); }
+  82% { transform: translate(-18%, -8%) rotate(-7deg); }
+  90% { transform: translate(16%, -10%) scaleX(-1); }
+}
+
+/* Clickable French glass doors area */
+.ep-door {
+  left: 31.8%;
+  top: 31%;
+  width: 12.2%;
+  height: 31%;
+  border-radius: 24% 24% 0 0;
+  z-index: 2;
+}
+.ep-door:hover { background: radial-gradient(ellipse, #ffe89e26, transparent 70%); }
+
+/* Post office sorting mailbox & postal stamp */
+.ep-mailbox {
+  left: 74.8%;
+  top: 42.4%;
+  width: 5.5%;
+  height: 9.5%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 5px 5px #1a0905b0);
+  pointer-events: none;
+  z-index: 4;
+}
+.ep-stamp {
+  left: 81.2%;
+  top: 44.5%;
+  width: 4.1%;
+  height: 7.4%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 4px 4px #1a0905b0);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Framed workshop postcard displayed on Parlor mantle OR Post Office wall */
+.ep-postcard {
+  width: 3.8%;
+  height: 6.6%;
+  transform: translate(-50%, -50%) rotate(-5deg);
+  filter: drop-shadow(0 3px 5px #180804b0);
+  z-index: 5;
+}
+.ep-postcard.in-parlor { left: 15.2%; top: 44.8%; }
+.ep-postcard.in-post { left: 88.2%; top: 38.2%; transform: translate(-50%, -50%) rotate(4deg); }
+
+/* Rose Garden circular deck & orbiting teacups grounded on the circular stone plaza */
+.ep-ride {
+  left: 71.2%;
+  top: 75.2%;
+  width: 27.6%;
+  height: 24.4%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  pointer-events: none;
+}
+.ep-ride .ride {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 8px #18090688);
+}
+.ep-ride .ride > img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.ep-ride .teacup {
+  width: 31%;
+  height: 68%;
+  transform: translate(-50%, -84%);
+}
+.ep-ride .abandoned .teacup {
+  top: 52%;
+  scale: .62;
+  filter: sepia(.55) brightness(.55) contrast(.9);
+}
+.ep-ride .abandoned .c2 { top: 68%; }
+.ep-ride-hit {
+  left: 71.8%;
+  top: 75.5%;
+  width: 26%;
+  height: 22%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  z-index: 5;
+}
+.ep-ride-hit:hover { background: radial-gradient(ellipse, #ffea9c24, transparent 70%); }
+
+/* Pop animation when a furniture piece is placed or style-swapped live */
+.ep-pop {
+  animation: furniturePop .46s cubic-bezier(.22, 1.32, .36, 1);
+}
+@keyframes furniturePop {
+  0% { filter: brightness(1.55); scale: .76; }
+  60% { filter: brightness(1.18); scale: 1.09; }
+  100% { filter: brightness(1); scale: 1; }
+}
+
+/* Chapter 2 passages directly on the unified estate when Ch.2 is unlocked */
+.ep-passage {
+  transform: translate(-50%, -50%);
+  font-size: 16px;
+  padding: .45em .95em;
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  background: #2f160ee8;
+  border: 2px solid #f7c56b;
+  color: #fff0c4;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px #0f0402aa, inset 0 1px 0 #ffe2a466;
+  white-space: nowrap;
+  z-index: 7;
+}
+.ep-passage svg { width: 1em; color: var(--gold); }
+.ep-passage.to-tea { left: 56.5%; top: 28.5%; }
+.ep-passage.to-dock { left: 89.5%; top: 83.5%; }
+
+/* Floating Merge Mansion-style renovation pins right over broken spots */
+.estate-pin {
+  transform: translate(-50%, -100%);
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+}
+.estate-pin .pin-head {
+  width: 50px;
+  height: 50px;
+  border-radius: 50% 50% 14% 50%;
+  transform: rotate(45deg);
+  padding: 4px;
+  background: linear-gradient(#fff2ad, #f7b647 64%, #ba601a);
+  box-shadow: 0 0 0 2px #7c381b, 0 0 18px #ffe98a, 4px 5px 12px #1a0704b8;
+  animation: pinBob 2.3s ease-in-out infinite;
+}
+.estate-pin .pin-head > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  transform: rotate(-45deg);
+  background: radial-gradient(circle at 30% 22%, #52c7aa, #047d76 64%, #0c443e);
+  box-shadow: inset 0 0 0 2px #10554f, inset 0 3px 3px #ccfff3;
+  color: #fff9d2;
+  font: 900 26px/1 Georgia, serif;
+  text-shadow: 0 2px 1px #163936;
+}
+.estate-pin.ready .pin-head {
+  background: linear-gradient(#e0ffcf, #6be392 60%, #1c9159);
+  box-shadow: 0 0 0 2px #145435, 0 0 22px 4px #78ffaa, 4px 5px 12px #140804b8;
+}
+.estate-pin.ready .pin-head > span {
+  background: radial-gradient(circle at 30% 22%, #6ef2aa, #16985e 64%, #0c4f33);
+}
+.estate-pin .pin-tag {
+  background: #2c140ce6;
+  color: #ffefc4;
+  border: 1.5px solid #e7af5b;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px #120502a8;
+  text-shadow: 0 1px 2px #150603;
+}
+@keyframes pinBob {
+  0%, 100% { transform: translateY(0) rotate(45deg); }
+  50% { transform: translateY(-7px) rotate(45deg); }
+}
+
+/* Renovation VFX (dust puffs, golden shockwave ring, sparkles directly on canvas) */
+.estate-vfx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  overflow: hidden;
+}
+.reno-ring {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 4px solid #fff0a0;
+  box-shadow: 0 0 28px #ffc94d, inset 0 0 24px #ffe582;
+  transform: translate(-50%, -50%) scale(.2);
+  opacity: 0;
+  animation: renoRing .85s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+@keyframes renoRing {
+  0% { transform: translate(-50%, -50%) scale(.2); opacity: .95; }
+  100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+}
+.reno-dust {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3d6cc 0%, #d4b58f88 50%, transparent 72%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.reno-spark {
+  position: absolute;
+  color: #fff8a6;
+  font: 28px Georgia, serif;
+  text-shadow: 0 0 10px #ffb936;
+  transform: translate(-50%, -50%);
+}
+
+/* Camera quick-controls & wing pills under top-left HUD */
+body.estate-mode header {
+  z-index: 15;
+  inset: clamp(12px, 2.4svh, 28px) clamp(16px, 2.6vw, 36px) auto clamp(16px, 2.4vw, 34px);
+}
+body.estate-mode #roomUI {
+  z-index: 15;
+  top: clamp(92px, 13.4svh, 138px);
+  left: clamp(16px, 2.4vw, 34px);
+  flex-wrap: wrap;
+  max-width: min(74vw, 520px);
+}
+.wing-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #28120cd8;
+  border: 1.5px solid #cfa05699;
+  box-shadow: 0 4px 10px #1205038c;
+  backdrop-filter: blur(6px);
+}
+.wing-bar button {
+  padding: .34em .82em;
+  border-radius: 999px;
+  font-size: clamp(11px, 1.55svh, 14px);
+  color: #f4d9a6;
+  white-space: nowrap;
+  transition: background .18s, color .18s;
+}
+.wing-bar button[aria-pressed="true"] {
+  background: linear-gradient(#2d907d, #115d53);
+  color: #fff6d2;
+  box-shadow: inset 0 0 0 1px #f3c66f, 0 2px 5px #10050378;
+}
+.wing-bar button.locked-wing {
+  opacity: .45;
+}
+.cam-controls {
+  position: fixed;
+  left: clamp(16px, 2.4vw, 34px);
+  bottom: clamp(116px, 16svh, 160px);
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 15;
+}
+body.estate-mode .cam-controls { display: flex; }
+.cam-controls button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(155deg, #6d3a24e8, #3b1a14eb);
+  border: 1.5px solid #e2aa56;
+  color: #ffe8a8;
+  font-size: 18px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 8px #1405039c, inset 0 2px 2px #f6c97855;
+}
+
+/* Fullscreen objective card anchored cleanly at bottom-left/center */
+body.estate-mode #objective {
+  z-index: 15;
+  left: clamp(16px, 2.4vw, 34px);
+  bottom: clamp(18px, 3svh, 30px);
+  transform: none;
+  width: min(56vw, 520px);
+  font-size: clamp(13px, 1.85svh, 19px);
+  transition: opacity .25s, transform .25s;
+}
+body.estate-mode #toast {
+  left: 50%;
+  bottom: clamp(128px, 19svh, 180px);
+}
+
+/* Iconic Merge Mansion bottom-right Workbench Launcher Button */
+#benchToggle {
+  display: none;
+}
+body.estate-mode #benchToggle {
+  position: fixed;
+  right: clamp(18px, 2.8vw, 38px);
+  bottom: clamp(18px, 3svh, 30px);
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 12px;
+  border-radius: 24px;
+  color: #fff3ca;
+  background: linear-gradient(160deg, #864623 0%, #582515 58%, #3c170d 100%);
+  border: 2.5px solid #f2be64;
+  box-shadow:
+    0 0 0 3px #3a150a,
+    0 10px 26px #0f0402cc,
+    inset 0 2px 3px #ffe09a88,
+    inset 0 -4px 6px #2a0d05aa;
+  transition: transform .22s, opacity .22s, box-shadow .25s;
+}
+#benchToggle:hover { transform: translateY(-2px); }
+#benchToggle.pulse {
+  box-shadow:
+    0 0 0 3px #3a150a,
+    0 0 24px 4px #ffcf5c88,
+    0 10px 26px #0f0402cc,
+    inset 0 2px 3px #ffe09a88;
+}
+#benchToggle .bt-icon {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 25%, #37a58d, #0f625a 68%, #0a423d);
+  border: 2px solid #ffd883;
+  box-shadow: inset 0 2px 3px #a8ffe888, 0 3px 6px #1f0a0499;
+}
+#benchToggle .bt-icon img {
+  width: 78%;
+  height: 78%;
+  filter: drop-shadow(0 3px 2px #14070499);
+}
+#benchToggle .bt-text {
+  text-align: left;
+  line-height: 1.25;
+}
+#benchToggle .bt-text strong {
+  display: block;
+  font: 900 clamp(17px, 2.3svh, 22px)/1.2 var(--serif);
+  letter-spacing: -.04em;
+  color: #fff3c7;
+  text-shadow: 0 2px 2px #2c0f06;
+}
+#benchToggle .bt-text span {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(11px, 1.45svh, 13px);
+  color: #ffd78d;
+}
+#benchToggle .bt-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fffbe6;
+  background: linear-gradient(#f59c36, #c64b1d);
+  border: 2px solid #ffe49b;
+  box-shadow: 0 2px 6px #220903aa;
+}
+#benchToggle.ready-badge .bt-badge {
+  background: linear-gradient(#38c77f, #117b4e);
+}
+
+/* Workbench Overlay Mode (slides smoothly over the estate when opened) */
+#benchBackdrop {
+  display: none;
+}
+body.estate-mode #benchBackdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  background: #14080696;
+  backdrop-filter: blur(5px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .26s ease;
+}
+body.estate-mode.bench-open #benchBackdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#benchHeader { display: none; }
+body.estate-mode #benchHeader {
+  display: flex;
+  align-items: center;
+  gap: 2.2em;
+  margin-bottom: 2.4em;
+  padding: 1.8em 2.2em;
+  border-radius: 2.8em;
+  background: linear-gradient(120deg, #fffae8, #ffe5b3);
+  border: .35em solid #6b3417;
+  box-shadow: 0 0 0 .25em #e8b566, inset 0 0 0 .35em #fff0c7;
+  color: #552b1a;
+}
+#benchHeader .bh-item {
+  width: 9.5em;
+  height: 9.5em;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#fff7cf, #efc174);
+  box-shadow: inset 0 0 0 .28em #bf8549;
+}
+#benchHeader .bh-item img { width: 82%; height: 82%; }
+#benchHeader .bh-copy {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+#benchHeader .bh-copy strong {
+  display: block;
+  font: 900 3.35em/1.2 var(--serif);
+  color: #4d2212;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#benchHeader .bh-copy span {
+  display: block;
+  margin-top: .35em;
+  font-size: 2.65em;
+  color: #844e30;
+}
+#benchHeader .bh-copy b { color: #197055; }
+#benchHeader .bh-go {
+  font-size: 2.8em;
+  padding: .55em .95em;
+  border-radius: .6em;
+}
+#benchHeader .bh-close {
+  width: 7.4em;
+  height: 7.4em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#9b4d2a, #5c2514);
+  border: .3em solid #f2bf6c;
+  color: #fff2c7;
+  flex: none;
+}
+#benchHeader .bh-close svg { width: 3.8em; height: 3.8em; }
+
+body.estate-mode #workbench {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  top: 52%;
+  --panel: min(90vw, 54svh, 540px);
+  --u: calc(var(--panel) / 100);
+  width: var(--panel);
+  padding: 6.4em 3.2em 3.2em;
+  z-index: 25;
+  transform: translate(-50%, -44%) scale(.92);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .24s ease;
+}
+body.estate-mode.bench-open #workbench {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+body.estate-mode.bench-open #objective,
+body.estate-mode.bench-open #benchToggle,
+body.estate-mode.bench-open .cam-controls,
+body.estate-mode.bench-open #roomUI,
+body.estate-mode.bench-open .estate-pin {
+  opacity: 0;
+  pointer-events: none;
+}
+body.estate-mode.bench-open #toast {
+  top: clamp(72px, 9.5svh, 108px);
+  bottom: auto;
+}
+
+/* Live In-Scene Decorating Bar (floats cleanly at bottom while zoomed into the real house!) */
+#decorBar {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(14px, 2.8svh, 28px);
+  transform: translateX(-50%);
+  width: min(94vw, 660px);
+  padding: 16px 20px 18px;
+  z-index: 26;
+  animation: decorSlideUp .32s cubic-bezier(.22, 1, .36, 1);
+}
+#decorBar[hidden] { display: none; }
+@keyframes decorSlideUp {
+  from { opacity: 0; transform: translate(-50%, 26px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+.decor-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.decor-top h2 {
+  font: 900 clamp(17px, 2.3svh, 22px)/1.25 var(--serif);
+  color: #4f2213;
+  letter-spacing: -.04em;
+}
+.decor-sub {
+  font-size: 13px;
+  color: #845334;
+  margin-top: 2px;
+}
+.decor-cats {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.decor-cats button {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: #f6dfad;
+  border: 1.5px solid #c38a4e;
+  color: #67371f;
+}
+.decor-cats button[aria-pressed="true"] {
+  background: linear-gradient(#26836f, #11584e);
+  color: #fff4ce;
+  border-color: #0c4840;
+}
+.decor-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.decor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #a0541512;
+  border: 1px solid #d19f6482;
+  border-radius: 12px;
+  padding: 7px 10px;
+}
+.decor-row strong {
+  font-size: 14px;
+  color: #5b2e1b;
+  white-space: nowrap;
+}
+.decor-opts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.decor-opts button {
+  padding: 6px 13px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  background: #fff6dc;
+  border: 1.5px solid #be834d;
+  color: #5b2f1c;
+  transition: transform .15s, background .15s;
+}
+.decor-opts button[aria-pressed="true"] {
+  background: linear-gradient(#2a8d78, #115e53);
+  color: #fff4d0;
+  border-color: #094941;
+  box-shadow: 0 2px 6px #0f3f3966;
+}
+.decor-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.decor-actions .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.decor-actions .primary img { height: 1.75em; margin: -.3em 0; }
+
+/* While live-decorating, hide distracting bottom HUD so the house takes center stage */
+body.decorating #objective,
+body.decorating #benchToggle,
+body.decorating .cam-controls,
+body.decorating #roomUI {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Portrait & mobile adjustments for estate mode */
+@media (max-aspect-ratio: 1/1), (max-width: 720px) {
+  body.estate-mode #game {
+    height: 100svh !important;
+    min-height: 0;
+    background: #140b14 !important;
+  }
+  body.estate-mode #scene {
+    height: 100% !important;
+    mask-image: none !important;
+  }
+  body.estate-mode #roomUI {
+    top: clamp(68px, 12.5svh, 96px);
+    left: 12px;
+    max-width: calc(100vw - 24px);
+  }
+  .wing-bar {
+    overflow-x: auto;
+    max-width: calc(100vw - 24px);
+    scrollbar-width: none;
+  }
+  .cam-controls {
+    left: 12px;
+    bottom: 106px;
+  }
+  .cam-controls button { width: 34px; height: 34px; font-size: 16px; }
+  body.estate-mode #objective {
+    top: auto !important;
+    bottom: 14px !important;
+    left: 12px !important;
+    transform: none !important;
+    width: calc(100vw - 108px) !important;
+    max-width: 390px;
+    padding: .5em .78em !important;
+    gap: .62em !important;
+    font-size: clamp(11px, 3vw, 14px) !important;
+  }
+  body.estate-mode #objective .primary {
+    padding: .55em .8em;
+    font-size: .92em;
+  }
+  body.estate-mode #benchToggle {
+    right: 12px;
+    bottom: 14px;
+    padding: 8px;
+    border-radius: 20px;
+  }
+  #benchToggle .bt-text { display: none; }
+  #benchToggle .bt-icon { width: 52px; height: 52px; }
+  body.estate-mode #workbench {
+    --panel: min(92vw, 52svh, 460px);
+    top: 52% !important;
+    transform: translate(-50%, -44%) scale(.92) !important;
+  }
+  body.estate-mode.bench-open #workbench {
+    transform: translate(-50%, -50%) scale(1) !important;
+  }
+  #decorBar {
+    padding: 12px 14px 14px;
+    width: calc(100vw - 20px);
+  }
+  .decor-row { flex-direction: column; align-items: stretch; gap: 6px; }
+  .decor-opts { justify-content: stretch; }
+  .decor-opts button { flex: 1; text-align: center; }
+}

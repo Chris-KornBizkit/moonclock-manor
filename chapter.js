@@ -1,0 +1,258 @@
+"use strict";
+
+const families = [
+  { id: "cloth", source: "반짇고리", items: ["천 조각", "재단한 천", "누빔 방석"], icon: "basket" },
+  { id: "gear", source: "부품 서랍", items: ["작은 태엽", "짝태엽", "탁상 구동기", "대형 구동기"], icon: "parts" },
+  { id: "wood", source: "목공 상자", items: ["짧은 판재", "맞댄 널판", "조립 패널", "바닥 모듈"], icon: "toolbox", needs: "seat" },
+  { id: "type", source: "활자 서랍", items: ["낱개 활자", "역명 활자줄", "행선 소인틀"], icon: "mailbox", needs: "shelf" },
+  { id: "glass", source: "유리 공예함", items: ["색유리 조각", "색유리 원판", "장미창"], icon: "glassbox", needs: "shutter" },
+  { id: "cedar", source: "조선용 나무틀", items: ["삼나무 쪽판", "휜 뱃전", "반쪽 선체", "오리배 선체"], icon: "jig", needs: "pier" }
+];
+
+const items = {};
+for (const family of families) {
+  family.items.forEach((name, i) => {
+    const level = i + 1;
+    items[family.id + level] = {
+      family, name, level,
+      next: level < family.items.length ? family.id + (level + 1) : null
+    };
+  });
+}
+items.letter = { name: "공방 봉투" };
+items.bearing = { name: "중심 베어링" };
+items.print = { name: "항해 엽서" };
+
+const rooms = {
+  parlor: "응접실",
+  hall: "유리 회랑",
+  post: "우편 분류소",
+  garden: "장미원",
+  tea: "호수 다실",
+  dock: "선착장"
+};
+
+const mansionTasks = {
+  seat: {
+    title: "내 자리 만들기", room: "parlor", needs: ["cloth3"], verb: "의자 꾸미기",
+    story: "해진 의자에 폭신한 방석을 놓아 보세요. 오늘부터 이 자리가 나만의 창가입니다.",
+    unlocks: [], finish: "의자를 옮긴 자리에서 목공 상자를 찾았어요!"
+  },
+  duck: {
+    title: "황동 오리 고치기", room: "parlor", needs: ["gear3"], verb: "태엽 감기",
+    story: "벽난로 위 오리가 꼼짝도 하지 않아요. 받침에 작은 구동기가 쏙 들어갈 자리가 있어요.",
+    unlocks: ["seat"]
+  },
+  door: {
+    title: "유리 회랑 열기", room: "parlor", needs: ["wood3", "gear2"], verb: "문 열기",
+    story: "썩은 문턱을 새 패널로 바꾸고 덧문을 감아 올리면 사진 속 정원으로 갈 수 있어요.",
+    unlocks: ["duck"]
+  },
+  shelf: {
+    title: "분류 선반 세우기", room: "post", needs: ["wood3"], verb: "선반 세우기",
+    story: "무너진 선반 뒤에 낡은 정비 기록이 끼어 있어요. 새 선반을 조립해 발송 창구를 열어 보세요.",
+    unlocks: ["door"]
+  },
+  deck: {
+    title: "원형 데크 놓기", room: "garden", needs: ["wood4"], verb: "데크 꾸미기",
+    story: "오래된 찻잔 세 개가 풀숲에 잠들어 있어요. 단단한 원형 무대를 만들고 찻잔을 바로 세워 주세요.",
+    unlocks: ["door"]
+  },
+  mail: {
+    title: "첫 밤우편 보내기", room: "post", needs: ["type3", "letter"], verb: "소인 찍기",
+    story: "활자를 맞춰 공방 역 이름을 완성하고, 중심 베어링 주문서가 든 봉투에 소인을 찍어 주세요.",
+    unlocks: ["shelf"]
+  },
+  ride: {
+    title: "회전 찻잔 개장하기", room: "garden", needs: ["gear4", "cloth3", "bearing"], verb: "찻잔 꾸미기",
+    story: "축에 베어링을 끼우고 큰 구동기를 달아요. 첫 시승석에는 내 창가 의자처럼 폭신한 방석을 놓을까요?",
+    unlocks: ["mail", "deck"]
+  }
+};
+
+const lakeTasks = {
+  shutter: {
+    title: "동쪽 창 열기", room: "tea", needs: ["gear2", "cloth2"], verb: "덧문 올리기",
+    story: "동쪽 날개에서 물소리가 들려요. 짝태엽으로 감개를 고치고 끊어진 끈을 새 천으로 이어 주세요.",
+    unlocks: ["ride"]
+  },
+  salon: {
+    title: "호수 다실 꾸미기", room: "tea", needs: ["cloth3", "glass3"], verb: "다실 꾸미기",
+    story: "긴 의자에 폭신한 방석을 깔고 아치 한가운데 장미창을 달아요. 차탁에 앉아 어떤 풍경을 보고 싶나요?",
+    unlocks: ["shutter"]
+  },
+  pier: {
+    title: "선착장 잇기", room: "dock", needs: ["wood4"], verb: "부두 잇기",
+    story: "수국 산책길 끝의 끊긴 부두를 이으면 저쪽 보트 창고 문을 열 수 있어요.",
+    unlocks: ["salon"]
+  },
+  hull: {
+    title: "오리배 몸통 만들기", room: "dock", needs: ["cedar4", "wood3"], verb: "선체 칠하기",
+    story: "나무틀에서 휜 두 뱃전을 맞춰 반쪽 선체를 만드세요. 양쪽을 잇고 발판을 깔면 오리 머리를 끼울 수 있어요.",
+    unlocks: ["pier"]
+  },
+  paddle: {
+    title: "오리의 첫 물장구", room: "dock", needs: ["gear4", "cloth2"], verb: "태엽 감기",
+    story: "양쪽 물레방아에 구동기를 물리고 오리 목에 리본을 매 주세요. 태엽을 감으면 첫 물결이 일어날 거예요.",
+    unlocks: ["hull"]
+  },
+  lakeMail: {
+    title: "호수역 우편 복원", room: "post", needs: ["type2"], verb: "소인 찍기",
+    story: "지난번 공방에 편지를 보낸 소인틀이 그대로 있어요. 새 활자줄로 ‘호수역’을 찍어 옛 엽서를 보내세요.",
+    unlocks: ["salon"]
+  },
+  light: {
+    title: "다실 환등기 켜기", room: "tea", needs: ["glass2", "gear3"], verb: "불 켜기",
+    story: "철도 우편국이 돌려준 그림 원판을 환등기에 끼워요. 색유리 렌즈와 회전축을 달면 그림이 호수 건너로 비칠 거예요.",
+    unlocks: ["lakeMail"]
+  },
+  launch: {
+    title: "첫 출항 준비하기", room: "dock", needs: ["cloth3", "glass2"], verb: "천막 고르기",
+    story: "승객석에 방석을 놓고 뱃머리 등불에 색유리를 끼워요. 천막까지 고르면 부두의 밧줄을 풀 수 있어요.",
+    unlocks: ["paddle", "light"]
+  },
+  album: {
+    title: "물 위에 소인 찍기", room: "dock", needs: ["print"], verb: "출항하기",
+    story: "뱃머리의 고리 안에서 그림과 반사광이 이어지는 자리를 찾아보세요.",
+    unlocks: ["launch"]
+  }
+};
+const tasks = { ...mansionTasks, ...lakeTasks };
+const chapters = [
+  { title: "창밖의 첫 회전", goals: Object.keys(mansionTasks) },
+  { title: "물 위에 찍는 소인", goals: Object.keys(lakeTasks) }
+];
+const choices = {
+  chair: { label: "창가 의자 위치", values: ["왼쪽 창가", "오른쪽 창가"], need: "seat" },
+  pattern: { label: "방석 무늬", values: ["줄무늬", "들꽃무늬"], need: "seat" },
+  deck: { label: "데크 테두리", values: ["모래색", "벽돌색"], need: "deck" },
+  cups: { label: "찻잔 도안", values: ["딸기 무늬", "별 무늬"], need: "ride" },
+  card: { label: "공방 엽서 전시", values: ["벽난로 선반", "분류소 게시판"], need: "mail" },
+  table: { label: "차탁 위치", values: ["장미원 쪽", "철교 쪽"], need: "salon" },
+  window: { label: "장미창", values: ["살구빛 동백", "청록빛 수련"], need: "salon" },
+  duck: { label: "오리배 도색", values: ["흰 오리", "청둥오리"], need: "hull" },
+  awning: { label: "천막", values: ["줄무늬", "레이스"], need: "launch" }
+};
+
+function newChapter() {
+  const board = Array(25).fill(null);
+  board[11] = board[12] = "cloth1";
+  return {
+    board, room: "parlor", task: "seat", complete: [], installed: {},
+    design: { chair: 0, pattern: 0, deck: 0, cups: 0, card: 0 },
+    shipment: "waiting", sound: true, motion: true
+  };
+}
+
+const saveKey = "moonClockManor.chapter1.v1";
+let saveFailed = false;
+function loadChapter() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(saveKey));
+    if (stored?.board?.length === 25 && rooms[stored.room] && tasks[stored.task]) return stored;
+  } catch {
+    saveFailed = true;
+  }
+  return null;
+}
+
+const existingGame = loadChapter();
+let state = existingGame ?? newChapter();
+function startLake() {
+  if (state.lake) return;
+  if (!state.complete.includes("ride")) {
+    // Direct chapter starts use a furnished mansion and an empty workbench.
+    state = newChapter();
+    state.board.fill(null);
+    state.complete = [...chapters[0].goals];
+    state.shipment = "collected";
+  }
+  Object.assign(state.design, { table: 0, window: 0, duck: 0, awning: 0 });
+  state.lake = { mail: "waiting", voyage: null, cards: {}, drawer: "house" };
+  state.room = "tea";
+  state.task = "shutter";
+  save();
+}
+function chapterIndex() {
+  return state.lake ? 1 : 0;
+}
+function progress(index = chapterIndex()) {
+  const goals = chapters[index].goals;
+  return goals.filter(done).length + " / " + goals.length;
+}
+function canVisit(room) {
+  if (room === "tea") return !!state.lake;
+  if (room === "dock") return done("salon");
+  return room === "parlor" || done("door");
+}
+function save() {
+  try {
+    localStorage.setItem(saveKey, JSON.stringify(state));
+    saveFailed = false;
+  } catch {
+    saveFailed = true;
+  }
+}
+
+const done = id => state.complete.includes(id);
+const unlocked = task => tasks[task].unlocks.every(done);
+const available = task => unlocked(task) && !done(task);
+const installed = item => state.installed[state.task]?.includes(item);
+const count = item => state.board.filter(id => id === item).length;
+function owns(item) {
+  if (item === "print") return !!state.lake?.voyage?.photo;
+  if (item === "letter") return done("duck") && !done("mail");
+  if (item === "bearing") return done("mail") && !done("ride");
+  return count(item) > 0;
+}
+
+function ready() {
+  return tasks[state.task].needs.every(item => installed(item) || owns(item));
+}
+
+function install(item) {
+  if (installed(item) || !owns(item) || !tasks[state.task].needs.includes(item)) return;
+  const index = state.board.indexOf(item);
+  if (index !== -1) state.board[index] = null;
+  state.installed[state.task] ??= [];
+  state.installed[state.task].push(item);
+}
+
+function visit(room) {
+  if (!canVisit(room)) return;
+  state.room = room;
+  const local = Object.keys(tasks).find(key => available(key) && tasks[key].room === room);
+  if (local) state.task = local;
+}
+
+function finishTask() {
+  const key = state.task;
+  if (!available(key) || !ready()) return;
+  for (const item of tasks[key].needs) install(item);
+  state.complete.push(key);
+  if (key === "mail") state.shipment = "collected";
+  if (key === "lakeMail") state.lake.mail = "collected";
+  if (key === "album") {
+    const { route, photo } = state.lake.voyage;
+    state.lake.cards[route] = photo;
+    state.lake.voyage = null;
+    state.room = "tea";
+  }
+  const remaining = chapters[chapterIndex()].goals.filter(available);
+  if (key === "door") state.room = "hall";
+  state.task = key === "lakeMail" ? "light" : remaining.find(id => tasks[id].room === state.room) ?? remaining[0] ?? key;
+  save();
+}
+
+function combine(from, to) {
+  const id = state.board[from];
+  if (from === to || !id) return false;
+  if (state.board[to] === id && items[id].next) {
+    state.board[to] = items[id].next;
+    state.board[from] = null;
+    return true;
+  }
+  state.board[from] = state.board[to];
+  state.board[to] = id;
+  return false;
+}
