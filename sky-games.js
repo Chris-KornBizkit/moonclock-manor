@@ -26,8 +26,8 @@ function skyReady() {
   return g.kind==="talk"?s.answers[(g.n-1)/6]!==-1:solved8(s,g.act);
 }
 function openSky() {
-  if (!onSkyEvent()) return skyGuide();
-  const g=currentSky(),s=state.sky;
+  if (!onSkyEvent() && !built8(60)) return skyGuide();
+  const g=currentSky()??skyTasks.bloom60,s=state.sky;
   if (state.room!==g.room) go(g.room);
   if (g.kind==="talk") return skyTalk(g);
   if (g.act<4) return trial8();
@@ -130,7 +130,8 @@ function panes8(first=false) {
     all?"여섯 빛이 모였어요. 창 너머에 눈 덮인 역이 보여요.":"새 항로를 완주할 때마다 꽃창에 두 조각의 빛이 더해져요.";
   const custom=all?segmented([["pane8-0","새벽빛"],["pane8-1","황혼빛"]],"pane8-"+s.pane)+action("snow8","창 너머 보기","line7"):"";
   show("window8",first?"꽃등 열기구 개장!":`빛의 꽃창　${s.routes.length*2} / 6`,
-    `<div class="hill-preview lookout8">${paneWheel8()}</div><p>${note}</p>${list}${custom}`,
+    `<div class="hill-preview lookout8">${paneWheel8()}</div><p>${note}</p>${list}${custom}`+
+    (canStartSnow()?action("invite9","9장 시작 · 설원역 승차권","line7"):""),
     action("skyGuide","정원 안내","secondary small")+
     (built8(59)?action("openSky",s.flight?"이어 타기":"항로 선택","primary small"):action("close","닫기","primary small")));
 }
@@ -183,7 +184,8 @@ const airCommands={
   snow8(){
     if (state.sky.routes.length!==3) return;
     show("snow-letter8","눈 내리는 아홉 번째 역",`<div class="hill-preview snow8"></div>
-      <p>꽃창에 비친 눈송이가 녹자 낡은 우편 소인이 나타나요. 다음 밤기차가 설 곳은 지도에서 지워진 설원역이에요. 승객 명단에는 저택의 주소 하나만 적혀 있어요.</p>`,
+      <p>꽃창에 비친 눈송이가 녹자 낡은 우편 소인이 나타나요. 다음 밤기차가 설 곳은 지도에서 지워진 설원역이에요. 승객 명단에는 저택의 주소 하나만 적혀 있어요.</p>`+
+      (canStartSnow()?action("invite9","9장 시작","line7"):""),
       action("panes8","꽃창으로","secondary small")+action("go-lookout8","전망대로","primary small"));
   }
 };

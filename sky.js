@@ -75,14 +75,15 @@ function skyObjective() {
   const note=end?`빛의 꽃창　${s.routes.length*2} / 6`:`${g.act+1}막 · ${skyActs[g.act]}`;
   const image=g.n===60?airArt(state.design):g.needs[0];
   $("#objective").innerHTML=action("openSky",img(image,label),"quest-icon")+
-    action(end?"panes8":"openSky",`<strong>${end?"꽃등 열기구":g.title}</strong><span>${note}</span>`,"quest-body")+action("openSky",label);
+    action(end?"panes8":"openSky",`<strong>${end?"꽃등 열기구":g.title}</strong><span>${note}</span>`,"quest-body")+
+    (canStartSnow()?action("openSky",label,"secondary small")+action("invite9","9장 시작"):action("openSky",label));
 }
-function skyJournal(act=currentSky().act) {
+function skyJournal(act=currentSky()?.act??4) {
   const entries=Object.entries(skyTasks).filter(([,g])=>g.act===act).map(([id,g])=>
     `<button class="entry ${done(id)?"finished":""}" data-action="record8-${g.n}">${done(id)?icon("check"):available(id)?"✦":icon("lock")}<strong>${g.title}</strong>${g.kind==="talk"?"대화":g.kind==="trial"?"체험":rooms[g.room]}</button>`).join("");
   show("journal-page log8","저택 일지",journalTabs(7)+`<p>꽃이 피는 시각　<b>${progress(7)}</b></p>`+
     segmented(skyActs.map((_,i)=>["act8-"+i,(i+1)+"막"]),"act8-"+act)+`<p><b>${skyActs[act]}</b></p>`+entries,
-    action("skyGuide","정원 안내","secondary small")+action("goal","현재 목표","primary small"));
+    action("skyGuide","정원 안내","secondary small")+(canStartSnow()?action("invite9","9장 시작"):action("goal","현재 목표","primary small")));
 }
 function skyRecord(n) {
   const k=skyKey(n),g=skyTasks[k];
@@ -94,14 +95,14 @@ function skyRecord(n) {
     action("act8-"+g.act,"일지로","secondary small")+action("go-"+g.room,"다시 방문","primary small"));
 }
 function skyGuide() {
-  const g=currentSky(),a=state.abyss,s=state.sky;
+  const g=currentSky()??skyTasks.bloom60,a=state.abyss,s=state.sky;
   const cards=[
     ["jobs8","dami8","주민 의뢰",s.jobs.filter(v=>v===2).length+" / 6"],
     ["locker7","tool7","창고",a.locker.length+" / "+capacity7(a)],
     ["journal","letter7","저택 일지",progress(7)],["panes8","seed8","빛의 꽃창",s.routes.length*2+" / 6"]
   ];
   show("deep-guide",`${g.act+1}막 · ${skyActs[g.act]}`,`<p>${built8(60)?"꽃등을 띄우고 빈 꽃잎에 하늘빛을 채워요.":g.story}</p>`+
-    action("goal",built8(60)?"다시 비행하기":g.title+"　›","primary small")+
+    action(built8(60)?"openSky":"goal",built8(60)?"다시 비행하기":g.title+"　›","primary small")+
     `<div class="guide7">${cards.map(([cmd,id,title,detail])=>action(cmd,`${img(id)}<b>${title}</b><small>${detail}</small>`,"card7")).join("")}</div>`,
     action("map","저택 지도","secondary small")+action("openBench","작업대","primary small"));
 }
@@ -113,31 +114,40 @@ function skyTalk(g,archive=false) {
     archive?action("act8-"+g.act,"일지로"):reply?action("continue8","이야기 이어가기"):"");
 }
 
-function jobs8() {
-  const s=state.sky;
-  const list=skyJobs.map(([who,gate,title],j)=>{
-    const open=built8(gate),[name,,art]=skyPeople[who];
-    return action("order8-"+j,`${img(open?art:"lilybell8")}<span><b>${open?title:"아직 닫힌 의뢰"}</b><small>${open?name+" · "+["새 의뢰","진행 중","전달 완료"][s.jobs[j]]:"목표 "+gate+" 완료 후"}</small></span>${icon(open?"right":"lock")}`,"resident7");
-  }).join("");
-  show("residents7","유리 정원 의뢰",`<p>한 건을 도울 때마다 창고가 2칸씩 늘어나요. 본편은 언제든 이어 갈 수 있어요.</p>${list}`,
-    action("people7","7장 주민","secondary small")+action("openBench","작업대","primary small"));
+// The same request board handles both chapters, keeping each save array separate.
+function orderBook(chapter) {
+  return chapter===9
+    ? {s:state.snow,jobs:snowJobs,people:snowPeople,key:snowKey,portrait:portrait9,title:"설원역 의뢰",previous:"jobs8",locked:"watch9"}
+    : {s:state.sky,jobs:skyJobs,people:skyPeople,key:skyKey,portrait:portrait8,title:"유리 정원 의뢰",previous:"people7",locked:"lilybell8"};
 }
-function order8(j) {
-  const [who,gate,title,id,line,thanks]=skyJobs[j];
-  if (!built8(gate)) return show("locked",title,`<p>‘${tasks[skyKey(gate)].title}’ 다음에 열려요.</p>`,action("jobs8","돌아가기"));
-  const a=state.abyss,step=state.sky.jobs[j];
+function jobs8() { showOrders(8); }
+function showOrders(chapter) {
+  const {s,jobs,people,key,title,previous,locked}=orderBook(chapter);
+  const list=jobs.map(([who,gate,title],j)=>{
+    const open=done(key(gate)),[name,,art]=people[who];
+    return action("order"+chapter+"-"+j,`${img(open?art:locked)}<span><b>${open?title:"아직 닫힌 의뢰"}</b><small>${open?name+" · "+["새 의뢰","진행 중","전달 완료"][s.jobs[j]]:"목표 "+gate+" 완료 후"}</small></span>${icon(open?"right":"lock")}`,"resident7");
+  }).join("");
+  show("residents7",title,`<p>한 건을 도울 때마다 창고가 2칸씩 늘어나요. 본편은 언제든 이어 갈 수 있어요.</p>${list}`,
+    action(previous,(chapter-1)+"장 주민","secondary small")+action("openBench","작업대","primary small"));
+}
+function order8(j,chapter=8) {
+  const {s,jobs,key,portrait}=orderBook(chapter);
+  const [who,gate,title,id,line,thanks]=jobs[j];
+  if (!done(key(gate))) return show("locked",title,`<p>‘${tasks[key(gate)].title}’ 다음에 열려요.</p>`,action("jobs"+chapter,"돌아가기"));
+  const a=state.abyss,step=s.jobs[j];
   const where=state.board.includes(id)?"작업판":a.locker.includes(id)?"창고":"";
-  const command=step===2?"close":!step?"accept8-"+j:where?"give8-"+j:"make8-"+j;
-  show("request7",title,portrait8(who)+`<p>“${step===2?thanks:line}”</p>
+  const command=step===2?"close":(!step?"accept":where?"give":"make")+chapter+"-"+j;
+  show("request7",title,portrait(who)+`<p>“${step===2?thanks:line}”</p>
     <div class="item-row">${img(id)}<strong>${items[id].name}</strong><b>${step===2?"✓ 전달":where||"0 / 1"}</b></div>
     <p>${step===2?"현재 창고 "+capacity7(a)+"칸":"보상　창고 2칸 확장"}</p>`,
-    action("jobs8","의뢰 목록","secondary small")+action(command,step===2?"닫기":!step?"의뢰 받기":where?"한 개 전달하기":"만드는 법","primary small"));
+    action("jobs"+chapter,"의뢰 목록","secondary small")+action(command,step===2?"닫기":!step?"의뢰 받기":where?"한 개 전달하기":"만드는 법","primary small"));
 }
-function editOrder8(kind,j) {
-  const [,gate,,id]=skyJobs[j],jobs=state.sky.jobs,a=state.abyss;
-  if (!built8(gate)) return;
-  if (kind==="accept8" && !jobs[j]) jobs[j]=1;
-  else if (kind==="give8" && jobs[j]===1) {
+function editOrder8(kind,j,chapter=8) {
+  const {s,jobs:requests,key}=orderBook(chapter);
+  const [,gate,,id]=requests[j],jobs=s.jobs,a=state.abyss;
+  if (!done(key(gate))) return;
+  if (kind==="accept"+chapter && !jobs[j]) jobs[j]=1;
+  else if (kind==="give"+chapter && jobs[j]===1) {
     const cell=state.board.indexOf(id),stored=a.locker.indexOf(id);
     if (cell>=0) state.board[cell]=null;
     else if (stored>=0) a.locker.splice(stored,1);
@@ -146,7 +156,7 @@ function editOrder8(kind,j) {
     jobs[j]=2;
     play([392,523,784]);
   } else return;
-  save();render();order8(j);
+  save();render();order8(j,chapter);
 }
 
 // Scene anchors are percentages of the portrait stage, shared by previews and the map.
@@ -246,7 +256,7 @@ function renderSkyRoom() {
   world.innerHTML=skyScene(room,state.design)+`<div class="hill-actions">
     ${action("jobs8","주민 의뢰","hill-link")}${action("locker7","창고","hill-link")}${action("panes8","빛의 꽃창","hill-link")}</div>`;
   $("#roomUI").innerHTML=action("map",icon("map")+rooms[room]+icon("right"),"place")+
-    round("styles8","brush","다시 꾸미기")+round("skyGuide","book","정원 안내")+action("journal",`${currentSky().act+1}막 · 일지`,"hill-link act-link7");
+    round("styles8","brush","다시 꾸미기")+round("skyGuide","book","정원 안내")+action("book-7",`${(currentSky()?.act??4)+1}막 · 일지`,"hill-link act-link7");
 }
 function skyStyleMenu() {
   const groups=skyRooms.map(room=>{

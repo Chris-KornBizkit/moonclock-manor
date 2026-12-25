@@ -215,7 +215,7 @@ function validDeepSave(s,complete,unique,record) {
   if (deepRooms.includes(s.room)&&!cleared(deepPlaces[s.room][1])) return false;
   if (!arrayOf(a.errands,errands7.length,(v,i)=>range(v,3)&&(!v||cleared(errands7[i][1]))) ||
       !arrayOf(a.replies,5,(v,i)=>v===-1?!cleared(11*i+1):range(v,2)&&(!i||cleared(11*i))) ||
-      !Array.isArray(a.locker)||a.locker.length>capacity7(a,s.sky??null) ||
+      !Array.isArray(a.locker)||a.locker.length>capacity7(a,s.sky??null,s.snow??null) ||
       !a.locker.every(id=>typeof id==="string"&&Object.hasOwn(items,id)&&items[id].family&&
         (!items[id].family.needs||complete(items[id].family.needs)))) return false;
   if (!range(a.signal,tune7.length+1) || !arrayOf(a.water,2,(n,i)=>range(n,i?6:4)) ||
