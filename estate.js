@@ -107,9 +107,8 @@ function getFitZoom() {
   return Math.min(1, contain / getBaseScale());
 }
 
-function clampCamera() {
+function clampCamera(vh) {
   const vw = window.innerWidth;
-  const vh = window.innerHeight;
   const minZoom = getFitZoom();
   const maxZoom = 2.35;
   cam.zoom = Math.min(maxZoom, Math.max(minZoom, cam.zoom));
@@ -134,9 +133,11 @@ function updateWingBarState() {
 function applyCamera(glide = false) {
   const stage = $(".estate-stage");
   if (!stage) return;
-  clampCamera();
   const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const bar = $("#decorBar");
+  const vh = liveDecorKey && !bar.hidden && vw <= window.innerHeight
+    ? bar.offsetTop + 56 : window.innerHeight;
+  clampCamera(vh);
   const scale = getBaseScale() * cam.zoom;
   const tx = vw / 2 - cam.x * ESTATE_W * scale;
   const ty = vh / 2 - cam.y * ESTATE_H * scale;
@@ -369,6 +370,7 @@ function updateBenchUI() {
 
 function openBench() {
   if (!isEstateMode()) return;
+  if (popup.open) closeDialog();
   closeLiveDecor(true);
   benchOpen = true;
   document.body.classList.add("bench-open");
@@ -496,6 +498,13 @@ function openLiveDecor(key = "all") {
 
 function focusDecorTarget() {
   const focus = liveDecorFocus;
+  if (window.innerWidth <= window.innerHeight) {
+    // Keep the preview above the controls and show both chair positions.
+    const span = window.innerWidth / (ESTATE_W * getBaseScale());
+    if (focus === "seat") return focusEstate({x:.27, y:.598, zoom:Math.min(1.56,span/.25)});
+    if (focus === "deck" || focus === "ride") return focusEstate({x:.712, y:.72, zoom:Math.min(1.54,span/.33)});
+    if (focus === "mail") return focusEstate(draft.card ? {x:.87,y:.38,zoom:1.6} : {x:.16,y:.45,zoom:1.6});
+  }
   if (focus === "seat") focusEstate("seat", true);
   else if (focus === "deck" || focus === "ride") focusEstate("garden", true);
   else if (focus === "mail") focusEstate(draft?.card ? "post" : "duck", true);
@@ -561,6 +570,7 @@ function drawDecorBar() {
       ${editingAll ? action("cancelDecor", "취소", "secondary") : ""}
       ${action("applyDecor", confirmLabels[liveDecorKey], "primary")}
     </div>`;
+  applyCamera(true);
 }
 
 function closeLiveDecor(discard = false) {
@@ -627,7 +637,8 @@ function closeLiveDecor(discard = false) {
   }, { passive: false });
 
   window.addEventListener("resize", () => {
-    if (isEstateMode()) applyCamera(false);
+    if (liveDecorKey) focusDecorTarget();
+    else if (isEstateMode()) applyCamera(false);
   });
 })();
 

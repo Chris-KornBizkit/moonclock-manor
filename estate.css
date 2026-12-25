@@ -450,7 +450,12 @@ body.estate-mode #objective {
 }
 body.estate-mode #toast {
   left: 50%;
+  top: auto;
   bottom: clamp(128px, 19svh, 180px);
+}
+body.estate-mode.decorating #toast {
+  top: 13svh;
+  bottom: auto;
 }
 
 /* Iconic Merge Mansion bottom-right Workbench Launcher Button */
@@ -657,6 +662,8 @@ body.estate-mode.bench-open #toast {
 /* Live In-Scene Decorating Bar (floats cleanly at bottom while zoomed into the real house!) */
 #decorBar {
   position: fixed;
+  max-height: 80svh;
+  overflow-y: auto;
   left: 50%;
   bottom: clamp(14px, 2.8svh, 28px);
   transform: translateX(-50%);
@@ -831,7 +838,15 @@ body.decorating #roomUI {
     padding: 12px 14px 14px;
     width: calc(100vw - 20px);
   }
-  .decor-row { flex-direction: column; align-items: stretch; gap: 6px; }
-  .decor-opts { justify-content: stretch; }
-  .decor-opts button { flex: 1; text-align: center; }
+  .decor-row { gap: 5px; padding: 6px; }
+  .decor-row strong { font-size: 12px; }
+  .decor-opts { flex: 1; gap: 4px; }
+  .decor-opts button { flex: 1; text-align: center; font-size: 12px; padding: 8px 3px; word-break: keep-all; }
+  .decor-cats { overflow-x: auto; flex-wrap: nowrap; }
+  .decor-cats button { flex-shrink: 0; }
+  .decor-top .round { --hud: 32px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #decorBar { max-height: 58svh; }
+  .decor-sub { display: none; }
 }

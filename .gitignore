@@ -1,7 +1,8 @@
 # Local planning notes, art prompts and exported game saves
 /달태엽-저택-*.md
 /assets/illustrations.md
-*.json
+moonclock-*.json
+save*.json
 *.save
 *.zip
 *.bak

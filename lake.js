@@ -19,6 +19,7 @@ function titleScreen() {
         ${img(i ? "duck00" : "berry")}
         <span><small>제${i+1}장</small>${chapter.title}</span>
         ${icon("right")}</button>`).join("")}
+      <button class="load-start" data-action="readSave">저장 파일 불러오기</button>
     </div>`;
 }
 
