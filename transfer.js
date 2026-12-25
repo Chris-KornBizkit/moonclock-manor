@@ -153,10 +153,10 @@ document.querySelector("#saveFile").addEventListener("change", async event => {
   if (!file) return;
   let loaded;
   try {
-    if (file.size > 262144) throw new Error();
+    if (file.size > 524288) throw new Error();
     const backup = JSON.parse(await file.text());
     if (backup.game !== saveKey) throw new Error();
-    if (backup.state?.voy41 && !(await loadWings(backup.state.voy51 ? 51 : 41))) return wingLoadError(false);
+    if (backup.state?.voy41 && !(await loadWings(savedWing(backup.state)))) return wingLoadError(false);
     if (!isManorSave(backup.state)) throw new Error();
     loaded = backup.state;
   } catch {

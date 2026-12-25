@@ -1,0 +1,228 @@
+/* Chapter rooms share artwork with their ride routes. */
+.gate-pair{display:grid;grid-template-columns:36% 1fr;gap:8px;align-items:center}
+.gate-pair .trial-grid-v{width:100%;padding:5px;gap:3px}
+.gate-sample{display:grid;background:#152e39;border:2px solid #c79653;border-radius:13px;gap:3px;padding:5px;max-width:295px;margin:.3em auto;grid-template-columns:repeat(8,1fr)}
+.gate-sample.g9{grid-template-columns:repeat(3,1fr);width:100%}
+.gate-sample i{display:grid;place-items:center;border-radius:6px;background:#2c535a;aspect-ratio:1;color:#f7dba0;font-style:normal}
+.gate-sample i.lit{background:#ffcc63;color:#853614}
+.gate-count{display:block;text-align:center;font-size:1.15em}
+.gate-tabs,.gate-windows{display:grid;gap:5px;grid-template-columns:repeat(4,minmax(0,1fr));margin:.65em auto}
+.gate-windows{grid-template-columns:repeat(5,minmax(0,1fr))}
+.gate-tabs button,.gate-windows button{min-width:0;min-height:44px;display:grid;place-items:center;border-radius:12px;padding:5px 1px;color:#ffe7ae;background:linear-gradient(#23525d,#162c41);border:2px ridge #b27a3f;font-weight:bold;font-size:.91em}
+.gate-tabs button[aria-pressed=true],.gate-windows [aria-pressed=true]{background:linear-gradient(#fff7c4,#ffc35b);color:#743219}
+.gate-windows button:disabled,.gate-tabs button:disabled{opacity:.55}
+.gate-windows img,.gate-windows svg{width:95%;height:clamp(35px,7svh,62px);object-fit:contain;margin-bottom:3px}
+.gate-windows svg{width:54%}
+.gate-windows b{font-size:.88em;word-break:keep-all}
+.gate-choose{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gate-keys{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gate-keys button:enabled{box-shadow:0 0 0 3px #f3ac37}
+.gate-night{position:relative;overflow:hidden;border:3px ridge #c68f56;border-radius:17px;height:clamp(112px,24svh,235px);background-size:cover;background-position:center;isolation:isolate}
+.gate-night::before{content:"";position:absolute;inset:0;background:linear-gradient(#190b3fb8,#763e7633);z-index:-1}
+.gate-night img{display:block;width:94%;height:98%;object-fit:contain;margin:auto;filter:drop-shadow(0 4px 7px #44203c)}
+.gate-night i{position:absolute;top:37%;left:18%;width:54px;height:54px;border-radius:50%;background:repeating-conic-gradient(#fff1a9 0deg 7deg,transparent 7deg 25deg);mask-image:radial-gradient(transparent 12%,black 64%,transparent 70%);animation:gate-pop 2s ease-out infinite}
+.gate-night i+i{left:70%;top:8%;animation-delay:-.9s}
+.gate-night i+i+i{top:56%;left:78%;animation-delay:-1.4s}
+@keyframes gate-pop{0%{transform:scale(.08)}70%,100%{opacity:0;transform:scale(1.65)}}
+.still .gate-night i{animation:none}
+@media(prefers-reduced-motion:reduce){.gate-night i{animation:none}}
+.wing610{background-image:url("assets/wing610.webp")}
+.wing611,.course610{background-image:url("assets/wing611.webp")}
+.wing612{background-image:url("assets/wing612.webp")}
+.wing613,.course611{background-image:url("assets/wing613.webp")}
+.wing614,.course612{background-image:url("assets/wing614.webp")}
+.wing620{background-image:url("assets/wing620.webp")}
+.wing621,.course620{background-image:url("assets/wing621.webp")}
+.wing622{background-image:url("assets/wing622.webp")}
+.wing623,.course621{background-image:url("assets/wing623.webp")}
+.wing624,.course622{background-image:url("assets/wing624.webp")}
+.wing630{background-image:url("assets/wing630.webp")}
+.wing631,.course630{background-image:url("assets/wing631.webp")}
+.wing632{background-image:url("assets/wing632.webp")}
+.wing633,.course631{background-image:url("assets/wing633.webp")}
+.wing634,.course632{background-image:url("assets/wing634.webp")}
+.wing640{background-image:url("assets/wing640.webp")}
+.wing641,.course640{background-image:url("assets/wing641.webp")}
+.wing642{background-image:url("assets/wing642.webp")}
+.wing643,.course641{background-image:url("assets/wing643.webp")}
+.wing644,.course642{background-image:url("assets/wing644.webp")}
+.wing650{background-image:url("assets/wing650.webp")}
+.wing651,.course650{background-image:url("assets/wing651.webp")}
+.wing652{background-image:url("assets/wing652.webp")}
+.wing653,.course651{background-image:url("assets/wing653.webp")}
+.wing654,.course652{background-image:url("assets/wing654.webp")}
+.wing660{background-image:url("assets/wing660.webp")}
+.wing661,.course660{background-image:url("assets/wing661.webp")}
+.wing662{background-image:url("assets/wing662.webp")}
+.wing663,.course661{background-image:url("assets/wing663.webp")}
+.wing664,.course662{background-image:url("assets/wing664.webp")}
+.wing670{background-image:url("assets/wing670.webp")}
+.wing671,.course670{background-image:url("assets/wing671.webp")}
+.wing672{background-image:url("assets/wing672.webp")}
+.wing673,.course671{background-image:url("assets/wing673.webp")}
+.wing674,.course672{background-image:url("assets/wing674.webp")}
+.wing680{background-image:url("assets/wing680.webp")}
+.wing681,.course680{background-image:url("assets/wing681.webp")}
+.wing682{background-image:url("assets/wing682.webp")}
+.wing683,.course681{background-image:url("assets/wing683.webp")}
+.wing684,.course682{background-image:url("assets/wing684.webp")}
+.wing690{background-image:url("assets/wing690.webp")}
+.wing691,.course690{background-image:url("assets/wing691.webp")}
+.wing692{background-image:url("assets/wing692.webp")}
+.wing693,.course691{background-image:url("assets/wing693.webp")}
+.wing694,.course692{background-image:url("assets/wing694.webp")}
+.wing700{background-image:url("assets/wing700.webp")}
+.wing701,.course700{background-image:url("assets/wing701.webp")}
+.wing702{background-image:url("assets/wing702.webp")}
+.wing703,.course701{background-image:url("assets/wing703.webp")}
+.wing704,.course702{background-image:url("assets/wing704.webp")}
+.wing710{background-image:url("assets/wing710.webp")}
+.wing711,.course710{background-image:url("assets/wing711.webp")}
+.wing712{background-image:url("assets/wing712.webp")}
+.wing713,.course711{background-image:url("assets/wing713.webp")}
+.wing714,.course712{background-image:url("assets/wing714.webp")}
+.wing720{background-image:url("assets/wing720.webp")}
+.wing721,.course720{background-image:url("assets/wing721.webp")}
+.wing722{background-image:url("assets/wing722.webp")}
+.wing723,.course721{background-image:url("assets/wing723.webp")}
+.wing724,.course722{background-image:url("assets/wing724.webp")}
+.wing730{background-image:url("assets/wing730.webp")}
+.wing731,.course730{background-image:url("assets/wing731.webp")}
+.wing732{background-image:url("assets/wing732.webp")}
+.wing733,.course731{background-image:url("assets/wing733.webp")}
+.wing734,.course732{background-image:url("assets/wing734.webp")}
+.wing740{background-image:url("assets/wing740.webp")}
+.wing741,.course740{background-image:url("assets/wing741.webp")}
+.wing742{background-image:url("assets/wing742.webp")}
+.wing743,.course741{background-image:url("assets/wing743.webp")}
+.wing744,.course742{background-image:url("assets/wing744.webp")}
+.wing750{background-image:url("assets/wing750.webp")}
+.wing751,.course750{background-image:url("assets/wing751.webp")}
+.wing752{background-image:url("assets/wing752.webp")}
+.wing753,.course751{background-image:url("assets/wing753.webp")}
+.wing754,.course752{background-image:url("assets/wing754.webp")}
+.wing760{background-image:url("assets/wing760.webp")}
+.wing761,.course760{background-image:url("assets/wing761.webp")}
+.wing762{background-image:url("assets/wing762.webp")}
+.wing763,.course761{background-image:url("assets/wing763.webp")}
+.wing764,.course762{background-image:url("assets/wing764.webp")}
+.wing770{background-image:url("assets/wing770.webp")}
+.wing771,.course770{background-image:url("assets/wing771.webp")}
+.wing772{background-image:url("assets/wing772.webp")}
+.wing773,.course771{background-image:url("assets/wing773.webp")}
+.wing774,.course772{background-image:url("assets/wing774.webp")}
+.wing780{background-image:url("assets/wing780.webp")}
+.wing781,.course780{background-image:url("assets/wing781.webp")}
+.wing782{background-image:url("assets/wing782.webp")}
+.wing783,.course781{background-image:url("assets/wing783.webp")}
+.wing784,.course782{background-image:url("assets/wing784.webp")}
+.wing790{background-image:url("assets/wing790.webp")}
+.wing791,.course790{background-image:url("assets/wing791.webp")}
+.wing792{background-image:url("assets/wing792.webp")}
+.wing793,.course791{background-image:url("assets/wing793.webp")}
+.wing794,.course792{background-image:url("assets/wing794.webp")}
+.wing800{background-image:url("assets/wing800.webp")}
+.wing801,.course800{background-image:url("assets/wing801.webp")}
+.wing802{background-image:url("assets/wing802.webp")}
+.wing803,.course801{background-image:url("assets/wing803.webp")}
+.wing804,.course802{background-image:url("assets/wing804.webp")}
+.wing810{background-image:url("assets/wing810.webp")}
+.wing811,.course810{background-image:url("assets/wing811.webp")}
+.wing812{background-image:url("assets/wing812.webp")}
+.wing813,.course811{background-image:url("assets/wing813.webp")}
+.wing814,.course812{background-image:url("assets/wing814.webp")}
+.wing820{background-image:url("assets/wing820.webp")}
+.wing821,.course820{background-image:url("assets/wing821.webp")}
+.wing822{background-image:url("assets/wing822.webp")}
+.wing823,.course821{background-image:url("assets/wing823.webp")}
+.wing824,.course822{background-image:url("assets/wing824.webp")}
+.wing830{background-image:url("assets/wing830.webp")}
+.wing831,.course830{background-image:url("assets/wing831.webp")}
+.wing832{background-image:url("assets/wing832.webp")}
+.wing833,.course831{background-image:url("assets/wing833.webp")}
+.wing834,.course832{background-image:url("assets/wing834.webp")}
+.wing840{background-image:url("assets/wing840.webp")}
+.wing841,.course840{background-image:url("assets/wing841.webp")}
+.wing842{background-image:url("assets/wing842.webp")}
+.wing843,.course841{background-image:url("assets/wing843.webp")}
+.wing844,.course842{background-image:url("assets/wing844.webp")}
+.wing850{background-image:url("assets/wing850.webp")}
+.wing851,.course850{background-image:url("assets/wing851.webp")}
+.wing852{background-image:url("assets/wing852.webp")}
+.wing853,.course851{background-image:url("assets/wing853.webp")}
+.wing854,.course852{background-image:url("assets/wing854.webp")}
+.wing860{background-image:url("assets/wing860.webp")}
+.wing861,.course860{background-image:url("assets/wing861.webp")}
+.wing862{background-image:url("assets/wing862.webp")}
+.wing863,.course861{background-image:url("assets/wing863.webp")}
+.wing864,.course862{background-image:url("assets/wing864.webp")}
+.wing870{background-image:url("assets/wing870.webp")}
+.wing871,.course870{background-image:url("assets/wing871.webp")}
+.wing872{background-image:url("assets/wing872.webp")}
+.wing873,.course871{background-image:url("assets/wing873.webp")}
+.wing874,.course872{background-image:url("assets/wing874.webp")}
+.wing880{background-image:url("assets/wing880.webp")}
+.wing881,.course880{background-image:url("assets/wing881.webp")}
+.wing882{background-image:url("assets/wing882.webp")}
+.wing883,.course881{background-image:url("assets/wing883.webp")}
+.wing884,.course882{background-image:url("assets/wing884.webp")}
+.wing890{background-image:url("assets/wing890.webp")}
+.wing891,.course890{background-image:url("assets/wing891.webp")}
+.wing892{background-image:url("assets/wing892.webp")}
+.wing893,.course891{background-image:url("assets/wing893.webp")}
+.wing894,.course892{background-image:url("assets/wing894.webp")}
+.wing900{background-image:url("assets/wing900.webp")}
+.wing901,.course900{background-image:url("assets/wing901.webp")}
+.wing902{background-image:url("assets/wing902.webp")}
+.wing903,.course901{background-image:url("assets/wing903.webp")}
+.wing904,.course902{background-image:url("assets/wing904.webp")}
+.wing910{background-image:url("assets/wing910.webp")}
+.wing911,.course910{background-image:url("assets/wing911.webp")}
+.wing912{background-image:url("assets/wing912.webp")}
+.wing913,.course911{background-image:url("assets/wing913.webp")}
+.wing914,.course912{background-image:url("assets/wing914.webp")}
+.wing920{background-image:url("assets/wing920.webp")}
+.wing921,.course920{background-image:url("assets/wing921.webp")}
+.wing922{background-image:url("assets/wing922.webp")}
+.wing923,.course921{background-image:url("assets/wing923.webp")}
+.wing924,.course922{background-image:url("assets/wing924.webp")}
+.wing930{background-image:url("assets/wing930.webp")}
+.wing931,.course930{background-image:url("assets/wing931.webp")}
+.wing932{background-image:url("assets/wing932.webp")}
+.wing933,.course931{background-image:url("assets/wing933.webp")}
+.wing934,.course932{background-image:url("assets/wing934.webp")}
+.wing940{background-image:url("assets/wing940.webp")}
+.wing941,.course940{background-image:url("assets/wing941.webp")}
+.wing942{background-image:url("assets/wing942.webp")}
+.wing943,.course941{background-image:url("assets/wing943.webp")}
+.wing944,.course942{background-image:url("assets/wing944.webp")}
+.wing950{background-image:url("assets/wing950.webp")}
+.wing951,.course950{background-image:url("assets/wing951.webp")}
+.wing952{background-image:url("assets/wing952.webp")}
+.wing953,.course951{background-image:url("assets/wing953.webp")}
+.wing954,.course952{background-image:url("assets/wing954.webp")}
+.wing960{background-image:url("assets/wing960.webp")}
+.wing961,.course960{background-image:url("assets/wing961.webp")}
+.wing962{background-image:url("assets/wing962.webp")}
+.wing963,.course961{background-image:url("assets/wing963.webp")}
+.wing964,.course962{background-image:url("assets/wing964.webp")}
+.wing970{background-image:url("assets/wing970.webp")}
+.wing971,.course970{background-image:url("assets/wing971.webp")}
+.wing972{background-image:url("assets/wing972.webp")}
+.wing973,.course971{background-image:url("assets/wing973.webp")}
+.wing974,.course972{background-image:url("assets/wing974.webp")}
+.wing980{background-image:url("assets/wing980.webp")}
+.wing981,.course980{background-image:url("assets/wing981.webp")}
+.wing982{background-image:url("assets/wing982.webp")}
+.wing983,.course981{background-image:url("assets/wing983.webp")}
+.wing984,.course982{background-image:url("assets/wing984.webp")}
+.wing990{background-image:url("assets/wing990.webp")}
+.wing991,.course990{background-image:url("assets/wing991.webp")}
+.wing992{background-image:url("assets/wing992.webp")}
+.wing993,.course991{background-image:url("assets/wing993.webp")}
+.wing994,.course992{background-image:url("assets/wing994.webp")}
+.wing1000{background-image:url("assets/wing1000.webp")}
+.wing1001,.course1000{background-image:url("assets/wing1001.webp")}
+.wing1002{background-image:url("assets/wing1002.webp")}
+.wing1003,.course1001{background-image:url("assets/wing1003.webp")}
+.wing1004,.course1002{background-image:url("assets/wing1004.webp")}

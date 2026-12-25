@@ -29,6 +29,7 @@ function trialSpec(n,a) {
   const mode=atlasBook(n).stops[a].trial??atlasTrials[n-10][a],seed=31*n+13*a;
   const mix=atlasShuffle(9,seed),seq=mix.slice(0,4);
   const types={
+    mirror:[9,4],wind:[4,5],mold:[6,3],lights:[8,3],
     picture:[4,4],repeat:[4,6],balance:[3,5],stars:[9,9],
     path:[9,9],pairs:[8,8],order:[5,5],weave:[6,6],measure:[6,3],rail:[4,10],stamp:[6,3],duet:[4,6],tide:[5,5],graft:[6,6],beds:[16,4]
   };
@@ -50,6 +51,8 @@ function nearTile(x,y) {return Math.abs(Math.floor(x/3)-Math.floor(y/3))+Math.ab
 function trialValid(d,m) {
   if(!Array.isArray(m)||m.length>d.limit||!m.every(v=>atlasRange(v,d.size))) return false;
   switch (d.mode) {
+    case "wind":return m.every((v,i)=>v===gateSolution(d)[i]);
+    case "mirror":case "mold":case "lights":return new Set(m).size===m.length;
     case "graft":return validGraft(d,m);
     case "beds":return validBeds(d,m);
     case "duet":return m.every((x,i)=>x===duetNotes(d)[i]);
@@ -65,6 +68,7 @@ function trialValid(d,m) {
 }
 function trialSolved(d,m) {
   switch (d.mode) {
+    case "mirror":case "mold":case "lights":return gateSolved(d,m);
     case "tide":return tideHeights(d,m).every(v=>v===0);
     case "rail":return postSwap(postCars(d,m))<0;
     case "stamp":return m.length===3&&postInk(d,m)===511;
@@ -108,6 +112,7 @@ function trialAdvice(d,m) {
       return (x+1)+"번과 "+(y+1)+"번은 한 쌍이에요.";
     }
     case "order":return m.some((v,i)=>d.target[v]!==i)?back:"다음은 "+(d.target.indexOf(m.length)+1)+"번 그림이에요.";
+    case "mirror":case "wind":case "mold":case "lights":return gateHint(d,m);
     case "graft":case "beds":return groveHint(d,m);
     case "duet":case "tide":return coastHint(d,m);
     case "stamp":case "rail":return postHint(d,m);
@@ -121,7 +126,10 @@ function trialPanel(note="",miss=-1) {
   let body="",rule="",cols=3;
   const tile=(i,content,on,cls="")=>`<button class="tile-v ${cls}" aria-label="${i+1}번" data-action="vmove-${i}" aria-pressed="${!!on}">${content}</button>`;
   const grid=(num,cell)=>`<div class="trial-grid-v ${d.mode}-v" style="--cols:${cols}">${Array.from({length:num},(_,i)=>cell(i)).join("")}</div>`;
-  if(d.mode==="picture"){
+  if(atlasBook(d.n).gate&&gateModes.includes(d.mode)){
+    cols=d.mode==="wind"?2:d.mode==="lights"?4:3;
+    [body,rule]=gatePuzzle(d,m,grid,tile);
+  }else if(d.mode==="picture"){
     cols=2;rule="그림을 눌러 돌려요. 각 조각의 금빛 점을 위로 맞춰요.";
     body=grid(4,i=>tile(i,`<i style="background-image:url(assets/${g.room}.webp);background-position:${i%2*100}% ${Math.floor(i/2)*100}%;transform:rotate(${90*m[i]}deg)"></i>`,!m[i]));
   } else if(d.mode==="graft"||d.mode==="beds"){
@@ -183,14 +191,14 @@ function trialMove(cmd,i) {
     else next.pop();
   } else if(cmd==="vmove"&&atlasRange(i,d.size)){
     if(d.mode==="picture") next[i]=(m[i]+1)%4;
-    else if(["stars","weave","measure","stamp","tide","beds"].includes(d.mode)&&m.includes(i)) next.splice(m.indexOf(i),1);
+    else if(["stars","weave","measure","stamp","tide","beds","mirror","mold","lights"].includes(d.mode)&&m.includes(i)) next.splice(m.indexOf(i),1);
     else if(d.mode==="pairs"&&m.includes(i)) return;
     else next.push(i);
     if(!trialValid(d,next)){
       if(d.mode==="pairs"){
         miss=i;next=m.slice(0,-1);
         note=(m.at(-1)+1)+"번과 다른 그림이에요. 다시 한 쌍을 골라요.";
-      }else return trialPanel(({beds:"햇빛이 드는 빈 줄과 빈 열을 골라요.",graft:"앞가지의 끝과 같은 무늬로 이어요. 막히면 한 수 전으로 가요.",rail:"왼쪽 번호가 더 큰 두 칸을 찾아요.",stamp:"붙인 우표를 한 번 더 눌러 떼고 다른 무늬를 골라요.",measure:"선택한 추를 한 번 더 눌러 빼고 다른 추를 올려요.",balance:"눈금이나 횟수를 벗어났어요. 한 수 전으로 돌아가요.",path:"바로 옆의 빈칸을 골라요.",order:"이미 고른 사람이에요."})[d.mode]||"다음 음을 다시 확인해요.");
+      }else return trialPanel(({wind:"화살표를 바람만큼 돌려 봐요.",mold:"추 하나를 내려놓고 바꿔 보세요.",mirror:"빛이 든 칸을 다시 누르면 지워져요.",lights:"고리를 눌러 선택을 취소해요.",beds:"햇빛이 드는 빈 줄과 빈 열을 골라요.",graft:"앞가지의 끝과 같은 무늬로 이어요. 막히면 한 수 전으로 가요.",rail:"왼쪽 번호가 더 큰 두 칸을 찾아요.",stamp:"붙인 우표를 한 번 더 눌러 떼고 다른 무늬를 골라요.",measure:"선택한 추를 한 번 더 눌러 빼고 다른 추를 올려요.",balance:"눈금이나 횟수를 벗어났어요. 한 수 전으로 돌아가요.",path:"바로 옆의 빈칸을 골라요.",order:"이미 고른 사람이에요."})[d.mode]||"다음 음을 다시 확인해요.");
     }
   } else return;
   s.moves[g.act]=next;
@@ -216,6 +224,7 @@ const rideSongs=[
   ["찻잔을 타던 첫 손님들이 장미를 던져요.","오리배들이 저마다 한 손님씩 태우고 따라와요.","열두 번 종이 울리자 저택의 모든 창이 열려요."]
 ];
 function rideCue(n,r,k) {
+  if(atlasBook(n).gate) return gateCue(n,r,k);
   if(atlasBook(n).grove) return groveCue(n,r,k);
   if(atlasBook(n).coast) return coastCue(n,r,k);
   if(atlasBook(n).post) return postCue(n,r,k);

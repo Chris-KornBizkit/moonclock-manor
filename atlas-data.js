@@ -62,7 +62,7 @@ function atlasParts(n,a,j) {
     set[7]=[a===3?"petal5":"optic4",a===4?theme[1]:"glass3"];
     set[9]=[own+[4,5,6,5,6][a],a===4?"steam5":a===1?theme[1]:"gear3"];
   }
-  if(b.post||b.coast||b.grove) {
+  if(b.post||b.coast||b.grove||b.gate) {
     // Previous stops supply the next chapter, with no dependency on optional deliveries.
     const previous=n===31?"parcel":"craft"+(n-1);
     set[1]=["cloth3",a===0?previous+3:a===2?"silk3":"sail3"];
@@ -70,6 +70,11 @@ function atlasParts(n,a,j) {
     set[6]=[fixture,a===3?previous+4:"gear3"];
     set[7]=[a===4?"petal5":"optic4",a===1&&other!=="glass"?other+4:"glass3"];
     set[9]=[own+[4,5,6,5,6][a],a===4?"steam5":a===2?previous+4:"gear3"];
+  }
+  if(b.gate){
+    if(a===1)set[1]=["cloth3",other+3];
+    if(a===3)set[7]=["petal5",own+4];
+    if(a===4)set[9]=[own+6,b.gate.drive];
   }
   if(b.grove) {
     // Bring a piece of the previous ride up the tree. No optional harvests required.
@@ -92,7 +97,7 @@ function registerAtlasBook(b) {
   const n=b.number,store="voy"+n,family="craft"+n;
   b.store=store;
   b.family=family;
-  b.extra=b.grove??b.coast??b.post??b.inn;
+  b.extra=b.gate??b.grove??b.coast??b.post??b.inn;
   b.partner=b.extra?.partner??partners[n-10];
   b.tasks={};
   atlasFamilies.push({id:family,source:b.shop,items:b.chain,icon:family+6,needs:atlasKey(n,2)});

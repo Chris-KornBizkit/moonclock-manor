@@ -27,6 +27,7 @@ function innScene(room,decor,made) {
     const wide=a===4;
     place(stop.figure,wide?5:18,wide?36:33,wide?90:64,wide?36:38,
       (opal?"opal-v ":"")+(wide&&atlasEnd(n)?"float-v":""));
+    if(b.gate&&a===4&&s.keepsake>=0) place(b.family+(4+s.keepsake),5,35,22,18);
     if(grove&&a===4&&s.plant!==-1) place(potImage(n,s.plant),5,34,21,17);
     if(grove&&a===4&&atlasEnd(n)) place(s.answers[0]?"groveSquirrel":"groveMole",44,33,19,15,"cat-v");
     if(coast&&coastTuned(n)&&a===4) place(s.answers[9]?"coastGull":"coastCrab",40,32,21,16,"cat-v");
