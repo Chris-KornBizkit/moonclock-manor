@@ -155,7 +155,9 @@ document.querySelector("#saveFile").addEventListener("change", async event => {
   try {
     if (file.size > 262144) throw new Error();
     const backup = JSON.parse(await file.text());
-    if (backup.game !== saveKey || !isManorSave(backup.state)) throw new Error();
+    if (backup.game !== saveKey) throw new Error();
+    if (backup.state?.voy41 && !(await loadCoast())) return coastLoadError(false);
+    if (!isManorSave(backup.state)) throw new Error();
     loaded = backup.state;
   } catch {
     return show("invalid-save","파일을 읽을 수 없어요",

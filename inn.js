@@ -11,22 +11,23 @@ const innStyles={
 };
 function innScene(room,decor,made) {
   const {n,a}=atlasRoom[room],b=atlasBook(n),s=atlasSave(n),stop=b.stops[a];
-  const post=b.post;
+  const post=b.post,coast=b.coast;
   const [crest,seat,lamp,opal]=decor.slice(4*a,4*a+4);
   const art=[];
   function place(id,x,y,w,h,style=""){
     art.push(`<span class="obj7 ${style}" style="left:${x}%;bottom:${y}%;width:${w}%;height:${h}%">${img(id)}</span>`);
   }
   if(made(3)) place(a===4?"flagred":"vine3",0,54,21,24);
-  if(made(4)) place(crest?b.family+3:post?"mailparcel":"innkey",77,58,19,17);
+  if(made(4)) place(crest?b.family+3:coast?"coastShell":post?"mailparcel":"innkey",77,58,19,17);
   if(made(5)&&!made(12)) place(a===2?"toolbox":post?"mailcart":"inncart",5,21,29,27);
-  if(made(6)) place(post?(seat?"mailchair":"mailsofa"):seat?"innchair":"innsofa",61,20,37,18);
+  if(made(6)) place(coast?(seat?"coastChair":"mailsofa"):post?(seat?"mailchair":"mailsofa"):seat?"innchair":"innsofa",61,20,37,18);
   if(made(8)&&!made(12)) place(b.family+(a<2?3:a<4?4:5),25,34,50,30);
   if(made(9)&&!made(12)) place(b.partner+3,33,21,21,14);
   if(made(12)){
     const wide=a===4;
     place(stop.figure,wide?5:18,wide?36:33,wide?90:64,wide?36:38,
       (opal?"opal-v ":"")+(wide&&atlasEnd(n)?"float-v":""));
+    if(coast&&coastTuned(n)&&a===4) place(s.answers[9]?"coastGull":"coastCrab",40,32,21,16,"cat-v");
     if(n===38&&a===0) place("mailcat",38,39,23,17,"cat-v");
     if(n===39&&a===1) place("maildove",46,39,19,15,"cat-v");
     if(n===23&&a===1) place("canary",41,39,18,16,"cat-v");
@@ -186,11 +187,11 @@ function innCue(n,r,k){
 }
 
 function innTrack(n,route,k,moved){
-  const heights=atlasBook(n).post?postTracks[n-31]:[
+  const heights=atlasBook(n).coast?.track??(atlasBook(n).post?postTracks[n-31]:[
     [72,38,55,28,44,62],[54,40,62,46,35,52],[69,28,74,32,67,44],
     [58,52,46,48,53,60],[50,30,60,34,62,45],[70,36,68,28,64,36],
     [52,30,72,56,27,68],[62,55,62,48,57,65],[70,53,62,42,50,35],[70,57,64,42,51,30]
-  ][n-21];
+  ][n-21]);
   const points=heights.map((y,i)=>[14+i*14.4,y+route*2]);
   const [x,y]=points[k],prev=points[Math.max(0,k-1)];
   const path=points.map(([px,py],i)=>i?`S${px-7} ${py+17} ${px} ${py+17}`:`M${px} ${py+17}`).join(" ");

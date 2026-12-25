@@ -914,19 +914,24 @@ document.addEventListener("keydown", event => {
 });
 $("#motes").innerHTML = Array.from({length:28},(_,i) =>
   `<i style="left:${(i*47)%100}%;top:${(i*31)%89+7}%;animation-delay:-${i*.7}s"></i>`).join("");
-if (!loadChapter()) {
-  titleScreen();
-  if (unreadableSave !== null) showRecovery();
-} else {
-  render();
-  if (isMailTask() && ["travelling","arrived"].includes(mailStatus())) shipping();
-  else if (state.lake?.voyage) resumeSailing();
-  else if (state.hill?.playing) openFinale();
-  else if (state.forest?.trip && !state.forest.trip.paused) trainTrip();
-  else if (state.playhouse?.show && !state.playhouse.show.paused) stageRide();
-  else if (state.tide?.trip && !state.tide.trip.paused) whaleRide();
-  else if (state.abyss?.run && !state.abyss.run.paused) flightView();
-  else if (state.sky?.flight && !state.sky.flight.paused) balloonRide();
-  else if (state.snow?.run && !state.snow.run.paused) expressView();
+async function startGame() {
+  const loaded = await loadChapter();
+  if (!loaded) {
+    titleScreen();
+    if (loaded === null) coastLoadError(true);
+    else if (unreadableSave !== null) showRecovery();
+  } else {
+    render();
+    if (isMailTask() && ["travelling","arrived"].includes(mailStatus())) shipping();
+    else if (state.lake?.voyage) resumeSailing();
+    else if (state.hill?.playing) openFinale();
+    else if (state.forest?.trip && !state.forest.trip.paused) trainTrip();
+    else if (state.playhouse?.show && !state.playhouse.show.paused) stageRide();
+    else if (state.tide?.trip && !state.tide.trip.paused) whaleRide();
+    else if (state.abyss?.run && !state.abyss.run.paused) flightView();
+    else if (state.sky?.flight && !state.sky.flight.paused) balloonRide();
+    else if (state.snow?.run && !state.snow.run.paused) expressView();
+  }
+  if (saveFailed) toast("이 브라우저에서 저장 공간을 사용할 수 없어요.");
 }
-if (saveFailed) toast("이 브라우저에서 저장 공간을 사용할 수 없어요.");
+startGame();

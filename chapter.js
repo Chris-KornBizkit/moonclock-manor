@@ -26,7 +26,7 @@ const families = [
 
 const familyById = new Map(families.map(f=>[f.id,f]));
 const items = {...atlasItems};
-for (const family of families) {
+function registerFamily(family) {
   family.items.forEach((name, i) => {
     const level = i + 1;
     items[family.id + level] = {
@@ -35,6 +35,7 @@ for (const family of families) {
     };
   });
 }
+for (const family of families) registerFamily(family);
 items.letter = { name: "공방 봉투" };
 items.bearing = { name: "중심 베어링" };
 items.print = { name: "항해 엽서" };
@@ -411,13 +412,14 @@ const chapters = [
 ];
 const tasks = {};
 const chapterOf = {};
-for (const [index,entry] of chapters.entries()) {
+function registerChapter(entry,index) {
   entry.goals = Object.keys(entry.tasks);
   for (const key of entry.goals) {
     tasks[key] = entry.tasks[key];
     chapterOf[key] = index;
   }
 }
+chapters.forEach(registerChapter);
 function drawerFor(id) {
   return chapters.find(c=>c.sources.includes(id))?.drawer ?? "house";
 }
@@ -474,7 +476,7 @@ const saveKey = "moonClockManor.chapter1.v1";
 let saveFailed = false;
 let state = newChapter();
 let unreadableSave = null;
-function loadChapter() {
+async function loadChapter() {
   let raw;
   try {
     raw = localStorage.getItem(saveKey);
@@ -485,6 +487,10 @@ function loadChapter() {
   if (raw === null) return false;
   try {
     const stored = JSON.parse(raw);
+    if (stored?.voy41 && !(await loadCoast())) {
+      unreadableSave = raw;
+      return null;
+    }
     if (isManorSave(stored)) {
       state = stored;
       return true;
