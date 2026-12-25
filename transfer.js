@@ -19,13 +19,30 @@ function isManorSave(s) {
   if (!Object.entries(s.installed).every(([key,list]) => unlockedTask(key) && unique(list) &&
     list.every(id=>tasks[key].needs.includes(id)))) return false;
   if (!Object.entries(s.design).every(([key,value]) => known(choices,key) && variant(value))) return false;
-  const chapter = s.hill ? hillTasks : s.lake ? lakeTasks : mansionTasks;
-  if (!known(chapter,s.task) || (complete(s.task) && !["ride","album","flight"].includes(s.task))) return false;
+  const chapter = s.forest ? forestTasks : s.hill ? hillTasks : s.lake ? lakeTasks : mansionTasks;
+  if (!known(chapter,s.task) || (complete(s.task) && !["ride","album","flight","homecoming"].includes(s.task))) return false;
   for (const [key,field] of Object.entries(choices)) {
-    const required = s.hill || known(mansionTasks,field.need) || (s.lake && known(lakeTasks,field.need));
+    const required = known(mansionTasks,field.need) || (s.lake && known(lakeTasks,field.need)) ||
+      (s.hill && known(hillTasks,field.need)) || (s.forest && known(forestTasks,field.need));
     if (required && !variant(s.design[key])) return false;
   }
   if (!s.hill && (hillRooms.includes(s.room) || s.complete.some(k=>known(hillTasks,k)))) return false;
+  if (!s.forest && (forestRooms.includes(s.room) || s.complete.some(k=>known(forestTasks,k)))) return false;
+  if (s.forest) {
+    const f=s.forest;
+    const route=r=>Array.isArray(r) && r.length===2 && [0,1].includes(r[0]) && [2,3].includes(r[1]);
+    const needsRoom={library:"passage",dome:"study",oak:"skylight"}[s.room];
+    if (!record(f) || !s.hill || !complete("flight") || !delivery(f.mail,"pineMail") ||
+        (needsRoom && !complete(needsRoom)) || !route(f.route) || typeof f.outbound!=="boolean" ||
+        typeof f.tested!=="boolean" || f.tested!==complete("trial") ||
+        !unique(f.flowers) || !f.flowers.every(id=>[0,1,2,3].includes(id)) ||
+        ![-1,0,1,2,3].includes(f.light) || (f.light!==-1 && f.flowers.length!==4)) return false;
+    if (complete("homecoming") ? !(f.flowers.some(n=>n<2) && f.flowers.some(n=>n>=2)) :
+        (f.flowers.length!==0 || f.outbound)) return false;
+    if (f.trip!==null && (!record(f.trip) || !f.tested || !route(f.trip.route) ||
+        ![0,1,2,3].includes(f.trip.step) || typeof f.trip.paused!=="boolean" ||
+        typeof f.trip.outbound!=="boolean" || (f.trip.outbound && !complete("homecoming")))) return false;
+  }
   if (s.hill && (!s.lake || !record(s.hill))) return false;
   if (s.room !== "parlor" && !complete("door")) return false;
   if (!s.lake) return !["dock","tea"].includes(s.room) && s.complete.every(k=>known(mansionTasks,k));
@@ -33,7 +50,7 @@ function isManorSave(s) {
   const {mail,drawer,cards,voyage} = s.lake;
   const photo = p => record(p) && ["cups","deck","duck","awning"].every(k=>variant(p[k]));
   if (!complete("ride") || (s.room === "dock" && !complete("salon")) ||
-      !delivery(mail,"lakeMail") || !(s.hill?["house","lake","hill"]:["house","lake"]).includes(drawer) || !record(cards) ||
+      !delivery(mail,"lakeMail") || !(s.forest?["house","lake","hill","forest"]:s.hill?["house","lake","hill"]:["house","lake"]).includes(drawer) || !record(cards) ||
       complete("album") !== (Object.keys(cards).length > 0) ||
       !Object.entries(cards).every(([route,p])=>known(routes,route) && photo(p))) return false;
   if (s.hill) {
@@ -43,12 +60,14 @@ function isManorSave(s) {
         (requiredRoom && !complete(requiredRoom)) || typeof h.playing !== "boolean" ||
         !Number.isInteger(h.lit) || h.lit<0 || h.lit>7 ||
         (h.lit && !unlockedTask("lights")) || complete("lights") !== (h.lit===7) ||
-        (h.playing && !["lights","flight"].includes(s.task))) return false;
+        (h.playing && !s.forest && !["lights","flight"].includes(s.task))) return false;
     if (h.trip !== null && (!record(h.trip) || !complete("lights") || !known(routes,h.trip.stamp) ||
         ![0,1,2,3,4].includes(h.trip.step))) return false;
     if (complete("flight") !== (h.picture !== null)) return false;
+    // Older photos capture only the decor available in the first three chapters.
     if (h.picture !== null && (!record(h.picture) || !known(routes,h.picture.stamp) ||
-        !record(h.picture.design) || !Object.keys(choices).every(k=>variant(h.picture.design[k])))) return false;
+        !record(h.picture.design) || !Object.entries(choices).every(([k,c])=>
+          known(forestTasks,c.need) || variant(h.picture.design[k])))) return false;
   }
   return voyage === null || (record(voyage) && complete("launch") && known(routes,voyage.route) &&
     [0,1,2].includes(voyage.position) && (voyage.photo === null || photo(voyage.photo)));
@@ -91,7 +110,7 @@ document.querySelector("#saveFile").addEventListener("change", async event => {
       "<p>달태엽 저택에서 내려받은 저장 파일을 선택해 주세요. 현재 진행 상황은 그대로예요.</p>",
       action("readSave","다시 선택"));
   }
-  const number = loaded.hill ? 3 : loaded.lake ? 2 : 1;
+  const number = loaded.forest ? 4 : loaded.hill ? 3 : loaded.lake ? 2 : 1;
   const goals = chapters[number-1].goals;
   const count = goals.filter(key=>loaded.complete.includes(key)).length;
   const warning = $("#titleScreen").hidden ? "이 브라우저의 진행 상황을 파일 내용으로 바꿀까요?" : "여기서 이어서 플레이할까요?";

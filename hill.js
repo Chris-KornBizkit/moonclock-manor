@@ -4,7 +4,7 @@
 const hillRooms = ["saloon","terrace","summit"];
 const hillStyles = ["music","bridge","tune","cabin"];
 const isHillRoom = () => !!state.hill && hillRooms.includes(state.room);
-const usesOverlay = () => isEstateMode() || isHillRoom();
+const usesOverlay = () => isEstateMode() || isHillRoom() || isForestRoom();
 const canStartHill = () => !state.hill && done("album") && state.lake?.cards.rose && state.lake.cards.rail && !state.lake.voyage;
 const atFinale = () => !!state.hill && ["lights","flight"].includes(state.task);
 const tunes = [[523,659,784,880,784,659,587,523],[659,587,523,392,440,392,494,523]];
@@ -36,11 +36,12 @@ function beginHill() {
 
 function hillMap() {
   const groups = [["본관",["parlor","hall","post","saloon"]],["호숫가",["garden","tea","dock"]],["언덕",["terrace","summit"]]];
+  if (state.forest) groups.unshift(["북쪽 숲",forestRooms]);
   const groupsHTML = groups.map(([name,ids])=>`<section class="region"><b>${name}</b><div>${ids.map(id=>{
     const mark = !canVisit(id) ? icon("lock") : id===state.room ? "현재" : tasks[state.task].room===id ? "✦" : icon("right");
     return `<button class="destination ${id}" data-action="go-${id}">${rooms[id]}<small>${mark}</small></button>`;
   }).join("")}</div></section>`).join("");
-  show("hill-map","저택 지도",groupsHTML,action("hillGuide","복원 안내","secondary small")+action("journal","저택 일지","primary small"));
+  show("hill-map","저택 지도",groupsHTML,action(state.forest?"forestGuide":"hillGuide","복원 안내","secondary small")+action("journal","저택 일지","primary small"));
 }
 function hillGuide() {
   const lanes = [["저택 2층","stairs","music"],["장미원 길","bridge","pavilion"],["밤우편","bellMail","tune"],["관람차","spindle","lower","cabin","upper","lights","flight"]];
@@ -121,9 +122,11 @@ function renderHillRoom() {
   if (room==="saloon" && done("music")) {
     tools.push(action("balcony","발코니","hill-link"));
     tools.push(action(done("tune")?"playSong":"go-post",done("tune")?"곡 듣기":"밤우편","hill-link"));
+    if (done("passage")) tools.push(action("go-library","서재","hill-link"));
   }
   if (room==="terrace" && done("bridge")) tools.push(action("sitTerrace",design.gardenSeat?"찻상에 앉기":"벤치에 앉기","hill-link"),action("go-summit","언덕으로","hill-link"));
   if (room==="summit" && done("pavilion")) tools.push(action("waitingRoom","대합실","hill-link"),action("go-dock","선착장","hill-link"));
+  if (room==="summit" && done("skylight")) tools.push(action("go-dome","대온실","hill-link"));
   world.innerHTML=hillScene(room,design)+`<div class="hill-actions">${tools.join("")}</div>`;
   $("#roomUI").innerHTML=action("map",icon("map")+rooms[room]+icon("right"),"place")+
     round("hillPaint","brush","다시 꾸미기")+round("album","book","호수 엽서첩")+
@@ -163,7 +166,7 @@ function hillFinished(key) {
 function waitingRoom() {
   show("waiting","언덕 대합실",`<div class="dispatch">${img("former")}${img(done("lights")?"admission":"crown")}</div>
     <p>${done("lights")?"첫 승차권이 기다리고 있어요.": "황동 성형대와 탑승 칸 14개의 골조를 찾았어요. 이제 선착장에서도 언덕으로 올 수 있어요."}</p>`,
-    action("hillGuide","복원 안내","secondary small")+action("goal",done("lights")?"14호 타기":"다음 목표","primary small"));
+    action("hillGuide","복원 안내","secondary small")+action(done("flight")?"replayWheel":"goal",done("lights")?"14호 타기":"다음 목표","primary small"));
 }
 
 // The matching game uses memories, never consumes board items.
@@ -183,12 +186,14 @@ function finaleObjective() {
   const h=state.hill, puzzle=state.task==="lights";
   const label=puzzle?"불 켜기":h.trip?"시승 계속":h.picture?"다시 타기":"탑승하기";
   const title=puzzle?tasks.lights.title:h.picture?"열네 번째 불빛":"14호 첫 손님 되기";
-  const detail=puzzle?`추억 ${h.lit} / 7 쌍`:h.picture?"완공 · 야경 사진 보기":"첫 승차권에 소인 찍기";
+  const detail=puzzle?`추억 ${h.lit} / 7 쌍`:h.picture?"야경 사진 보기":"첫 승차권에 소인 찍기";
+  const start=h.picture&&!h.trip;
   $("#objective").innerHTML=`<button class="quest-icon" data-action="task">${img(puzzle?"musicbox":"admission",label)}</button>
-    <button class="quest-body" data-action="${h.picture?"lookPhoto":"task"}"><strong>${title}</strong><span>${detail}</span></button>${action("task",label)}`;
+    <button class="quest-body" data-action="${h.picture?"lookPhoto":"task"}"><strong>${title}</strong><span>${detail}</span></button>
+    ${start?action("task",label,"secondary small replay-boat")+action("northPhoto","4장 시작"):action("task",label)}`;
 }
 function openFinale() {
-  if (!atFinale()) return;
+  if (!atFinale() && !done("flight")) return;
   if (state.room!=="summit") go("summit");
   closeBench();
   state.hill.playing=true;
@@ -255,13 +260,14 @@ function cabinRide() {
   const {step,stamp}=state.hill.trip, d=state.design;
   const first=stamp==="rose";
   const boarding=`<div class="cabin-sample">${passenger(d)}${img(d.pattern?"flower":"stripe")}</div>`;
-  const views=[boarding,scenery(stamp,d),aerial(d,stamp),chairWindow(d),aerial(d,stamp)];
+  const views=[boarding,scenery(stamp,d),done("homecoming")?northView():aerial(d,stamp),chairWindow(d),aerial(d,stamp)];
   const titles=["14호에 올라타기",first?"장미원을 지나":"철교를 지나","저택 위에서","나의 첫 번째 자리","불빛을 담은 한 장"];
   const notes=["처음 응접실에서 고른 "+choices.pattern.values[d.pattern]+" 방석이 기다리고 있어요.",
     first?"내가 꾸민 찻잔이 발아래 작아져요.":"기적 소리를 따라 열차의 불빛이 길게 이어져요.",
     "음악실과 호수, 장미원이 한눈에 보여요. 저기, 내 방에도 불이 켜져 있네요.",
     "“처음 놓은 의자가 여기서도 보인다.”","북쪽 숲에 낯선 유리 지붕이 반짝여요. 이 순간을 음악실에 걸어 둘까요?"];
   const labels=["올라가기","꼭대기에 멈추기","응접실 창 보기","사진 찍고 내리기",done("flight")?"사진 교체하기":"음악실에 걸기"];
+  if (done("homecoming")) notes[2]="공중열차가 유리 지붕을 지나가요. 우리가 피운 꽃들이 여기서도 보여요!";
   show("sky-ride",titles[step],`<div class="cabin-view view-${step} ${d.pane?"sea-glass":""}">${views[step]}${step?'<span class="room-number">14</span>':""}</div><p>${notes[step]}</p>`,
     (step===4&&done("flight")?action("keepPhoto","기존 사진 유지","secondary small"):action("pauseHill","나중에","secondary small"))+
     action("rise",labels[step],"primary small"));
@@ -287,8 +293,9 @@ function nightPhoto(picture) {
 }
 function photoDialog(first=false) {
   show("night-album",first?"제3장 · 열네 번째 불빛":"음악실의 야경 사진",
-    nightPhoto(state.hill.picture)+`<p>${first?"12 / 12　✦　오르골 대관람차 개장!<br>":""}${routes[state.hill.picture.stamp].stamp} 소인 · 14호에서 본 달태엽 저택<br>저 멀리 북쪽 숲의 유리 지붕이 보여요.</p>`,
-    action("go-saloon","음악실로","secondary small")+action("task","다시 타기","primary small"));
+    nightPhoto(state.hill.picture)+`<p>${first?"12 / 12　✦　오르골 대관람차 개장!<br>":""}${routes[state.hill.picture.stamp].stamp} 소인 · 14호에서 본 달태엽 저택<br>저 멀리 북쪽 숲의 유리 지붕이 보여요.</p>`+
+    (canStartForest()?action("northPhoto","4장 시작 · 북쪽 숲 확대"):""),
+    action("go-saloon","음악실로","secondary small")+action(state.forest?"replayWheel":"task","다시 타기","primary small"));
 }
 function hillOutlook(location) {
   const room=location==="parlor",d=state.design;
@@ -300,6 +307,7 @@ function hillOutlook(location) {
 }
 
 const hillCommands={
+  replayWheel:openFinale,
   projectHill:()=>projectHill(), pastHill:()=>projectHill(), todayHill:()=>projectHill(true), beginHill,
   bookThree:()=>journal(2), hill:()=>selectDrawer("hill"), hillGuide, waitingRoom,
   hillPaint(){

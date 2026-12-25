@@ -1,0 +1,188 @@
+/* North wing, conservatory and treetop station */
+.library {background-image:url("assets/library.webp")}
+.dome {background-image:url("assets/dome.webp")}
+.oak {background-image:url("assets/oak.webp")}
+.wheelpath {background-image:url("assets/wheelpath.webp")}
+.firepath {background-image:url("assets/firepath.webp")}
+.pondpath {background-image:url("assets/pondpath.webp")}
+.purplepath {background-image:url("assets/purplepath.webp")}
+/* Portrait rooms share the estate's folding workbench and the hill navigation. */
+.grove>div,.coach-sample>img,.acorn-car,.runner,.sky-line,.trail-bloom,.waterwork,.garland,.reflection,.glint,.north-blooms,.north-light,.globe-petal {position:absolute}
+.grove>div:not(.sky-line),.waterwork {filter:drop-shadow(0 6px 5px #231106a3)}
+.tallcase {width:38%;height:39%;left:2%;bottom:29%}
+.tallcase img {object-position:50% 100%}
+.reading-seat {bottom:22%;width:61%;height:28%;right:4%}
+.book-model {left:3%;width:33%;height:13%;bottom:29%;border-bottom:5px ridge #bd8744}
+.book-model .acorn-car {width:37%;height:57%;bottom:1%;right:0}
+.desk-globe {width:23%;height:15%;right:3%;top:33%;background:radial-gradient(ellipse closest-side,var(--lamp),transparent);border-bottom:5px ridge #bd8744}
+.desk-globe img {object-position:50% 100%}
+.waterwork {width:43%;height:30%;top:38%;left:30%}
+.vine-gate {width:84%;height:54%;left:8%;top:17%}
+.temple-lamp,.north-light {inset:0;background:radial-gradient(ellipse at 51% 36%,var(--lamp),transparent 65%);mix-blend-mode:screen;opacity:.65}
+.bed {width:30%;height:22%;animation:bed-bloom .85s ease-out both}
+.bed-0 {bottom:23%;left:0}
+.bed-1 {bottom:24%;right:0}
+.bed-2 {bottom:21%;left:36%;height:14%}
+.bed-3 {width:35%;top:28%;right:2%}
+.weather {top:15%;width:21%;height:19%;right:11%}
+.oak-vine {top:16%;width:36%;left:-6%;transform:rotate(-43deg)}
+.oak-bed {bottom:22%;height:27%;width:65%;left:12%}
+.parked-car {width:35%;height:22%;bottom:21%;right:3%}
+.grove.oak .sky-line {top:31%}
+.grove.dome .sky-line {top:25%}
+.woodland .grove {background-position:center 65%}
+.woodland .grove>.reading-seat,.woodland .oak-bed {height:49%;bottom:3%}
+.woodland .tallcase {height:76%;bottom:10%}
+.woodland .book-model {height:26%;bottom:4%}
+.woodland .weather {height:35%;top:6%;left:8%}
+.woodland .grove.oak .sky-line,.woodland .oak-vine,.woodland .parked-car {display:none}
+.woodland .grove.dome {background-position:50% 56%}
+.woodland .waterwork {height:54%;top:27%}
+.woodland .vine-gate {height:85%;top:-5%}
+.woodland .bed {height:30%;bottom:3%}
+.woodland .bed-3 {top:0;right:0}
+.woodland .grove.dome .sky-line {top:6%}
+.coach-sample,.north-view,.globe-shelf,.rail-view,.ride-window,.rail-model {
+  overflow:hidden;position:relative;background-size:cover;background-position:center;isolation:isolate;
+}
+.coach-sample {width:100%;height:100%}
+.coach-sample>img {width:36%;height:40%;bottom:4%;left:4%;filter:drop-shadow(0 5px 3px #14100d)}
+.sky-line {top:27%;left:0;width:100%;height:1.5%;background:linear-gradient(#fdd98d 0 12%,#6d3818 19% 57%,#2a1713 65% 78%,#ffce70 88%);box-shadow:0 2px 3px #1b0f0777;z-index:1;pointer-events:none}
+.sky-line:before {content:"";position:absolute;left:0;bottom:90%;width:100%;height:185%;opacity:.94;
+  background:linear-gradient(45deg,transparent 43%,#714419 45%,#ffda85 50%,#603213 54%,transparent 56%) left bottom/7.2% 100% repeat-x,
+  linear-gradient(-45deg,transparent 43%,#714419 45%,#ffda85 50%,#603213 54%,transparent 56%) left bottom/7.2% 100% repeat-x;
+  border-top:2px solid #f3ba61}
+.runner {left:37%;width:26%;top:48%;aspect-ratio:.7;transform-origin:50% 0}
+.acorn-car {inset:0;display:block;filter:drop-shadow(0 4px 5px #190b0199)}
+.acorn-car img {width:100%;height:100%;object-fit:contain}
+.acorn-car i {position:absolute;bottom:-1%;left:47%;width:6%;aspect-ratio:1;border-radius:50%;background:#fffcd9;box-shadow:0 0 .45em .16em #fff483,0 0 .9em .65em #ffc9469e}
+.acorn-car:after {content:"";position:absolute;left:10%;width:79%;height:24%;top:47%;background:linear-gradient(transparent,#6c132690);mix-blend-mode:multiply;border-radius:50%}
+.acorn-car.pine:after {background:linear-gradient(transparent,#08795dd4)}
+.parked .runner {left:34%;width:24%}
+.display-car {top:11%;height:3.3%}
+.display-car .runner {width:52%;aspect-ratio:auto;height:2450%;left:37%;animation:swing-car 4s ease-in-out infinite alternate}
+.grove-ready .display-car .runner,.boarding .display-car .runner {left:24%}
+.passing .runner,.tiny .runner {width:18%;animation:pass-home 13s -5s linear infinite}
+.passing .runner {left:45%}
+.vacant .runner {display:none}
+@keyframes swing-car {from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes pass-home {from{left:-22%}to{left:105%}}
+@keyframes bed-bloom {from{transform:scale(.4);opacity:.2}to{transform:scale(1);opacity:1}}
+/* Window, trial layout and travel scenes */
+.north-view,.globe-shelf,.rail-view,.rail-model {border:3px ridge #c28445;border-radius:14px;box-shadow:0 3px 6px #411b1b47}
+.north-view {background-image:url("assets/north.webp");background-position:center 39%;height:clamp(200px,40svh,400px)}
+.cabin-view .north-view {height:100%;border:0}
+.north-light {background:radial-gradient(ellipse 36% 32% at 40% 43%,var(--lamp),transparent)}
+.glint {font-style:normal;left:35%;top:34%;color:#fff7bc;text-shadow:0 0 12px #ffdb51;font-size:36px;animation:light-glide 3s ease-in-out infinite alternate}
+@keyframes light-glide {from{transform:translate(-14px,3px) scale(.48)}to{transform:translate(58px,23px) scale(1.2)}}
+.north-blooms {display:flex;align-items:end;bottom:1%;left:5%;width:90%;height:31%;justify-content:center}
+.north-blooms img {width:24%;height:100%;filter:drop-shadow(0 1px 4px #33200f)}
+.tiny {top:22%;height:1.35%}
+.tiny .runner {width:13%}
+.rail-model {margin:10px auto 7px;background:linear-gradient(#07151ce0,#0a3732e0),url("assets/firepath.webp") center/cover;border-radius:17px}
+.rail-model svg {width:100%;height:auto;display:block}
+.rail-model text {font-weight:700}
+.switch-pairs,.bloom-rows,.route-previews,.branch-picks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.switch-pairs {grid-template-columns:1fr;margin-top:7px}
+.route-previews>div {position:relative;overflow:hidden;border:1px solid #8a4f26;height:clamp(54px,11svh,110px);background-size:cover;background-position:50% 65%;border-radius:10px}
+.route-previews span {position:absolute;inset:auto 0 0;padding:9px 0 5px;color:#fff4cd;font-weight:800;font-size:13px;background:linear-gradient(transparent,#1e0e04f7);text-shadow:0 1px 3px #120a02}
+.branch-picks button,.bloom-card {display:flex;align-items:center;gap:5px;padding:5px 4px;min-height:52px;border-radius:12px;border:1.5px solid #b17c45;background:linear-gradient(#fff9e3,#f0d39b);box-shadow:0 2px 3px #53230728;color:#582e15;text-align:left}
+.branch-picks button[aria-pressed=true],.bloom-card[aria-pressed=true] {background:linear-gradient(#197d69,#0a453c);color:#fff9cd;box-shadow:inset 0 0 0 2px #fbd681;border-color:#572510}
+.branch-picks img,.bloom-card img {width:29%;height:41px;filter:drop-shadow(0 2px 1px #613b2644)}
+.branch-picks span,.bloom-card span {font-size:clamp(12px,3.45vw,15px);font-weight:800;letter-spacing:-.04em}
+.branch-picks small,.bloom-card small {display:block;font-size:.9em;margin-top:.22em;font-weight:500}
+.rail-view {height:clamp(230px,48svh,466px);border:5px double #a86324}
+.rail-view .room-number {z-index:3}
+.rail-view .grove {background-size:cover;background-position:50% 62%}
+.rail-view .reading-seat,.rail-view .oak-bed {height:36%;bottom:6%}
+.rail-view .book-model {height:20%;bottom:11%}
+.rail-view .tallcase {height:52%;bottom:24%}
+.rail-view .sky-line,.rail-view .grove.oak .sky-line {top:17%}
+.rail-view .runner {width:26%;left:53%;animation:arrive-home 2.8s ease-out both}
+.reunion .book-model .acorn-car {animation:arrive-home 2.8s ease-out both}
+.rail-view .book-model {bottom:18%}
+@keyframes arrive-home {from{transform:translateX(-250%)}to{transform:translateX(0)}}
+.ride-window {width:100%;height:100%}
+.ride-window .great-wheel {left:43%;width:min(68%,33svh);top:42%}
+.ride-window .runner {width:34%;left:57%;animation:railcross 4s ease-in-out both}
+.ride-window .acorn-car {animation:swing-car 2.4s ease-in-out infinite alternate}
+.outbound .ride-window .runner {left:13%;animation-name:railreturn}
+@keyframes railcross {from{transform:translateX(-280%)}to{transform:translateX(0)}}
+@keyframes railreturn {from{transform:translateX(290%)}to{transform:translateX(0)}}
+.ride-window .waterwork {top:46%;left:10%;width:34%;height:29%}
+.ride-window .waterwork img,.trail-bloom img,.garland img,.globe-petal img {width:100%;height:100%}
+.ride-window .reflection {inset:69% 9% -5% 57%;opacity:.4;filter:blur(3px);transform:scaleY(-1)}
+.ride-window .garland {display:flex;inset:-4% 0 63%;justify-content:space-between}
+.ride-window .garland img {width:33%}
+.ride-window .trail-bloom {bottom:4%;right:4%;width:37%;height:31%;animation:bed-bloom 1.8s ease-out both;filter:drop-shadow(0 3px 7px #16121c)}
+.forest-flies {position:absolute;inset:0;background:radial-gradient(ellipse,#ffffc6 1px,#ccff7766 2px,transparent 5px) 0 3px/77px 93px,radial-gradient(ellipse,#fff884 1px,transparent 4px) 20px 4px/105px 133px;animation:drift-flies 10s linear infinite}
+@keyframes drift-flies {to{background-position:77px 96px,-85px 137px}}
+.light-jar {display:flex;align-items:center;gap:6px;justify-content:center;font-size:.93em;color:#15534c;min-height:40px;margin-top:9px}
+.light-jar img {width:12%;height:44px}
+.train-trip .inner p {min-height:3.4em;margin:5px 0}
+.globe-shelf {height:clamp(130px,26svh,280px);display:grid;place-items:center;background-image:radial-gradient(closest-side,var(--lamp),transparent),linear-gradient(#0e090e60,#25150c99),url("assets/library.webp")}
+.globe-shelf>img {position:absolute;width:90%;height:92%;filter:drop-shadow(0 4px 8px #120810)}
+.globe-petal {top:32%;height:35%;width:32%;filter:drop-shadow(0 1px 5px #fff5c9)}
+.bloom-rows {margin:11px 0}
+.bloom-card:not(.in-bloom) img {filter:sepia(1) grayscale(.75);opacity:.55}
+.garden-book .hill-preview {height:clamp(140px,26svh,255px)}
+.chapter-four :is(.grove-outfit,.grove-paint,.garden-book,.switchyard,.boarding,.grove-fork,.rail-end,.train-trip,.grove-ready) .inner {padding:21px 16px}
+.chapter-four :is(.choice,.segments,.footer,.wing-bar) button,.chapter-four .branch-picks button {min-height:44px}
+.chapter-four .hill-actions .hill-link {padding:.45em .85em}
+.chapter-four .journal-page .entry {min-height:44px}
+.chapter-four .hill-map .region>div {grid-template-columns:repeat(3,minmax(0,1fr))}
+.chapter-four .hill-map .region .destination {min-height:54px;font-size:.86em;word-break:keep-all;padding:.5em}
+.chapter-four .hill-map .region .destination small {flex:none}
+.chapter-four #drawerTabs .segments {gap:.1em}
+.chapter-four #roomUI .wing-bar button {min-width:44px}
+.chapter-four.hill-room #roomUI .place {white-space:nowrap}
+.chapter-four #objective .primary {min-height:44px}
+.chapter-four.bench-open #toast {top:2%;bottom:auto;pointer-events:none}
+.chapter-four #world.hill-world {isolation:isolate}
+.chapter-four .grove-paint .segments {font-size:.9em}
+.chapter-four .choice>div button {padding:.52em .74em}
+#objective:has([data-action="northPhoto"]) :is(.primary,.secondary) {min-height:44px;white-space:nowrap}
+@media(max-width:480px),(max-height:490px) and (orientation:landscape) {
+  #objective:has([data-action="northPhoto"]) .quest-icon {display:none}
+  #objective:has([data-action="northPhoto"]) .quest-body {padding-left:3px}
+  #objective:has([data-action="northPhoto"]) :is(.primary,.secondary) {padding-inline:.57em}
+}
+@media(max-width:430px) {
+  .chapter-four #roomUI .wing-bar button {padding:.45em .3em}
+  .chapter-four.hill-room #roomUI .place {max-width:33vw;gap:4px;padding-inline:6px}
+  .chapter-four.estate-mode #objective {width:calc(100vw - 98px)!important}
+  .chapter-four .quest-body strong {font-size:1.04em}
+  .chapter-four .hill-map .inner {padding:21px 11px 14px}
+  .chapter-four .hill-link {font-size:13px}
+  .chapter-four #objective button.primary {padding-inline:.69em}
+  .chapter-four .journal-page .footer {gap:4px}
+  .chapter-four .journal-page .footer button {padding-inline:.66em}
+}
+@media(max-height:740px){
+  .chapter-four :is(.grove-outfit,.grove-paint,.garden-book,.switchyard,.boarding,.grove-fork,.rail-end,.train-trip,.grove-ready) .inner {padding:16px 12px 13px}
+  .chapter-four .inner h2 {font-size:19px;margin-bottom:9px}
+  .chapter-four .inner .footer {margin-top:10px}
+  .chapter-four .switchyard .rail-model {max-height:25svh}
+  .chapter-four .switchyard .rail-model svg {max-height:24svh}
+  .chapter-four .route-previews>div {height:9svh}
+  .chapter-four #drawerTabs .segments button {min-height:34px}
+  .chapter-four .rail-view {height:43svh}
+}
+@media(max-width:355px) {
+  .chapter-four.hill-room #roomUI {gap:3px}
+  .chapter-four.hill-room #roomUI .wing-bar {max-width:none}
+  .chapter-four .hill-actions .hill-link {font-size:12px}
+  .chapter-four .branch-picks button,.chapter-four .bloom-card {padding:3px;gap:2px}
+  .chapter-four .entry {gap:2px}
+  .chapter-four.hill-room #roomUI .place svg:last-child {display:none}
+  body.estate-mode #objective:has([data-action="northPhoto"]) {gap:.33em!important;padding-inline:.62em!important}
+  #objective:has([data-action="northPhoto"]) .quest-body {padding-left:0}
+  #objective:has([data-action="northPhoto"]) .quest-body strong {font-size:.98em}
+  #objective:has([data-action="northPhoto"]) :is(.primary,.secondary) {padding-inline:.41em}
+  .chapter-four .quest-body strong {font-size:1em}
+}
+@media(max-height:490px) and (orientation:landscape){
+  .chapter-four .rail-view {height:54svh}
+  .chapter-four .hill-map .region>div {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .chapter-four .rail-model {max-width:45vw}
+}

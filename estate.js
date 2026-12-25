@@ -26,6 +26,7 @@ const estateViews = {
 const taskSpots = {
   stairs:   { x: 49, y: 41, label: "나선 계단" },
   bellMail: { x: 80.8, y: 38, label: "종소리역 우편" },
+  pineMail: { x: 80.8, y: 38, label: "솔방울역 우편" },
   seat:     { x: 26.2, y: 55.5, label: "창가 의자" },
   duck:     { x: 19.2, y: 43.0, label: "황동 오리" },
   door:     { x: 38.2, y: 44.5, label: "유리문" },
@@ -282,7 +283,7 @@ function renderEstate() {
       const taskReady = tasks[key].needs.every(item =>
         state.installed[key]?.includes(item) || owns(item)
       );
-      const isMailPending = (key === "mail" || key === "lakeMail") && mailStatus() !== "waiting";
+      const isMailPending = isMailTask(key) && mailStatus() !== "waiting";
       const sym = taskReady || isMailPending ? "✓" : "!";
       props.push(`<button class="estate-pin ${taskReady || isMailPending ? "ready" : ""}" style="left:${spot.x}%;top:${spot.y}%" data-action="pin-${key}" aria-label="${tasks[key].title}">
         <span class="pin-head"><span>${sym}</span></span>
@@ -349,24 +350,26 @@ function updateBenchUI() {
   const canInstall = !isReady && available(state.task) &&
     task.needs.some(n => items[n].family && owns(n) && !installed(n));
 
-  const iconId = atFinale() ? needId : ch1Done ? (state.design.cups ? "stars" : "berry") : (items[needId]?.family ? needId : "moon");
-  const sub = ch1Done || atFinale() ? "자유롭게 합성하기"
+  const finale = atFinale() || onRailTask();
+  const iconId = finale ? needId : ch1Done ? (state.design.cups ? "stars" : "berry") : (items[needId]?.family ? needId : "moon");
+  const sub = ch1Done || finale ? "자유롭게 합성하기"
     : isReady ? "재료 준비 완료!"
     : canInstall ? "부품 1개 준비 완료"
     : `${items[needId].name} 만들기`;
 
-  toggle.className = isReady || canInstall ? "ready-badge pulse" : (!ch1Done && !atFinale() ? "pulse" : "");
+  toggle.className = isReady || canInstall ? "ready-badge pulse" : (!ch1Done && !finale ? "pulse" : "");
   toggle.innerHTML = `<span class="bt-icon">${img(iconId)}<span class="bt-badge">${isReady ? "✓" : canInstall ? "1" : "+"}</span></span>
     <span class="bt-text"><strong>작업대</strong><span>${sub}</span></span>`;
 
   const needStatus = ch1Done ? "1장 복원 완료"
+    : onRailTask() ? done("homecoming") ? "4장 개장 완료" : "추가 재료가 필요 없어요"
     : atFinale() ? done("flight") ? "3장 개장 완료" : "추가 재료가 필요 없어요"
     : isReady ? `<b>✓ 재료 완성!</b> 저택에서 시공하세요`
     : `${items[needId].name} (${owns(needId) || installed(needId) ? "1 / 1" : "0 / 1"})`;
 
   header.innerHTML = `<span class="bh-item">${img(iconId)}</span>
     <div class="bh-copy">
-      <strong>${ch1Done || atFinale() ? "달태엽 저택 작업대" : task.title}</strong>
+      <strong>${ch1Done || finale ? "달태엽 저택 작업대" : task.title}</strong>
       <span>${needStatus}</span>
     </div>
     ${isReady || canInstall ? action("goRenovate", isReady ? "시공하기 →" : "설치하기 →", "primary bh-go") : ""}

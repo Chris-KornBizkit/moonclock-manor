@@ -47,6 +47,7 @@ function segmented(options, current) {
     `<button data-action="${cmd}" aria-pressed="${cmd===current}">${text}</button>`).join("")}</div>`;
 }
 function journalTabs(index) {
+  if (state.forest) return segmented([["bookOne","제1장"],["bookTwo","제2장"],["bookThree","제3장"],["bookFour","제4장"]],["bookOne","bookTwo","bookThree","bookFour"][index]);
   if (state.hill) return segmented([["bookOne","제1장"],["bookTwo","제2장"],["bookThree","제3장"]],["bookOne","bookTwo","bookThree"][index]);
   return segmented([["bookOne","제1장"],["bookTwo","제2장"]], index ? "bookTwo" : "bookOne");
 }
@@ -65,12 +66,15 @@ function showDrawers(need) {
     if (["glass","cedar"].includes(need?.id)) state.lake.drawer = "lake";
     if (["cloth","type"].includes(need?.id)) state.lake.drawer = "house";
     if (["brass","score"].includes(need?.id)) state.lake.drawer = "hill";
+    if (["vine","steel"].includes(need?.id)) state.lake.drawer = "forest";
     lastNeed = need;
   }
   const tabs = [["house","저택"],["lake","호숫가"]];
   if (state.hill) tabs.push(["hill","언덕"]);
+  if (state.forest) tabs.push(["forest","숲"]);
   $("#drawerTabs").innerHTML = segmented(tabs,state.lake.drawer);
-  const order = state.lake.drawer === "hill" ? ["brass","score","wood","gear"] :
+  const order = state.lake.drawer === "forest" ? ["vine","steel","wood","gear"] :
+    state.lake.drawer === "hill" ? ["brass","score","wood","gear"] :
     state.lake.drawer === "lake" ? ["glass","cedar","wood","gear"] : ["cloth","gear","wood","type"];
   return order.map(id => families.find(family => family.id === id));
 }

@@ -91,7 +91,8 @@ function marker(key, label, x, y, symbol = "!") {
   return `<button class="marker" style="left:${x}%;top:${y}%" data-action="${key}" aria-label="${label}" title="${label}"><span>${symbol}</span></button>`;
 }
 function roomArt() {
-  document.body.classList.toggle("hill-room", isHillRoom());
+  document.body.classList.toggle("hill-room", isHillRoom() || isForestRoom());
+  if (isForestRoom()) return renderForestRoom();
   if (isHillRoom()) return renderHillRoom();
   if (isEstateMode()) {
     document.body.classList.add("estate-mode");
@@ -157,6 +158,7 @@ function currentNeed() {
 }
 
 function objective() {
+  if (onRailTask()) return railObjective();
   if (atFinale()) return finaleObjective();
   const task = tasks[state.task];
   if (state.task === "album") return voyageObjective();
@@ -198,6 +200,7 @@ function hintText() {
     return `<strong>${item.name}</strong> ${used ? action("task", "목표에 사용", "inline") : item.next ? "→ " + items[item.next].name : "· 최고 단계"}${action("return",icon("box"),"return")}`;
   }
   if (state.task === "album") return voyageHint();
+  if (onRailTask()) return done("homecoming") ? "꽃 수첩에서 남은 길을 확인하세요" : "책장 위에서 열차가 다닐 길을 골라 보세요";
   if (atFinale()) return state.task === "lights" ? "추억의 짝을 찾아 주세요" : "14호에 앉아 내 저택을 둘러보세요";
   if (done("ride") && !state.lake) return "동쪽 창을 열고 호수로 떠나세요";
   if (tasks[state.task].room !== state.room) return "지도를 열어 다음 장소로 이동하세요";
@@ -236,6 +239,7 @@ function drawBoard() {
   if (usesOverlay()) updateBenchUI();
 }
 function render() {
+  document.body.classList.toggle("chapter-four",!!state.forest);
   document.body.classList.toggle("chapter-three",!!state.hill);
   document.body.classList.toggle("still", !state.motion);
   document.body.classList.toggle("chapter-two", !!state.lake);
@@ -245,6 +249,15 @@ function render() {
 }
 
 function closeDialog() {
+  if (currentDialog === "train-trip" && state.forest?.trip) {
+    state.forest.trip.paused = true;
+    save();
+    objective();
+  }
+  if (state.forest && ["sky-ride","tickets"].includes(currentDialog) && state.hill.playing) {
+    state.hill.playing = false;
+    save();
+  }
   popup.close();
   currentDialog = "";
   draft = null;
@@ -261,6 +274,7 @@ function show(id, title, content, footer = "", dismiss = true) {
   popup.scrollTop = 0;
 }
 function taskDialog() {
+  if (onRailTask()) return openRail();
   if (atFinale()) return openFinale();
   if (state.task === "album") return resumeSailing();
   if (done("ride") && !state.lake) return lakeIntro();
@@ -318,11 +332,11 @@ function choose(key = "all") {
   show("choice-" + key, title, tabs + preview + text + options, action("apply-" + key, handle + label[key]));
 }
 
-function go(room) {
+function go(room, goal) {
   closeDialog();
   closeBench();
   selected = null;
-  visit(room);
+  visit(room, goal);
   save();
   render();
   if (isEstateMode()) focusEstate(room, true);
@@ -331,7 +345,7 @@ function go(room) {
 function mapDialog() {
   if (state.hill) return hillMap();
   const locations = Object.entries(rooms).map(([room, name]) => {
-    if (hillRooms.includes(room)) return "";
+    if (hillRooms.includes(room) || forestRooms.includes(room)) return "";
     if (!state.lake && ["tea","dock"].includes(room)) return "";
     const locked = !canVisit(room);
     const label = locked ? icon("lock") : room === state.room ? "현재 위치" : icon("right");
@@ -348,7 +362,10 @@ function journal(index = chapterIndex()) {
   let footer = done("mail") ? action("card","공방 엽서 보기") : done("duck") ? action("photo","개장 사진 보기") : "";
   if (done("ride") && !state.lake) footer = action("intro", "2장 시작하기");
   if (index === 1) footer = done("launch") ? action("album","호수 엽서첩") : "";
-  if (index === 2) footer = action("hillGuide","복원 안내","secondary small")+action("goal",done("flight")?"다시 타기":"현재 목표","primary small");
+  if (index === 2) footer = action("hillGuide","복원 안내","secondary small")+action(done("flight")?"replayWheel":"goal",done("flight")?"다시 타기":"현재 목표","primary small");
+  if (index === 2 && canStartForest()) footer += action("northPhoto","4장 시작","primary small");
+  if (index === 3) footer = action("forestGuide","복원 안내","secondary small")+
+    (done("homecoming")?action("gardenBook","꽃 수첩"):action("goal","현재 목표"));
   show("journal-page", "저택 일지", `${tabs}<p>제${index+1}장 · ${chapters[index].title}　<b>${progress(index)}</b></p>${entries}`,footer);
 }
 function showSettings() {
@@ -372,6 +389,7 @@ function photo() {
 }
 function finish() {
   if (!ready() || !available(state.task)) return;
+  if (forestStyles.includes(state.task)) return forestStyle(state.task,true);
   if (hillStyles.includes(state.task)) return hillStyle(state.task,true);
   if (["seat","deck","ride","salon","hull","launch"].includes(state.task)) return choose(state.task);
   if (isMailTask()) {
@@ -411,29 +429,32 @@ function complete() {
     else if (key === "ride") rideDialog(true);
     else if (lakeTasks[key]) lakeFinished(key);
     else if (hillTasks[key]) hillFinished(key);
+    else if (forestTasks[key]) forestFinished(key);
     else toast(tasks[key].finish ?? "원형 데크를 완성했어요!");
   };
   if (beat) setTimeout(after, beat);
   else after();
 }
 
-function isMailTask() {
-  return ["mail","lakeMail","bellMail"].includes(state.task);
+function isMailTask(key=state.task) {
+  return ["mail","lakeMail","bellMail","pineMail"].includes(key);
 }
 function mailStatus() {
+  if (state.forest) return state.forest.mail;
   if (state.hill) return state.hill.mail;
   return state.lake ? state.lake.mail : state.shipment;
 }
 function setMailStatus(value) {
+  if (state.forest) { state.forest.mail = value; return; }
   if (state.hill) { state.hill.mail = value; return; }
   if (state.lake) state.lake.mail = value;
   else state.shipment = value;
 }
 let deliveryTimer;
 function shipping() {
-  const station = state.hill ? "종소리역" : state.lake ? "호수역" : "공방 역";
+  const station = state.forest ? "솔방울역" : state.hill ? "종소리역" : state.lake ? "호수역" : "공방 역";
   if (mailStatus() === "stamped") {
-    show("stamped", station + "으로", `<div class="dispatch">${img(state.hill ? "score3" : state.lake ? "print" : "letter")}${img("lever")}</div><p>소인을 찍었어요. 손잡이를 당기면 오늘의 마지막 밤기차가 출발합니다.</p>`, action("dispatch", "발송 손잡이 당기기"));
+    show("stamped", station + "으로", `<div class="dispatch">${img(state.forest ? "tracing" : state.hill ? "score3" : state.lake ? "print" : "letter")}${img("lever")}</div><p>소인을 찍었어요. 손잡이를 당기면 오늘의 마지막 밤기차가 출발합니다.</p>`, action("dispatch", "발송 손잡이 당기기"));
   } else if (mailStatus() === "travelling") {
     show("train", "밤기차가 달려갑니다", `<div class="railway">${img("train")}</div><p>저택 승강장　↔　${station}</p>`,action("arrive","도착 장면으로","secondary"),false);
     clearTimeout(deliveryTimer);
@@ -553,16 +574,18 @@ board.addEventListener("click", event => {
 });
 
 const commands = {
+  ...forestCommands,
   ...hillCommands,
   ...transferCommands,
   ...lakeCommands,
   ...estateCommands,
   goal() {
+    if (onRailTask()) return openRail();
     if (atFinale()) return openFinale();
     if (currentDialog === "journal-page") closeDialog();
     const task = tasks[state.task];
     if (state.task === "album" || (done("ride") && !state.lake)) return taskDialog();
-    if (task.room !== state.room) return go(task.room);
+    if (task.room !== state.room) return go(task.room,state.forest?state.task:undefined);
     if (ready() || task.needs.some(id => items[id].family && owns(id) && !installed(id))) return taskDialog();
     if (usesOverlay()) return openBench();
     recipe(currentNeed());
@@ -611,6 +634,7 @@ const commands = {
   arrive,
   collect() {
     if (mailStatus() !== "arrived") return;
+    if (state.task === "pineMail") return show("package","솔방울역에서 온 소포",`<div class="dispatch">${img("trolley")}${img("lever")}${img("lever")}</div><p>“작은 손잡이를 돌려 보렴. 숲속의 큰 선로가 따라 움직일 거야.”<br>걸이바퀴는 나무집역에, 손잡이 둘은 서재에 둘게요.</p>`,action("receive","부품 받기"),false);
     if (state.task === "bellMail") return show("package","종소리역에서 온 소포",`<div class="dispatch">${img("axle")}${img("barrel")}</div><p>“일곱 음을 찾거든 맞은편 자리를 살펴보세요.”<br>주축은 언덕으로, 원통은 2층으로 옮겨 둘게요.</p>`,action("receive","주축과 원통 받기"),false);
     if (state.lake) return show("package","호수역에서 온 답장",`<div class="dispatch">${img("slide")}${img("print")}</div><p>“그림의 나머지 반은 호수가 가지고 있단다.”<br>환등기용 그림 원판과 빈 엽서가 들어 있어요.</p>`,action("receive","원판과 엽서 받기"),false);
     show("package","소포를 열었어요",`<div class="dispatch">${img("bearing")}${img("card")}</div><p>중심 베어링과 개장 축하 엽서가 들어 있어요.</p>`,action("receive","부품 받기"),false);
@@ -635,6 +659,7 @@ const commands = {
 function run(command) {
   if (commands[command]) return commands[command]();
   const [kind, key, value] = command.split("-");
+  if (state.forest && forestAction(kind,key,value)) return;
   if (state.hill && hillAction(kind,key,value)) return;
   if (handleEstateCommand(kind, key, value)) return;
   switch (kind) {
@@ -649,15 +674,17 @@ function run(command) {
     case "sit": return sit(key);
     case "entry":
       if (key === "album" && done("launch")) return resumeSailing();
+      if (key === "flight" && done("flight")) return openFinale();
+      if (key === "homecoming" && done(key)) return openRail();
       if (done(key)) return go(tasks[key].room);
       if (available(key)) {
-        go(tasks[key].room);
+        go(tasks[key].room,key);
         return taskDialog();
       }
       return show("locked",tasks[key].title,`<p>먼저 ‘${tasks[key].unlocks.filter(task => !done(task)).map(task => tasks[task].title).join("’, ‘")}’ 목표를 마쳐 주세요.</p>`,action("journal","일지로"));
     case "source":
       closeDialog();
-      if (state.lake) state.lake.drawer = ["brass","score"].includes(key) ? "hill" : ["glass","cedar"].includes(key) ? "lake" : "house";
+      if (state.lake) state.lake.drawer = ["vine","steel"].includes(key) ? "forest" : ["brass","score"].includes(key) ? "hill" : ["glass","cedar"].includes(key) ? "lake" : "house";
       if (usesOverlay()) openBench();
       return take(key);
     case "install":
@@ -720,4 +747,5 @@ if (!existingGame) titleScreen();
 else if (isMailTask() && ["travelling","arrived"].includes(mailStatus())) shipping();
 else if (state.lake?.voyage) resumeSailing();
 else if (state.hill?.playing) openFinale();
+else if (state.forest?.trip && !state.forest.trip.paused) trainTrip();
 if (saveFailed) toast("이 브라우저에서 저장 공간을 사용할 수 없어요.");
