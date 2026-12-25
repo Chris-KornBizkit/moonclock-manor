@@ -34,6 +34,21 @@ function beginHill() {
   taskDialog();
 }
 
+// Each region shares a small strip of previews. Wait until it approaches
+// the scroll window instead of downloading the full-size room paintings.
+const mapObserver = typeof IntersectionObserver === "undefined" ? null :
+  new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting || !target.isConnected) continue;
+      revealMapRow(target);
+      mapObserver.unobserve(target);
+    }
+  }, {root:document.getElementById("popup"), rootMargin:"150px 0px"});
+
+function revealMapRow(row) {
+  row.style.setProperty("--sheet", `url("assets/ui/map-${row.dataset.strip}.webp")`);
+}
+
 function hillMap() {
   const groups = [["본관",["parlor","hall","post","saloon"]],["호숫가",["garden","tea","dock"]],["언덕",["terrace","summit"]]];
   if (state.forest) groups.unshift(["북쪽 숲",forestRooms]);
@@ -43,11 +58,16 @@ function hillMap() {
   if (state.sky) groups.unshift(["유리 정원과 하늘",skyRooms]);
   if (state.snow) groups.unshift(["설원역과 밤기차",snowRooms]);
   for (const b of atlasBooks) if (state[b.store]) groups.unshift([b.number+"장 · "+b.title,b.stops.map((_,a)=>wingId(b.number,a))]);
-  const groupsHTML = groups.map(([name,ids])=>`<section class="region"><b>${name}</b><div>${ids.map(id=>{
+  const groupsHTML = groups.map(([name,ids])=>`<section class="region" data-strip="${ids[0]}" style="--rows:${ids.length}"><b>${name}</b><div>${ids.map((id,i)=>{
     const mark = !canVisit(id) ? icon("lock") : id===state.room ? "현재" : tasks[state.task].room===id ? "✦" : icon("right");
-    return `<button class="destination ${id}" data-action="go-${id}">${rooms[id]}<small>${mark}</small></button>`;
+    return `<button class="destination map-tile" style="--row:${i*100/(ids.length-1)}%" data-action="go-${id}">${rooms[id]}<small>${mark}</small></button>`;
   }).join("")}</div></section>`).join("");
   show("hill-map","저택 지도",groupsHTML,action(state.voy10?"vguide":state.snow?"snowGuide":state.sky?"skyGuide":state.abyss?"deepGuide":state.tide?"tideGuide":state.playhouse?"showGuide":state.forest?"forestGuide":"hillGuide","복원 안내","secondary small")+action("journal","저택 일지","primary small"));
+  // Paint the first screen without waiting for the first observer callback.
+  popup.querySelectorAll(".region").forEach((row, i) => {
+    if (i < 4 || !mapObserver) revealMapRow(row);
+    else mapObserver.observe(row);
+  });
 }
 function hillGuide() {
   const lanes = [["저택 2층","stairs","music"],["장미원 길","bridge","pavilion"],["밤우편","bellMail","tune"],["관람차","spindle","lower","cabin","upper","lights","flight"]];

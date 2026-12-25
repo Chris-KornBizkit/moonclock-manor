@@ -30,6 +30,19 @@ function icon(name) {
 }
 const img = (id, alt = "") => `<img draggable="false" src="assets/${id}.webp" alt="${alt}">`;
 const action = (key, label, cls = "primary") => `<button class="${cls}" data-action="${key}">${label}</button>`;
+// Preserve focus and decoded icons when a tap hasn't changed the controls.
+// Some chapter-specific panels also write to these containers directly.
+function updateMarkup(node, html) {
+  if (node.lastHTML === html && node.lastRoot === node.firstElementChild) return;
+  node.innerHTML = html;
+  node.lastHTML = html;
+  node.lastRoot = node.firstElementChild;
+}
+function itemIcon(id, alt = "") {
+  const item = items[id];
+  return img(item?.family && !id.startsWith("craft") ? "ui/" + id : id, alt);
+}
+
 function round(key, symbol, label) {
   return `<button class="round" data-action="${key}" title="${label}" aria-label="${label}">${icon(symbol)}</button>`;
 }
@@ -62,7 +75,7 @@ function sparkle(target) {
   if (!target || !state.motion) return;
   // Fast consecutive merges can overlap while earlier sparks are still fading.
   const particles = $("#particles");
-  if (state.voy10 && particles.childElementCount >= 80) return;
+  if (particles.childElementCount >= 80 || !target.animate) return;
   const r = target.getBoundingClientRect();
   for (let i = 0; i < 10; i++) {
     const spark = document.createElement("i");
@@ -77,7 +90,7 @@ function sparkle(target) {
       { transform: `translate(${Math.cos(a)*32}px,${Math.sin(a)*32}px) scale(1.2)`, offset: .45 },
       { transform: `translate(${Math.cos(a)*distance}px,${Math.sin(a)*distance}px) scale(.1)`, opacity: 0 }
     ], { duration: 580 + Math.random()*260 });
-    animation.onfinish = () => spark.remove();
+    animation.onfinish = animation.oncancel = () => spark.remove();
   }
 }
 
@@ -203,13 +216,13 @@ function objective() {
   } else if (task.needs.some(n => items[n].family && owns(n) && !installed(n)) && !ready()) {
     button = "부품 설치";
   }
-  $("#objective").innerHTML = `
-    <button class="quest-icon" data-action="task" aria-label="목표 자세히 보기">${img(final)}</button>
+  updateMarkup($("#objective"), `
+    <button class="quest-icon" data-action="task" aria-label="목표 자세히 보기">${itemIcon(final)}</button>
     <button class="quest-body" data-action="task">
       <strong>${complete ? "창밖의 첫 회전" : task.title}</strong>
       <span>${name} <b class="${ready() || complete ? "ok" : ""}">${countText}</b></span>
     </button>
-    ${action("goal", button)}`;
+    ${action("goal", button)}`);
 }
 function hintText() {
   if (selected !== null) {
@@ -242,10 +255,10 @@ function hintText() {
   return item.family ? `<b>${item.family.source}</b>에서 ${item.family.items[0]} 꺼내기` : "목표를 눌러 부품을 확인하세요";
 }
 
-function drawBoard() {
-  objective();
+function drawBoard(selectionOnly = false) {
+  if (!selectionOnly) objective();
   if (usesOverlay()) {
-    updateBenchUI();
+    if (!selectionOnly) updateBenchUI();
     if (!benchOpen) return;
   }
 
@@ -268,24 +281,27 @@ function drawBoard() {
     if (slot.dataset.content === content) return;
     slot.dataset.content = content;
     slot.setAttribute("aria-label", (item ? item.name : "빈칸")+" "+(index+1));
-    slot.innerHTML = (item ? img(id) + `<span class="level">${item.level}</span>` : "") +
+    slot.innerHTML = (item ? itemIcon(id) + `<span class="level">${item.level}</span>` : "") +
       (hand ? '<span class="hand">' + icon("hand") + '</span>' : "");
   });
+  if (!selectionOnly || !done("seat")) drawDrawers(showingTip);
+  const hint = $("#hint");
+  updateMarkup(hint, `<div>${hintText()}</div>${undoBoard && selected === null ? round("undo", "undo", "작업 되돌리기") : ""}`);
+  const putBack = hint.querySelector(".return");
+  if (putBack) putBack.title = putBack.ariaLabel = "서랍에 되돌리기";
+}
+
+function drawDrawers(showingTip) {
   const need = items[currentNeed()].family;
   const drawers = showDrawers(need);
+  const suggest = !showingTip && need && !ready() && available(state.task);
   const markup = drawers.map(family => {
     const locked = family.needs && !done(family.needs);
-    const suggested = !locked && !ready() && available(state.task) && family === need && !showingTip;
+    const suggested = !locked && suggest && family === need;
     return `<button data-source="${family.id}" class="drawer ${locked ? "locked" : suggested ? "suggest" : ""}" aria-label="${family.source}${locked ? " 잠김" : ""}">
-      ${img(family.icon)}${locked ? icon("lock") : ""}<span>${family.source}</span></button>`;
+      ${img(family.icon.startsWith("craft") ? family.icon : "ui/"+family.icon)}${locked ? icon("lock") : ""}<span>${family.source}</span></button>`;
   }).join("");
-  const drawerBar = $("#drawers");
-  if (drawerBar.lastMarkup !== markup) {
-    drawerBar.innerHTML = markup;
-    drawerBar.lastMarkup = markup;
-  }
-  $("#hint").innerHTML = `<div>${hintText()}</div>${undoBoard && selected === null ? round("undo", "undo", "작업 되돌리기") : ""}`;
-  if ($(".return")) $(".return").title = $(".return").ariaLabel = "서랍에 되돌리기";
+  updateMarkup($("#drawers"), markup);
 }
 function render() {
   $("#game").hidden = false;
@@ -306,6 +322,7 @@ function render() {
 }
 
 function closeDialog() {
+  if (currentDialog === "hill-map") mapObserver?.disconnect();
   if (currentDialog==="express9" && state.snow?.run) {
     state.snow.run.paused=true;
     save();objective();
@@ -342,6 +359,7 @@ function closeDialog() {
   draft = null;
 }
 function show(id, title, content, footer = "", dismiss = true) {
+  if (currentDialog === "hill-map") mapObserver?.disconnect();
   sceneCamera.stop();
   currentDialog = id;
   popup.className = id;
@@ -368,7 +386,7 @@ function taskDialog() {
   const key = state.task;
   const task = tasks[key];
   if (state.room !== task.room) {
-    return show("goal", task.title, img(currentNeed()) + `<p>${task.story}</p>`,
+    return show("goal", task.title, itemIcon(currentNeed()) + `<p>${task.story}</p>`,
       action("go-" + task.room, rooms[task.room] + "으로 이동"));
   }
   if (isMailTask() && mailStatus() !== "waiting") return shipping();
@@ -378,7 +396,7 @@ function taskDialog() {
     const control = use ? action("install-" + id, "설치", "small primary")
       : !installed(id) && !owns(id) && state.abyss?.locker.includes(id) ? action("locker7","창고 열기","small primary")
       : !owns(id) && !installed(id) ? action("recipe-" + id, status, "small primary") : `<b class="ok">✓ ${status}</b>`;
-    return `<div class="item-row">${img(id)}<strong>${items[id].name}</strong>${control}</div>`;
+    return `<div class="item-row">${itemIcon(id)}<strong>${items[id].name}</strong>${control}</div>`;
   }).join("");
   show("goal", task.title, `<p>${task.story}</p>${rows}`,
     ready() ? action("finish", task.verb) : action(usesOverlay() ? "openBench" : "close", usesOverlay() ? "작업대 열기" : "작업대로"));
@@ -386,7 +404,7 @@ function taskDialog() {
 function recipe(id,job) {
   const { family, level, name } = items[id];
   const chain = family.items.slice(0,level).map((label,i) =>
-    `<div>${img(family.id+(i+1))}<span>${label}</span></div>`).join(icon("right"));
+    `<div>${itemIcon(family.id+(i+1))}<span>${label}</span></div>`).join(icon("right"));
   show("recipe", name + " 만드는 법",
     `<p>${family.source}에서 <b>${family.items[0]} ${2**(level-1)}개</b>를 꺼내<br>같은 물건끼리 두 개씩 합쳐 주세요.</p><div class="chain">${chain}</div>`,
     action("source-" + family.id + (job===undefined?"":"-"+job), family.source + " 열기"));
@@ -476,7 +494,7 @@ function showSettings() {
     action("reset", "처음부터", "secondary") + action("help","놀이 방법"));
 }
 function help() {
-  show("help","놀이 방법", `<div class="chain">${img("cloth1")} + ${img("cloth1")} ${icon("right")} ${img("cloth2")}</div>
+  show("help","놀이 방법", `<div class="chain">${itemIcon("cloth1")} + ${itemIcon("cloth1")} ${icon("right")} ${itemIcon("cloth2")}</div>
     <p>같은 물건 두 개를 겹치거나 차례로 눌러 한 단계 높은 물건을 만드세요. 아래 서랍을 누르면 재료가 하나씩 나와요.</p>
     <p>물건을 고르고 빈칸을 눌러 옮기거나 상자 버튼으로 서랍에 돌려놓으세요. 되돌리기 버튼으로 마지막 작업을 취소할 수 있어요.</p>
     <p>목표를 눌러 만드는 법을 확인하고 부품을 설치하세요. 지도로 방을 옮기고 붓으로 저택을 다시 꾸밀 수 있어요.</p>
@@ -546,7 +564,12 @@ function complete() {
     else if (snowTasks[key]) snowFinished(tasks[key]);
     else toast(tasks[key].finish ?? "원형 데크를 완성했어요!");
   };
-  if (beat) setTimeout(after, beat);
+  if (beat) {
+    const game = state, next = state.task;
+    setTimeout(() => {
+      if (game === state && state.task === next && !popup.open && !liveDecorKey && !benchOpen) after();
+    }, beat);
+  }
   else after();
 }
 
@@ -602,7 +625,8 @@ function sit(n) {
 }
 
 function take(id) {
-  const source = families.find(f => f.id === id);
+  const source = familyById.get(id);
+  if (!source) return;
   if (source.needs && !done(source.needs)) {
     return toast("‘" + tasks[source.needs].title + "’ 목표를 마치면 열려요.");
   }
@@ -638,7 +662,7 @@ function move(from,to) {
 function selectSlot(index) {
   if (selected !== null && selected !== index) return move(selected,index);
   selected = selected === index || !state.board[index] ? null : index;
-  drawBoard();
+  drawBoard(true);
   board.children[index].focus({preventScroll:true});
 }
 
@@ -741,7 +765,7 @@ const commands = {
   return() {
     const index = selected;
     if (index === null) return;
-    show("putback","서랍에 되돌리기",img(state.board[index]) + "<p>이 물건을 작업판에서 치울까요? 처음 재료는 서랍에서 다시 꺼낼 수 있어요.</p>",action("close","취소","secondary")+action("confirmReturn","되돌리기"));
+    show("putback","서랍에 되돌리기",itemIcon(state.board[index]) + "<p>이 물건을 작업판에서 치울까요? 처음 재료는 서랍에서 다시 꺼낼 수 있어요.</p>",action("close","취소","secondary")+action("confirmReturn","되돌리기"));
   },
   confirmReturn() {
     undoBoard = state.board.slice();
@@ -773,8 +797,10 @@ const commands = {
     show("reset","처음부터 시작할까요?","<p>이 브라우저에 저장된 저택과 작업판이 지워집니다.</p>",action("close","취소","secondary")+action("restart","새로 시작"));
   },
   restart() {
+    unreadableSave = null;
     state = newChapter();
     selected = undoBoard = null;
+    lastNeed = helping7 = null;
     cam.initialized = false;
     closeBench();
     closeLiveDecor(true);
@@ -786,6 +812,7 @@ const commands = {
 };
 
 function run(command) {
+  if (unreadableSave !== null && ["first","intro","beginLake"].includes(command)) return showRecovery();
   if (commands[command]) return commands[command]();
   const [kind, key, value] = command.split("-");
   if (state.snow && atlasAction(kind,key,value)) return;
@@ -825,12 +852,12 @@ function run(command) {
       return show("locked",tasks[key].title,`<p>먼저 ‘${tasks[key].unlocks.filter(task => !done(task)).map(task => tasks[task].title).join("’, ‘")}’ 목표를 마쳐 주세요.</p>`,action("journal","일지로"));
     case "source":
       closeDialog();
-      if (state.lake) state.lake.drawer = drawerFor(key);
-      if (usesOverlay()) openBench();
-      if (state.abyss && value!==undefined) {
-        helping7=Number(value);
-        state.lake.drawer=drawerFor(key);
+      if (state.lake) {
+        lastNeed = items[currentNeed()].family;
+        state.lake.drawer = drawerFor(key);
       }
+      if (state.abyss && value !== undefined) helping7=Number(value);
+      if (usesOverlay()) openBench();
       return take(key);
     case "install":
       install(key);
@@ -887,8 +914,10 @@ document.addEventListener("keydown", event => {
 });
 $("#motes").innerHTML = Array.from({length:28},(_,i) =>
   `<i style="left:${(i*47)%100}%;top:${(i*31)%89+7}%;animation-delay:-${i*.7}s"></i>`).join("");
-if (!existingGame) titleScreen();
-else {
+if (!loadChapter()) {
+  titleScreen();
+  if (unreadableSave !== null) showRecovery();
+} else {
   render();
   if (isMailTask() && ["travelling","arrived"].includes(mailStatus())) shipping();
   else if (state.lake?.voyage) resumeSailing();

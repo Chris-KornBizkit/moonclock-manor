@@ -24,6 +24,7 @@ const families = [
   ...atlasFamilies
 ];
 
+const familyById = new Map(families.map(f=>[f.id,f]));
 const items = {...atlasItems};
 for (const family of families) {
   family.items.forEach((name, i) => {
@@ -471,18 +472,29 @@ function newChapter() {
 
 const saveKey = "moonClockManor.chapter1.v1";
 let saveFailed = false;
+let state = newChapter();
+let unreadableSave = null;
 function loadChapter() {
+  let raw;
   try {
-    const stored = JSON.parse(localStorage.getItem(saveKey));
-    if (stored?.board?.length === 25 && rooms[stored.room] && tasks[stored.task]) return stored;
+    raw = localStorage.getItem(saveKey);
   } catch {
     saveFailed = true;
+    return false;
   }
-  return null;
+  if (raw === null) return false;
+  try {
+    const stored = JSON.parse(raw);
+    if (isManorSave(stored)) {
+      state = stored;
+      return true;
+    }
+  } catch {
+    // Preserve even truncated JSON for download and recovery.
+  }
+  unreadableSave = raw;
+  return false;
 }
-
-const existingGame = loadChapter();
-let state = existingGame ?? newChapter();
 function startLake() {
   if (state.lake) return;
   if (!state.complete.includes("ride")) {
@@ -524,16 +536,41 @@ function canVisit(room) {
   if (room === "dock") return done("salon");
   return room === "parlor" || done("door");
 }
+// Keep one atomic write and the original save format. Past installations
+// dominate long saves but change only on installation or task completion.
+let savedHistory;
+function serializeGame() {
+  if (state.complete.length < 250) return JSON.stringify(state);
+  const {complete, installed, ...active} = state;
+  if (savedHistory?.complete !== complete || savedHistory.installed !== installed ||
+      savedHistory.length !== complete.length) {
+    savedHistory = {complete, installed, length:complete.length,
+      tail:JSON.stringify({complete, installed}).slice(1)};
+  }
+  return JSON.stringify(active).slice(0,-1) + "," + savedHistory.tail;
+}
+
 function save() {
+  if (unreadableSave !== null) return;
   try {
-    localStorage.setItem(saveKey, JSON.stringify(state));
+    localStorage.setItem(saveKey, serializeGame());
     saveFailed = false;
   } catch {
+    if (!saveFailed) toast("자동 저장에 실패했어요. 설정에서 저장 파일을 내려받아 주세요.");
     saveFailed = true;
   }
 }
 
-const done = id => state.complete.includes(id);
+// Completion is append-only. Starting over or skipping to the lake
+// replaces the array, so the index cannot leak into a different game.
+let indexedGoals, completedGoals;
+function done(id) {
+  if (indexedGoals !== state.complete) {
+    indexedGoals = state.complete;
+    completedGoals = new Set(indexedGoals);
+  }
+  return completedGoals.has(id);
+}
 const unlocked = task => chapterOf[task] <= chapterIndex() && tasks[task].unlocks.every(done);
 const available = task => unlocked(task) && !done(task);
 const installed = item => state.installed[state.task]?.includes(item);
@@ -574,6 +611,7 @@ function install(item) {
   if (index !== -1) state.board[index] = null;
   state.installed[state.task] ??= [];
   state.installed[state.task].push(item);
+  savedHistory = null;
 }
 
 function visit(room, goal) {
@@ -592,6 +630,7 @@ function finishTask() {
   if (!available(key) || !ready()) return;
   for (const item of tasks[key].needs) install(item);
   state.complete.push(key);
+  completedGoals.add(key);
   if (key === "mail") state.shipment = "collected";
   if (key === "lakeMail") state.lake.mail = "collected";
   if (key === "bellMail") state.hill.mail = "collected";

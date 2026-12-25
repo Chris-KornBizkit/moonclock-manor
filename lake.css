@@ -4,6 +4,9 @@
   background:#041f27 url("assets/lakeside.webp") center / cover no-repeat;
   isolation:isolate;
 }
+@media (max-width: 700px) {
+  #titleScreen {background-image:url("assets/ui/lakeside.webp")}
+}
 #titleScreen::before {
   position:absolute; inset:0; content:""; z-index:-1;
   background:radial-gradient(ellipse 33% 62% at 23% 54%,#00141eb0,transparent),

@@ -54,9 +54,9 @@ function atlasObjective(){
   const g=atlasNow(),n=g.book,b=atlasBook(n),s=atlasSave(n),end=atlasEnd(n);
   const label=s.run?"이어 타기":end?"다시 타기":g.verb;
   const info=end?"기념패　"+s.routes.length+" / 3":(g.act+1)+"막 · "+b.stops[g.act].place;
-  $("#objective").innerHTML=action("vopen",img(g.needs[0],label),"quest-icon")+
+  updateMarkup($("#objective"),action("vopen",img(g.needs[0],label),"quest-icon")+
     action(end?"valbum-"+n:"vopen",`<strong>${end?b.ride:g.title}</strong><span>${info}</span>`,"quest-body")+
-    (nextAtlas(n+1)?action("vinvite-"+(n+1),(n+1)+"장 시작"):action("vopen",label));
+    (nextAtlas(n+1)?action("vinvite-"+(n+1),(n+1)+"장 시작"):action("vopen",label)));
 }
 function openAtlas(){
   const g=atlasNow();

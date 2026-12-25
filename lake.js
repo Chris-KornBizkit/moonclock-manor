@@ -13,11 +13,11 @@ function titleScreen() {
   title.hidden = false;
   title.innerHTML = `<div class="title-glints" aria-hidden="true">${$("#motes").innerHTML}</div>
     <div class="title-menu">
-      <div class="crest">${img("moon")}</div>
+      <div class="crest">${img("ui/moon")}</div>
       <h1>달태엽 저택</h1>
       <div class="flourish" aria-hidden="true">✧　✦　✧</div>
       ${chapters.slice(0,2).map((chapter, i) => `<button class="chapter-start" data-action="${i ? "intro" : "first"}">
-        ${img(i ? "duck00" : "berry")}
+        ${img(i ? "ui/duck00" : "ui/berry")}
         <span><small>제${i+1}장</small>${chapter.title}</span>
         ${icon("right")}</button>`).join("")}
       <button class="load-start" data-action="readSave">저장 파일 불러오기</button>
@@ -61,23 +61,28 @@ let lastNeed;
 function showDrawers(need) {
   if (!state.lake) {
     lastNeed = null;
-    $("#drawerTabs").replaceChildren();
+    const bar=$("#drawerTabs");
+    if (bar.children.length) bar.replaceChildren();
     return families.slice(0,4);
   }
   if (lastNeed !== need) {
     if (need && !["wood","gear"].includes(need.id)) state.lake.drawer = drawerFor(need.id);
     lastNeed = need;
   }
-  const accessible = chapters.slice(0,chapterIndex()+1);
-  const tabs = accessible.map(c=>[c.drawer,c.label]);
-  const buttons = (state.voy10?action("vdrawers","전체","all-tabs"):"")+segmented(tabs,state.lake.drawer);
-  const bar=$("#drawerTabs");
-  if (bar.lastAtlasTabs!==buttons || !bar.children.length) {
-    bar.innerHTML=bar.lastAtlasTabs=buttons;
+  const index = chapterIndex();
+  const drawer = state.lake.drawer;
+  const bar = $("#drawerTabs");
+  if (bar.lastChapter !== index || bar.lastDrawer !== drawer || !bar.children.length) {
+    const accessible = chapters.slice(0,index+1);
+    const tabs = accessible.map(c=>[c.drawer,c.label]);
+    bar.innerHTML = (state.voy10?action("vdrawers","전체","all-tabs"):"")+segmented(tabs,drawer);
+    bar.lastChapter = index;
+    bar.lastDrawer = drawer;
+    const tab = accessible.find(c=>c.drawer===drawer) ?? chapters[0];
+    bar.sources = tab.sources.map(id=>familyById.get(id));
     if (state.voy10) centerAtlasTab(bar);
   }
-  const tab = accessible.find(c=>c.drawer === state.lake.drawer) ?? chapters[0];
-  return tab.sources.map(id => families.find(family => family.id === id));
+  return bar.sources;
 }
 
 function selectDrawer(name) {

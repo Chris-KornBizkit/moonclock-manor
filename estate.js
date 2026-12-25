@@ -360,9 +360,11 @@ function updateBenchUI() {
     : canInstall ? "부품 1개 준비 완료"
     : `${items[needId].name} 만들기`;
 
-  toggle.className = isReady || canInstall ? "ready-badge pulse" : (!ch1Done && !finale ? "pulse" : "");
-  toggle.innerHTML = `<span class="bt-icon">${img(iconId)}<span class="bt-badge">${isReady ? "✓" : canInstall ? "1" : "+"}</span></span>
-    <span class="bt-text"><strong>작업대</strong><span>${sub}</span></span>`;
+  const badge = isReady || canInstall ? "ready-badge pulse" : (!ch1Done && !finale ? "pulse" : "");
+  if (toggle.className !== badge) toggle.className = badge;
+  updateMarkup(toggle, `<span class="bt-icon">${itemIcon(iconId)}<span class="bt-badge">${isReady ? "✓" : canInstall ? "1" : "+"}</span></span>
+    <span class="bt-text"><strong>작업대</strong><span>${sub}</span></span>`);
+  if (!benchOpen) return;
 
   const needStatus = ch1Done ? "1장 복원 완료"
     : atlasEvent() ? "작업대를 닫고 여정을 이어 가세요"
@@ -376,14 +378,14 @@ function updateBenchUI() {
     : isReady ? `<b>✓ 재료 완성!</b> 저택에서 시공하세요`
     : `${items[needId].name} (${owns(needId) || installed(needId) ? "1 / 1" : "0 / 1"})`;
 
-  const itemSlot = state.abyss ? action("locker7",icon("box")+"창고","locker-link") : `<span class="bh-item">${img(iconId)}</span>`;
-  header.innerHTML = `${itemSlot}
+  const itemSlot = state.abyss ? action("locker7",icon("box")+"창고","locker-link") : `<span class="bh-item">${itemIcon(iconId)}</span>`;
+  updateMarkup(header, `${itemSlot}
     <div class="bh-copy">
       <strong>${ch1Done || finale ? "달태엽 저택 작업대" : task.title}</strong>
       <span>${needStatus}</span>
     </div>
     ${isReady || canInstall ? action("goRenovate", isReady ? "시공하기 →" : "설치하기 →", "primary bh-go") : ""}
-    <button class="bh-close" data-action="closeBench" aria-label="저택으로 돌아가기">${icon("close")}</button>`;
+    <button class="bh-close" data-action="closeBench" aria-label="저택으로 돌아가기">${icon("close")}</button>`);
 }
 
 function openBench() {

@@ -182,7 +182,7 @@ function handleJob7(kind,j) {
 // Transfers invalidate board-only undo so no item can exist in two places.
 function locker7(note="") {
   const a=state.abyss,bag=a.locker;
-  const slots=(list,op)=>list.map((id,i)=>id?action(op+"-"+i,img(id,items[id].name)+`<small>${items[id].level}</small>`,"store-item7"+(op==="put7"&&i===selected?" picked7":"")):"").join("");
+  const slots=(list,op)=>list.map((id,i)=>id?action(op+"-"+i,itemIcon(id,items[id].name)+`<small>${items[id].level}</small>`,"store-item7"+(op==="put7"&&i===selected?" picked7":"")):"").join("");
   show("storage7",`창고　${bag.length} / ${capacity7(a)}`,
     `<p aria-live="polite">${note||"물건을 누르면 창고와 작업판 사이를 오가요."}</p>
      <h3>창고 · 꺼내기</h3><div class="store-grid7">${slots(bag,"get7")||"<span>아직 비어 있어요</span>"}</div>
