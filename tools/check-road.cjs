@@ -18,6 +18,14 @@ chapters.push(...load("road-south.js","roadSouth"), ...load("road-lakes.js","roa
 assert.equal(chapters.length,60);
 chapters.push(...load("road-glass.js","roadGlass"), ...load("road-tide.js","roadTide"));
 assert.equal(chapters.length,80);
+chapters.push(...load("road-gears.js","roadGears"), ...load("road-midnight.js","roadMidnight"));
+assert.equal(chapters.length,100);
+assert.equal(towns[80][1],"Charlotte");
+assert.equal(towns[89][1],"Albany");
+assert.equal(towns[90][1],"Burlington");
+assert.equal(towns[98][1],"Jersey City");
+for(const id of ["horology","pressroom","collector","projection","timepiece","philately","prints8","prints9",
+  "ny0","ny1","ny2","celebration","armchair","homeward"]) asset(id);
 assert.equal(towns[60][1],"Toledo");
 assert.equal(towns[69][1],"Atlanta");
 assert.equal(towns[70][1],"Birmingham");
@@ -28,14 +36,14 @@ assert.equal(towns[49][1],"New Orleans");
 assert.equal(towns[50][1],"Jackson");
 assert.equal(towns[59][1],"Detroit");
 for(const id of ["concert","signal","studio","workshop","prints4","prints5","cockpit","gramophone"]) asset(id);
-assert.equal(M.total,5200);
+assert.equal(M.total,6500);
 assert.equal(towns[10][1], "Juneau");
 assert.equal(towns[19][1], "Phoenix");
 assert.equal(towns[20][1], "Tucson");
 assert.equal(towns[29][1], "Rapid City");
 assert.equal(towns[30][1], "Bismarck");
 assert.equal(towns[39][1], "Oklahoma City");
-for(let i=0;i<16;i++) asset("album"+i);
+for(let i=0;i<20;i++) asset("album"+i);
 asset("aurora");
 asset("garden");
 asset("darkroom");
@@ -54,10 +62,10 @@ for (const [c,b] of chapters.entries()) {
   assert.ok([b.routes,b.signals,b.drive].every(group=>group.length===3));
   for (const type of ["ride","gift","host","wide","mark"]) asset(type+c);
   if(c>=40) {
-    assert.ok(b.memory && (c<50?b.sound:c<60?b.module:c<70?b.pane:b.shell));
+    assert.ok(b.memory && (c<50?b.sound:c<60?b.module:c<70?b.pane:c<80?b.shell:c<90?b.dial:b.stamp));
     assert.ok(b.gift && b.gift.length<=22,b.gift);
     if(c>=60) {
-      asset((c<70?"pane":"shell")+c);
+      asset((c<70?"pane":c<80?"shell":c<90?"dial":"stamp")+c);
       assert.equal(new Set(b.stops.map(place=>place[1])).size,5);
     }
     assert.ok(/^https:\/\//.test(b.guide));
@@ -117,7 +125,39 @@ for(let p=0;p<M.total;p++){
   else if(p%13!==12) deliver();
   else if(a%5===4) ride(M.count(s),2,true);
   else {
-    if(a>=300&&a%5===2) {
+    if(a>=450&&a%5===2) {
+      const t=M.solve(a,[]);
+      assert.ok(t.pairs);
+      for(let j=0;j<4;j++) assert.equal(t.deck.filter(v=>v===j).length,2);
+      const wrong=t.deck.findIndex(v=>v!==t.deck[0]);
+      assert.ok(M.challenge(s,0));
+      assert.ok(!M.challenge(s,0));
+      assert.ok(M.challenge(s,wrong));
+      check();
+      assert.equal(M.solve(a,s.moves).face.length,2);
+      invalid(x=>x.moves=[0,0]);
+      invalid(x=>x.moves=[8]);
+      invalid(x=>x.moves=[0,wrong,(wrong+1)%8]);
+      for(let j=0;j<2;j++) assert.ok(M.challenge(s,M.solve(a,s.moves).hint));
+      assert.equal(M.solve(a,s.moves).value.length,2);
+      assert.ok(!M.challenge(s,s.moves[0]));
+      check();
+    }
+    if(a>=400&&a<450&&a%5===2){
+      const t=M.solve(a,[]);
+      assert.ok(t.gear&&!t.done);
+      for(let k=0;k<64;k++){
+        const moves=[0,1,2].flatMap(i=>Array((k>>(2*i))%4).fill(i));
+        const v=M.solve(a,moves);
+        if(!v.done){
+          const next=M.solve(a,[...moves,v.hint]);
+          assert.equal(next.value[v.hint],(v.value[v.hint]+1)%4);
+          if(v.hint<2) assert.equal(next.value[v.hint+1],(v.value[v.hint+1]+3)%4);
+        }
+      }
+      invalid(x=>x.moves=[3]);
+    }
+    if(a>=300&&a<400&&a%5===2) {
       const t=M.solve(a,[]);
       assert.ok(!t.done);
       assert.ok(a<350?t.pane:t.beacon);
@@ -189,16 +229,21 @@ for(let p=0;p<M.total;p++){
   }
   assert.equal(s.progress,p+1);
   check();
-  if([2600,3250,3900,4550].includes(s.progress)) {
+  if([2600,3250,3900,4550,5200,5850].includes(s.progress)) {
     const old=structuredClone(s);
     const n=old.progress/65;
     old.version=n/10;
     if(n<60) delete old.engine;
     else old.engine={trim:2,whistle:1,started:true};
     if(n<=60) delete old.panes;
-    else {old.panes.length=14; old.panes[4]=9;}
-    delete old.shells;
-    delete old.beacon;
+    else {old.panes.length=n/5; old.panes[4]=9;}
+    if(n<80){delete old.shells;delete old.beacon}
+    else {old.shells.length=n/5;old.shells[3]=9;old.beacon=true}
+    if(n<90) delete old.dials;
+    else {old.dials.length=18;old.dials[6]=9}
+    delete old.stamps;
+    delete old.midnight;
+    delete old.message;
     if(n===40) delete old.tracks;
     else { old.tracks.length=n/5; old.tracks[1]=9; }
     for(const key of ["display","lights","lamps","letters"]) old[key].length=n/5;
@@ -222,6 +267,11 @@ for(let p=0;p<M.total;p++){
     if(n===50) invalid(x=>x.engine.started=true);
     if(n===40) invalid(x=>x.tracks[0]=0);
     if(n===60) invalid(x=>x.panes[1]=0);
+    if(n===80) invalid(x=>x.dials[0]=0);
+    if(n===90) {
+      invalid(x=>x.stamps[0]=0);
+      invalid(x=>x.midnight=1);
+    }
     if(n===70) {
       invalid(x=>x.shells[0]=0);
       invalid(x=>x.beacon=true);
@@ -308,18 +358,29 @@ for(let i=0;i<M.cities;i++) for(let r=0;r<3;r++) ride(i,r,false);
 for(let j=M.cities*5-1;j>=0;j--){deliver(j);check()}
 assert.ok(s.routes.every(mask=>mask===7));
 assert.ok(s.jobs.every(Boolean));
-assert.equal(s.progress,5200);
+assert.equal(s.progress,6500);
 s.lamps=[10,15,12,19,20,29,30,39,40,49,50,59,60,69,70,79];
 s.letters=[0,1,2,3,4,5,8,9,0,1,4,9,5,2,6,1];
 s.tracks=[0,1,2,3,4,5,6,7,8,9,-1,0,1,2,3,4];
 s.panes=[0,1,2,3,4,5,6,7,8,9,-1,1,3,4,5,6];
 s.shells=[9,8,7,6,5,4,3,2,1,0,-1,0,1,2,3,4];
+for(const key of ["lamps","letters","tracks","panes","shells"]) s[key].push(-1,-1,-1,-1);
+s.lamps.splice(16,4,80,89,90,99);
+s.dials=[...s.panes];s.stamps=[...s.shells];
+s.dials[19]=9;s.stamps[19]=9;
 s.beacon=true;
 s.engine={trim:1,whistle:2,started:true};
 check();
 invalid(x=>x.letters[0]=10);
 invalid(x=>x.letters.length=7);
-invalid(x=>x.lamps[2]=80);
+invalid(x=>x.lamps[2]=100);
+invalid(x=>x.dials[2]=10);
+invalid(x=>x.stamps[2]=-2);
+invalid(x=>x.midnight=12);
+invalid(x=>x.message=1);
+for(let i=1;i<=11;i++){s.midnight=i;check()}
+s.message=3;check();
+invalid(x=>x.message=4);
 invalid(x=>x.panes[1]=10);
 invalid(x=>x.shells[2]=-2);
 invalid(x=>x.beacon=1);
@@ -330,4 +391,4 @@ invalid(x=>x.tracks[1]=10);
 invalid(x=>x.routes[1]=0);
 invalid(x=>x.furniture[9]=0);
 invalid(x=>x.moves=[1]);
-console.log("Season 2 passed: 5200 objectives, 240 routes, 400 requests, 10 letters, 10 melodies, 10 circuits, 10 panes, 10 beacon puzzles and all city assets.");
+console.log("Season 2 passed: 6500 objectives, 300 routes, 500 requests, 10 letters, 10 melodies, 10 circuits, 10 panes, 10 beacon puzzles, 10 gear puzzles, 10 memory games, finale and all city assets.");

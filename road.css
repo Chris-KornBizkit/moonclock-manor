@@ -374,6 +374,30 @@ body.r-away #game *,body.r-away #motes * {animation-play-state:paused!important}
 #road .r-regions+.r-port {min-height:218px}
 #road .r-map .r-port:is([data-region="south"],[data-region="lakes"]) .r-zoom {flex-direction:row}
 #road .r-map .r-port[data-region="lakes"] .r-zoom {top:auto;bottom:8px}
+/* The final corridor is denser than the map scale. Retain the last
+   two callouts even at maximum zoom so both sides of the Hudson are tappable. */
+#road .r-regions:has([data-us=capitals]) {overflow-x:auto;touch-action:pan-x;gap:4px}
+#road .r-regions:has([data-us=capitals]) button[data-us] {flex:1 0 auto;min-width:48px;padding-inline:8px}
+#road .r-map .r-port:is([data-region=capitals],[data-region=northeast],[data-region=fit]) .r-zoom {flex-direction:row;top:auto;bottom:6px;right:6px}
+#road .r-map .r-pin.r-corridor {--spread:var(--spacing)}
+#road .r-map .r-pin[data-index="98"],#road .r-map .r-pin[data-index="99"] {--spread:var(--hudson)}
+#road .r-map .r-pin:is([data-index="80"],[data-index="81"],[data-index="82"],[data-index="87"],[data-index="88"],[data-index="90"],[data-index="91"],[data-index="96"],[data-index="97"],[data-index="98"]) b {left:auto;right:31px}
+#road .r-map .r-pin[data-index="99"].r-stem b {left:36px;right:auto;color:#ffe2a1;border:1px solid #ecc97580}
+#road .r-map .r-pin[data-index="99"].r-stem i {width:29px;height:29px;font-weight:800;border:2px solid #fff0b3;box-shadow:0 0 0 2px #954e1f,0 0 14px #ffc559;color:#fff8de;background:#91422b}
+#road .r-map .r-pin[data-index="99"].r-lit i {background:linear-gradient(#fff5c0,#ffae44);color:#52220c}
+#road .r-map .r-port.r-overview .r-pin[data-index="99"] b {left:auto;right:36px}
+#road .r-map .r-port.r-overview .r-pin[data-index="0"] b img {display:none}
+@media(max-width:375px) {
+  #road .r-map .r-pin.r-corridor.r-small b img {display:none}
+}
+#road .r-map .r-tracks path {stroke-width:calc(3.6px * var(--track,1))}
+#road .r-map .r-tracks path[stroke="#57d4cb"] {stroke-width:calc(2px * var(--track,1))}
+#road .r-map .r-tracks circle {r:calc(5px * var(--track,1))}
+#road .r-certificate {display:none}
+#road .r-medal .r-certificate {display:flex;align-items:center;justify-content:space-evenly;pointer-events:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(91%,338px);text-align:center;padding:4px 0;border-block:3px double #dfbe78;background:linear-gradient(90deg,transparent,#234a5e,transparent);color:var(--sun)}
+#road .r-certificate img {width:45px;height:43px;object-fit:contain}
+#road .r-certificate strong {display:block;font-size:16px}
+#road .r-certificate small {font-size:11px;letter-spacing:.14em}
 #road .r-map .r-port:is([data-region="glassway"],[data-region="shoreline"]) .r-zoom {flex-direction:row;top:auto;bottom:6px;left:6px;right:auto}
 #road .r-map .r-pin:is([data-index="62"],[data-index="63"],[data-index="67"],[data-index="70"],[data-index="71"],[data-index="72"],[data-index="74"],[data-index="75"]) b {left:auto;right:32px}
 @media(max-width:440px) {

@@ -2,8 +2,8 @@
 
 // The manor and the train share one atomic save, never a board or an inventory.
 const roadModel = (() => {
-  const cities=80, total=cities*65;
-  const coachStops=[0,7,11,16,21,26,31,36,41,46,51,56,61,66,71,76];
+  const cities=100, total=cities*65;
+  const coachStops=[0,7,11,16,21,26,31,36,41,46,51,56,61,66,71,76,81,86,91,96];
   // Family numbers 11–13 are the original shared cloth, gear and wood bins.
   const common=f=>f>=11 && f<=13;
   const family=city=>city<10?city+1:city+4;
@@ -41,10 +41,18 @@ const roadModel = (() => {
       if(first>=50) s.tracks.push(-1,-1);
       if(first===50) s.engine={trim:0,whistle:0,started:false};
       if(first===60) s.panes=Array(s.lights.length).fill(-1);
+      if(first>=70) s.panes.push(-1,-1);
       if(first===70) {
-        s.panes.push(-1,-1);
         s.shells=Array(s.lights.length).fill(-1);
         s.beacon=false;
+      }
+      if(first>=80) s.shells.push(-1,-1);
+      if(first===80) s.dials=Array(s.lights.length).fill(-1);
+      if(first===90) {
+        s.dials.push(-1,-1);
+        s.stamps=Array(s.lights.length).fill(-1);
+        s.midnight=0;
+        s.message=0;
       }
     }
     return s;
@@ -207,9 +215,31 @@ const roadModel = (() => {
     plan.forEach((lit,i)=>{if(lit) flash(start,i)});
     return {kind:81,beacon:true,mod:2,size:9,seq:false,goal:bits(goal),start,plan};
   }
+  // A turn advances the selected cog and drives the one on its right back.
+  function gearTrial(city){
+    const start=["121","231","313","212","112","132","321","332","113","223"][city-80];
+    return {kind:100,gear:true,mod:4,size:3,seq:false,start:[...start].map(Number),goal:[0,0,0]};
+  }
+  // Stable layouts keep the cards in place across reloads. The save contains
+  // matched pairs followed by at most one turn still face up.
+  function stampTrial(city){
+    const layouts=["01202313","10323201","01322310","32013012","21203103",
+      "12300321","20311032","31020213","32102310","03121302"];
+    return {kind:101,pairs:true,mod:2,size:8,seq:false,deck:[...layouts[city-90]].map(Number)};
+  }
+  function readPairs(t,moves) {
+    let matched=0;
+    while(matched+1<moves.length&&t.deck[moves[matched]]===t.deck[moves[matched+1]]) matched+=2;
+    const value=moves.slice(0,matched), face=moves.slice(matched);
+    const hint=t.deck.findIndex((v,i)=>!value.includes(i)&&
+      (face.length!==1||i!==face[0]&&v===t.deck[face[0]]));
+    return {...t,face,value,done:matched===8,hint};
+  }
   function easternTrial(city,act) {
     if(act===1) return filmTrial(city);
     if(act===2) {
+      if(city>=90) return stampTrial(city);
+      if(city>=80) return gearTrial(city);
       if(city>=70) return beaconTrial(city);
       if(city>=60) return paneTrial(city);
       if(city>=50) return wireTrial(city);
@@ -228,6 +258,7 @@ const roadModel = (() => {
   }
   function solve(a,moves) {
     const t=trial(a);
+    if(t.pairs) return readPairs(t,moves);
     const value=t.seq?moves.slice():t.start.slice();
     if(t.beacon) {
       for(const i of moves){flash(value,i);t.plan[i]^=1}
@@ -236,6 +267,7 @@ const roadModel = (() => {
     }
     if(!t.seq) for(const i of moves) {
       value[i]=(value[i]+1)%t.mod;
+      if(t.gear&&i+1<t.size) value[i+1]=(value[i+1]+t.mod-1)%t.mod;
       if(t.linked&&i+1<t.size) value[i+1]=(value[i+1]+1)%t.mod;
     }
     if(t.wires) t.wires.forEach(([p,q],i)=>{if(Math.abs(p-q)===2) value[i]%=2});
@@ -245,6 +277,10 @@ const roadModel = (() => {
   function challenge(s,i) {
     const a=current(s),t=solve(a,s.moves);
     if(t.done || !range(i,t.size) || (t.seq&&i!==t.hint)) return false;
+    if(t.pairs){
+      if(t.value.includes(i)||t.face.length===1&&t.face[0]===i) return false;
+      if(t.face.length===2) s.moves=t.value;
+    }
     s.moves.push(i);
     // A complete revolution returns a dial to its starting position.
     if(!t.seq && s.moves.filter(x=>x===i).length===t.mod)
@@ -292,12 +328,17 @@ const roadModel = (() => {
     if(s.version>=7&&!decoration(s.panes,61)) return false;
     if(s.version>=8&&(!decoration(s.shells,71)||typeof s.beacon!=="boolean"||
       (s.beacon&&n<80))) return false;
+    if(s.version>=9&&!decoration(s.dials,81)) return false;
+    if(s.version>=10&&(!decoration(s.stamps,91)||!range(s.midnight,12)||!range(s.message,4)||
+       (s.midnight&&s.progress!==total)||(s.message&&!s.midnight))) return false;
     if(r!==null && !(r && range(r.city,limit) && range(r.route,3) && range(r.leg,5) &&
       (r.city<n || s.progress===r.city*65+64))) return false;
     if(!Array.isArray(s.moves)) return false;
     if(!s.moves.length) return true;
     if(at!==12 || a%5===4) return false;
     const t=trial(a);
+    if(t.pairs) return s.moves.length<=t.size&&new Set(s.moves).size===s.moves.length&&
+      s.moves.every(i=>range(i,t.size))&&readPairs(t,s.moves).face.length<=2;
     return s.moves.length<=t.size*(t.seq?1:t.mod-1) &&
       s.moves.every((v,i)=>range(v,t.size) && (t.seq?v===t.goal[i]:s.moves.filter(x=>x===v).length<t.mod));
   }

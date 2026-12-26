@@ -1,0 +1,74 @@
+/* Eastern express. Downloaded when the train reaches Charlotte. */
+#road .r-coachclock,#road .r-coachstamp {position:absolute;width:8%;height:16%;top:27%;left:33%;pointer-events:none;filter:drop-shadow(0 3px 4px #210900bf)}
+#road .r-coachstamp {left:59%;transform:rotate(7deg)}
+#road :is(.r-coachclock,.r-coachstamp) img {width:100%;height:100%;object-fit:contain}
+#road :is(.r-device89,.r-device99) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#road :is(.r-device89,.r-device99) button {min-height:42px;font-size:13px}
+#road .r-gearbench,#road .r-pairdesk {
+  display:grid;gap:5px;padding:10px;background:radial-gradient(#275063,#071828);
+  margin:20px auto;border:1px solid #99744a;border-radius:17px;box-shadow:0 5px 15px #0016258c
+}
+#road .r-gearbench {grid-template-columns:repeat(3,1fr);padding:20px 5px;gap:2px}
+#road .r-gearbench button {padding:7px 1px;flex-direction:column;min-width:0;background:transparent;border-color:transparent}
+#road .r-gearbench i {
+  display:block;width:96%;aspect-ratio:1;position:relative;border-radius:50%;transform:rotate(var(--rotation));
+  background:radial-gradient(circle,#ffd66c 0 7%,#9a501b 8% 11%,transparent 12% 34%,#ffdc8c 35% 38%,#543214 39% 42%,#dca854 43% 57%,#623c19 58% 60%,transparent 61%),
+    repeating-conic-gradient(#ffe49b 0deg 16deg,#a66c2d 16deg 18deg,transparent 18deg 30deg);
+  filter:drop-shadow(0 3px 3px #0008)
+}
+#road .r-gearbench i:before {content:"";position:absolute;inset:22%;background:#0a253c;border-radius:50%}
+#road .r-gearbench i:after {content:"";position:absolute;inset:5% 42% 43%;background:#ffedba;clip-path:polygon(50% 0,100% 36%,68% 36%,68% 78%,100% 88%,80% 100%,20% 100%,0 88%,32% 78%,32% 36%,0 36%);box-shadow:inset 0 9px #ed5828}
+#road .r-gearbench .r-have b {color:#adf7d7}
+#road .r-pairdesk {grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#road .r-pairdesk button {flex-direction:column;position:relative;aspect-ratio:4/5;padding:4px 2px;gap:0;background:linear-gradient(155deg,#256066,#092e43);border:1px solid #dfa655;border-radius:6px;box-shadow:inset 0 0 0 3px #132b37,inset 0 0 0 4px #d4b073a8}
+#road .r-pairdesk button :is(i,span) {font:normal 27px Georgia,serif;color:#ffdb91}
+#road .r-pairdesk button span {font-size:12px}
+#road .r-pairdesk button:is(.r-face,.r-paired) {background:#ffedbd}
+#road .r-pairdesk button.r-paired {background:#adddd4}
+#road .r-pairdesk .r-paired:after {content:"✓";position:absolute;top:0;right:0;border-radius:10px;padding:2px 4px;background:#0b554a;color:#bdffe4}
+#road .r-pairdesk img {width:90%;height:60%;object-fit:contain}
+#road .r-pairdesk small {letter-spacing:0;line-height:1.1;color:#2b332d;font-size:11px}
+#road :is(.r-gearbench,.r-pairdesk) button.r-want {outline:3px dashed #61e9fd;outline-offset:0}
+#road :is(.r-home,.r-opening,.r-parlor) {background:linear-gradient(180deg,#112e49,#0b1829)}
+#road :is(.r-home,.r-opening,.r-parlor) .r-scroll {padding:14px 15px 22px}
+#road .r-last-clock,#road .r-arrival {position:relative;border:1px solid var(--rim);border-radius:20px;overflow:hidden}
+#road .r-last-clock>img,#road .r-arrival>img {width:100%;height:clamp(210px,41dvh,430px);object-fit:cover;display:block}
+#road .r-last-clock>div,#road .r-arrival>div {position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,#04111dbf 45%,#001226f7);padding:34px 12px 12px;text-align:center}
+#road .r-last-clock>div {bottom:auto;top:0;background:linear-gradient(#030e21ed,transparent);padding:14px 4px 39px}
+#road :is(.r-last-clock,.r-arrival) h2 {margin:3px 0;color:#fff1ca;letter-spacing:.025em;text-shadow:0 2px 6px #04111d}
+#road .r-last-clock .r-wind {position:absolute;left:50%;transform:translateX(-50%);bottom:6%;background:radial-gradient(#ffe4a7aa,transparent 73%);border:0;padding:0;min-height:0;flex-direction:column;gap:2px}
+#road .r-midface {position:relative;display:block;width:clamp(99px,21dvh,207px);aspect-ratio:1}
+#road .r-midface svg {position:absolute;inset:12%;width:76%;height:76%}
+#road .r-minute {transform-origin:50px 50px;transition:transform .48s ease}
+#road .r-ticking .r-minute {transform:rotate(6deg)}
+#road .r-wind img {display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 10px #fbc362a8)}
+#road .r-wind b {background:#02172cec;border-radius:30px;letter-spacing:.14em;color:var(--sun);padding:4px 15px;border:1px solid var(--rim);font:700 20px Georgia,serif}
+#road .r-clockline,#road .r-ticket {display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+#road .r-clockline strong,#road .r-ticket strong {color:var(--sun);font:700 20px Georgia,serif;letter-spacing:.055em}
+#road .r-clockline small,#road .r-ticket small {font-size:13px;letter-spacing:0}
+#road .r-ticket {margin-top:8px;border-bottom:1px dashed var(--rim)}
+#road .r-trip-view {width:100%;display:block;position:relative;padding:0;border-radius:120px 120px 14px 14px;overflow:hidden;border:3px double #dcb277;box-shadow:0 3px 14px #060f1a}
+#road .r-trip-view img {display:block;width:100%;height:clamp(120px,24dvh,280px);object-fit:cover}
+#road .r-trip-view b {position:absolute;left:0;bottom:0;right:0;padding:33px 12px 10px;background:linear-gradient(transparent,#031428ed);text-align:left;color:#fff2c8}
+#road .r-window-cities,#road .r-chimes {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:11px auto}
+#road .r-window-cities button {padding:3px;border-radius:6px;min-height:40px}
+#road .r-window-cities .r-thumb {display:block;width:100%;height:clamp(37px,6dvh,65px);border-radius:4px}
+#road .r-chimes {grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+#road .r-chimes button {padding:1px;min-height:38px;font-size:12px;border-radius:20px}
+#road .r-letterline {font-size:16px;line-height:1.7;min-height:3.4em;color:#ffeac7}
+#road :is(.r-opening,.r-home) .r-gold {margin-bottom:8px}
+#road :is(.r-home,.r-parlor) .r-arrival img {height:clamp(245px,46dvh,470px);object-position:50% 65%}
+#road .r-met-cards>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+#road .r-met-cards button {position:relative;padding:0;overflow:hidden;aspect-ratio:3/4}
+#road .r-met-cards img {position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
+#road .r-met-cards b {font-size:12px;position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#02172dfc);padding:24px 5px 9px;color:#ffe2a6}
+@media (max-height:650px) {
+  #road :is(.r-home,.r-opening,.r-parlor) .r-scroll {padding:5px 13px 16px}
+  #road .r-window-cities {margin:5px auto}
+  #road .r-trip-view img {height:111px}
+  #road .r-letterline {font-size:13px;line-height:1.4;min-height:0}
+  #road .r-chimes {margin:5px auto}
+  #road .r-gearbench,#road .r-pairdesk {margin-block:10px}
+  #road .r-pairdesk {max-width:336px}
+  #road .r-exhibit-nav button {font-size:12px}
+}
