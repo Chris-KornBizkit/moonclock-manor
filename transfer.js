@@ -171,7 +171,7 @@ document.querySelector("#saveFile").addEventListener("change", async event => {
   const count = goals.filter(key=>loaded.complete.includes(key)).length;
   const warning = unreadableSave !== null || $("#titleScreen").hidden ? "이 브라우저의 진행 상황을 파일 내용으로 바꿀까요?" : "여기서 이어서 플레이할까요?";
   show("restore","저장 파일 불러오기",
-    `<p>제${number}장 · ${rooms[loaded.room]} · 목표 ${count} / ${goals.length}</p>${loaded.road ? "<p>시즌 2 · 미국 순회 " + loaded.road.progress + " / 650</p>" : ""}<p>${warning}</p>`,
+    `<p>제${number}장 · ${rooms[loaded.room]} · 목표 ${count} / ${goals.length}</p>${loaded.road ? "<p>시즌 2 · 미국 순회 " + loaded.road.progress + " / " + roadModel.total + "</p>" : ""}<p>${warning}</p>`,
     action("close","취소","secondary") + '<button class="primary" id="loadConfirmed">불러오기</button>');
   $("#loadConfirmed").onclick = () => {
     try {

@@ -13,7 +13,13 @@ const M = load("road-model.js", "roadModel");
 const {chapters, towns} = load("road-story.js", "roadStory");
 const asset = name => assert.ok(fs.statSync(path.join(base, "assets", "road", name+".webp")).size);
 assert.equal(towns.length, 100);
-assert.equal(chapters.length, 10);
+assert.equal(chapters.length, 20);
+assert.equal(M.total,1300);
+assert.equal(towns[10][1], "Juneau");
+assert.equal(towns[19][1], "Phoenix");
+for(let i=0;i<4;i++) asset("album"+i);
+asset("aurora");
+asset("garden");
 assert.equal(towns[0][1], "Honolulu");
 assert.equal(towns[9][1], "Seattle");
 assert.equal(towns[99][1], "New York");
@@ -23,9 +29,13 @@ for (const [c,b] of chapters.entries()) {
   assert.equal(b.items.length, 6);
   assert.ok([b.routes,b.signals,b.drive].every(group=>group.length===3));
   for (const type of ["ride","gift","host","wide","mark"]) asset(type+c);
+  if(c>=10) {
+    asset("lamp"+c);
+    assert.equal(b.device[2].length,M.solve(c*5+3,[]).mod);
+  }
   for (let j=0;j<6;j++) {
     asset("view"+c+j);
-    asset("part"+(c*10+11+j));
+    asset("part"+(M.family(c)*10+1+j));
   }
 }
 const s=M.fresh();
@@ -76,14 +86,39 @@ for(let p=0;p<M.total;p++){
   }
   assert.equal(s.progress,p+1);
   check();
+  if(s.progress===650){
+    // Reconstruct a completed v1 journey with a paused replay and a full mix of bins.
+    const old=structuredClone(s);
+    old.version=1;
+    delete old.lamps;
+    old.board.splice(0,7,11,106,111,113,121,124,134);
+    old.run={city:5,route:1,leg:3};
+    for(const key of ["display","lights"]) old[key].length=2;
+    for(const key of ["looks","jobs"]) old[key].length=50;
+    for(const key of ["routes","furniture","finish"]) old[key].length=10;
+    old.jobs[1]=true;old.display[1]=1;
+    [old.furniture[0],old.furniture[9]]=[9,0];
+    assert.ok(M.valid(old));
+    const next=M.extend(structuredClone(old));
+    assert.ok(M.valid(next));
+    assert.deepEqual(M.extend(structuredClone(next)),structuredClone(next));
+    for(const key in old) if(key!=="version") {
+      assert.deepEqual(Array.isArray(old[key])?next[key].slice(0,old[key].length):next[key],old[key]);
+    }
+    invalid(x=>x.lamps[0]=10);
+    invalid(x=>x.board[0]=151);
+  }
 }
 // Extra trips and returning for old requests never gate or advance a chapter.
-for(let i=0;i<10;i++) for(let r=0;r<3;r++) ride(i,r,false);
-for(let j=49;j>=0;j--){deliver(j);check()}
+for(let i=0;i<M.cities;i++) for(let r=0;r<3;r++) ride(i,r,false);
+for(let j=M.cities*5-1;j>=0;j--){deliver(j);check()}
 assert.ok(s.routes.every(mask=>mask===7));
 assert.ok(s.jobs.every(Boolean));
-assert.equal(s.progress,650);
+assert.equal(s.progress,1300);
+s.lamps=[10,15,12,19];
+check();
+invalid(x=>x.lamps[2]=20);
 invalid(x=>x.routes[1]=0);
 invalid(x=>x.furniture[9]=0);
 invalid(x=>x.moves=[1]);
-console.log("Season 2 passed: 650 objectives, 30 routes, 50 requests and all city assets.");
+console.log("Season 2 passed: 1300 objectives, 60 routes, 100 requests and all city assets.");

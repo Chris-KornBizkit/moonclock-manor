@@ -2,23 +2,44 @@
 
 // The manor and the train share one atomic save, never a board or an inventory.
 const roadModel = (() => {
-  const total = 650;
+  const cities=20, total=cities*65;
+  // Family numbers 11–13 are the original shared cloth, gear and wood bins.
+  const common=f=>f>=11 && f<=13;
+  const family=city=>city<10?city+1:city+4;
+  const sourceCity=f=>f>13?f-4:f-1;
   const array = (n, fn) => Array.from({length:n}, (_,i) => fn(i));
   const range = (x,n) => Number.isInteger(x) && x>=0 && x<n;
   const list = (a,n,check) => Array.isArray(a) && a.length===n && a.every(check);
   const count = s => Math.floor(s.progress/65);
-  const current = s => Math.min(49,Math.floor(s.progress/13));
+  const current = s => Math.min(cities*5-1,Math.floor(s.progress/13));
   const fresh = () => ({
     version:1, active:true, progress:0, board:Array(25).fill(0),
     looks:Array(50).fill(-1), jobs:Array(50).fill(false), routes:Array(10).fill(0),
     furniture:array(10,i=>i), finish:Array(10).fill(0), display:[-1,-1],
     lights:[0,0], run:null, moves:[]
   });
-  const cap = family => family<=10 ? 6 : family===11 ? 3 : 4;
+  // Expand only once Seattle is complete. Keep old IDs, puzzle moves,
+  // paused trips, the first two coaches and the entire inventory intact.
+  function extend(s) {
+    if(s.version===1 && s.progress===650) {
+      for(let i=10;i<cities;i++) {
+        s.routes.push(0);
+        s.finish.push(0);
+        s.furniture.push(i);
+        for(let j=0;j<5;j++){s.jobs.push(false);s.looks.push(-1)}
+      }
+      s.lights.push(0,0);
+      s.display.push(-1,-1);
+      s.lamps=Array(4).fill(-1);
+      s.version=2;
+    }
+    return s;
+  }
+  const cap = f => common(f) ? (f===11 ? 3 : 4) : 6;
   const unit = i => Math.floor(i/10);
   function order(s,job=-1) {
     const a=job<0?current(s):job, c=Math.floor(a/5), act=a%5;
-    const base=10*(c+1), step=s.progress%13;
+    const base=10*family(c), step=s.progress%13;
     const supply=110+(a+c)%3*10;
     if(job>=0) return [base+4+act%2,supply+3];
     if(!step || step===6 || step===12 || s.progress===total) return [];
@@ -58,7 +79,9 @@ const roadModel = (() => {
   // The fourth challenge uses the signature mechanism of the destination.
   // Earlier stops introduce other devices from the mail train.
   function trial(a) {
-    const city=Math.floor(a/5), act=a%5, kind=act===3?city:(city+[1,3,6][act])%10;
+    const city=Math.floor(a/5), act=a%5;
+    if(city>=10) return northernTrial(city,act);
+    const kind=act===3?city:(city+[1,3,6][act])%10;
     const size=[4,3,3,4,5,4,4,3,4,act===3?10:4][kind];
     const seq=[1,2,8,9].includes(kind), mod=[4,3,3,3,3,2,3,3,4,10][kind];
     const start=array(size,i=>(a+i*2+1+Math.floor(i/2))%mod);
@@ -75,10 +98,30 @@ const roadModel = (() => {
     if(!seq&&goal.every((x,i)=>x===start[i])) start[0]=(goal[0]+1)%mod;
     return {kind,size,seq,mod,start,goal};
   }
+  function northernTrial(city,act) {
+    // Linked dials only drive their right neighbor. Restoring from left
+    // to right always works and an entire revolution cancels both effects.
+    const kind=act===3?city:10+(city-10+[1,3,5][act])%9;
+    const mod=[2,3,4,3,5,4,3,5,4,10][kind-10];
+    const seq=[12,14,17,19].includes(kind);
+    const size=seq?mod:4+(city+act)%2;
+    const linked=[10,13,15,18].includes(kind);
+    const start=array(size,i=>(city+2*act+i+Math.floor(i/2))%mod);
+    let goal=array(size,i=>(city+act+i*2+Math.floor(i/3))%mod);
+    if(seq) goal=array(size,i=>kind===19?i:(city+act+size-i)%size);
+    if(kind===10) goal.fill(1);
+    if(kind===15) goal.fill(0);
+    if(kind===16&&goal.every((x,i)=>x===goal[size-i-1])) goal[0]=(goal[0]+1)%mod;
+    if(!seq&&goal.every((x,i)=>x===start[i])) start[0]=(start[0]+1)%mod;
+    return {kind,mod,seq,size,linked,start,goal};
+  }
   function solve(a,moves) {
     const t=trial(a);
     const value=t.seq?moves.slice():t.start.slice();
-    if(!t.seq) for(const i of moves) value[i]=(value[i]+1)%t.mod;
+    if(!t.seq) for(const i of moves) {
+      value[i]=(value[i]+1)%t.mod;
+      if(t.linked&&i+1<t.size) value[i+1]=(value[i+1]+1)%t.mod;
+    }
     const next=t.goal.findIndex((v,i)=>v!==value[i]);
     return {...t,value,next,done:next<0, hint:t.seq?t.goal[next]:next};
   }
@@ -96,23 +139,29 @@ const roadModel = (() => {
     const first=s.routes[city]===0;
     s.routes[city]|=1<<route;
     s.run=null;
-    if(first) s.progress++;
+    if(first) {s.progress++;extend(s)}
     return first;
   }
 
+  const lampReady=(s,i)=>i>=10 && i<cities && s.jobs.length>=5*(i+1) &&
+    s.jobs.slice(5*i,5*i+5).every(Boolean);
   function valid(s) {
-    if(!s || s.version!==1 || typeof s.active!=="boolean" || !range(s.progress,total+1)) return false;
+    if(!s || ![1,2].includes(s.version) || typeof s.active!=="boolean") return false;
+    const legacy=s.version===1, limit=legacy?10:cities, stops=limit*5, rooms=legacy?2:4;
+    if(!range(s.progress,limit*65+1)||(!legacy&&s.progress<650)) return false;
     const n=count(s), a=current(s), at=s.progress%13, r=s.run;
-    const item=x=>x===0 || (range(x,135) && unit(x)>0 &&
-      (unit(x)<=Math.min(10,n+1)||unit(x)>10) && x%10>0 && x%10<=cap(unit(x)));
+    const item=x=>x===0 || (range(x,240) && unit(x)>0 &&
+      (common(unit(x))||sourceCity(unit(x))<Math.min(limit,n+1)) && x%10>0 && x%10<=cap(unit(x)));
     if(!list(s.board,25,item) ||
-       !list(s.looks,50,(v,i)=>s.progress>=i*13+7?range(v,2):v===-1) ||
-       !list(s.jobs,50,(v,i)=>v===false || (v===true&&s.progress>=(i+1)*13)) ||
-       !list(s.routes,10,(v,i)=>i<n?range(v-1,7):v===0) ||
-       !list(s.furniture,10,(v,i)=>i<n?range(v,n):v===i) || new Set(s.furniture).size!==10 ||
-       !list(s.finish,10,(v,i)=>range(v,i<n?3:1)) || !list(s.lights,2,v=>range(v,3)) ||
-       !list(s.display,2,v=>v===-1 || (range(v,50)&&s.jobs[v]))) return false;
-    if(r!==null && !(r && range(r.city,10) && range(r.route,3) && range(r.leg,5) &&
+       !list(s.looks,stops,(v,i)=>s.progress>=i*13+7?range(v,2):v===-1) ||
+       !list(s.jobs,stops,(v,i)=>v===false || (v===true&&s.progress>=(i+1)*13)) ||
+       !list(s.routes,limit,(v,i)=>i<n?range(v-1,7):v===0) ||
+       !list(s.furniture,limit,(v,i)=>i<n?range(v,n):v===i) || new Set(s.furniture).size!==limit ||
+       !list(s.finish,limit,(v,i)=>range(v,i<n?3:1)) || !list(s.lights,rooms,v=>range(v,3)) ||
+       !list(s.display,rooms,v=>v===-1 || (range(v,stops)&&s.jobs[v]))) return false;
+    if(!legacy && !list(s.lamps,4,(v,j)=>v===-1 ||
+      (range(v,limit)&&lampReady(s,v)&&n>=[0,7,11,16][j]))) return false;
+    if(r!==null && !(r && range(r.city,limit) && range(r.route,3) && range(r.leg,5) &&
       (r.city<n || s.progress===r.city*65+64))) return false;
     if(!Array.isArray(s.moves)) return false;
     if(!s.moves.length) return true;
@@ -121,5 +170,5 @@ const roadModel = (() => {
     return s.moves.length<=t.size*(t.seq?1:t.mod-1) &&
       s.moves.every((v,i)=>range(v,t.size) && (t.seq?v===t.goal[i]:s.moves.filter(x=>x===v).length<t.mod));
   }
-  return {total,array,count,current,fresh,unit,cap,order,install,move,supply,solve,challenge,arrive,valid};
+  return {lampReady,cities,total,extend,common,family,sourceCity,array,count,current,fresh,unit,cap,order,install,move,supply,solve,challenge,arrive,valid};
 })();

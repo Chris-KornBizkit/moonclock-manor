@@ -75,7 +75,7 @@ body.r-away #game *,body.r-away #motes * {animation-play-state:paused!important}
 /* The world is transformed once per frame. Icons on the route keep their tap size. */
 #road .r-port {flex:1;min-height:170px;position:relative;overflow:hidden;touch-action:none;background:#0d2739;cursor:grab}
 #road .r-port button {touch-action:none}
-#road .r-world {transform-origin:0 0;position:absolute;inset:0 auto auto 0;will-change:transform}
+#road .r-world {transform-origin:0 0;position:absolute;inset:0 auto auto 0}
 #road .r-world>img,#road .r-shot,#road .r-shot img,#road .r-tracks {position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 #road .r-shot {filter:brightness(var(--bright)) saturate(var(--bright))}
 #road .r-shot.r-blue {filter:brightness(var(--bright)) hue-rotate(-17deg) saturate(.87)}
@@ -245,4 +245,48 @@ body.r-away #game *,body.r-away #motes * {animation-play-state:paused!important}
 @media (max-width:350px) {
   #road .r-pin.r-small b {font-size:10px;padding:2px 4px;min-height:18px}
   #road .r-pin.r-small b img {width:14px;height:14px}
+}
+
+/* Northbound transfers, observation and garden cars */
+#road .r-zoom [data-us=alaska] {font-size:11px;letter-spacing:-.03em}
+#road .r-map .r-zoom button {min-height:36px;width:38px}
+#road .r-map .r-zoom {gap:4px}
+#road .r-pin[data-index="11"] b,#road .r-pin[data-index="12"] b {left:auto;right:32px}
+#road .r-pin[data-index="10"] b {left:32px;right:auto}
+#road .r-map .r-tracks {overflow:visible}
+#road .r-device19 {display:grid;grid-template-columns:repeat(3,1fr)}
+#road .r-device19 button {min-height:42px;font-size:12px}
+#road .r-device12>*:first-child,#road .r-device12>*:last-child {letter-spacing:-.06em}
+#road .r-cars .r-locked-car {color:#a4c5c9;background:#0c2e42}
+#road .r-train .r-row {gap:5px;margin:4px 0}
+#road .r-train .r-row.r-cars button {font-size:12px;min-height:39px;padding:3px}
+#road .r-train .r-details button {min-height:36px;background:#102d41;color:#ffdb94;font-size:12px}
+#road .r-pendants {display:flex;width:59%;height:22%;position:absolute;top:22%;left:20.5%;justify-content:space-between;pointer-events:none}
+#road .r-pendants img {height:100%;width:13%;object-position:top;filter:drop-shadow(0 0 8px #fee698aa)}
+#road .r-gift10,#road .r-gift11,#road .r-gift14,#road .r-gift15 {height:32%}
+#road .r-gift17 {bottom:40%;height:26%}
+#road .r-gift18 {height:40%}
+#road .r-gift19 {bottom:36%;height:35%}
+#road .r-shades .r-place img {object-fit:contain}
+@media(max-height:655px) {
+  #road .r-map .r-zoom {gap:3px;top:4px}
+  #road .r-map .r-zoom button {min-height:32px;width:33px}
+  #road .r-train .r-panel p {font-size:12px;margin:5px 0}
+  #road .r-train .r-row.r-cars button {font-size:11px}
+}
+@media(max-height:520px){
+  #road .r-map .r-port {min-height:192px}
+}
+
+#road .r-thumb {width:65px;height:65px;border-radius:8px;background-size:500% 500%;flex:none}
+#road .r-pin.r-transfer b {left:auto;right:32px;font-size:11px}
+#road .r-pin.r-small.r-inland b:before {display:none}
+#road .r-zoom [data-us=alaska] {word-break:normal;width:38px;line-height:1.05;padding:3px 1px}
+#road .r-map .r-zoom {right:6px}
+#road .r-map .r-pin[data-index="16"].r-small b {font-size:10px;padding:3px}
+#road .r-map .r-pin[data-index="16"].r-small b img {width:14px}
+@media(max-width:375px) {
+  #road .r-map .r-pin.r-small b {font-size:10px}
+  #road .r-map .r-pin[data-index="16"].r-small b {transform:translateY(16px)}
+  #road .r-map .r-pin[data-index="16"].r-small b img {display:none}
 }
