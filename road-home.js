@@ -59,7 +59,8 @@ function roadHome({reread,s,B,art,area,gold,many,name,city,thumb}) {
     <div class="r-clockline"><small>시즌 2　·　백 번째 소인</small><strong>00:01</strong></div>
     <h2>“${replies[s.message-1]}”</h2>
     <p>미나가 첫 편지에 답장을 포개어 붉은 우체통에 넣었어요. 건너편 응접실에서 두 잔의 차가 식어 갑니다. 오늘은 둘 다 늦지 않았어요.</p>
-    ${gold("leave","달태엽 저택으로 돌아가기")}
+    ${gold("mexicoMail",state.sur?"시즌 3 · 두 개의 열쇠 이어가기":"시즌 3 · 멕시코행 봉투 열기")}
+    ${B("leave","달태엽 저택으로 돌아가기","r-long")}
     <div class="r-row">${B("map","미국 지도")}${B("room:19","마지막 객차")}${B("decade:1","열 개의 창")}</div>
     ${souvenirs()}
     <div class="r-row">${B("nyTrip","달빛 순환선 다시 타기")}${B("again","피날레 다시 보기")}</div>`);

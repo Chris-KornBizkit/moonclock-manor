@@ -11,6 +11,7 @@ let toastTimer;
 let soundContext;
 
 const icons = {
+  letter: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 7 9-7M3 18l6-6m12 6-6-6"/>',
   mute: '<path d="M2 9h4l5-5v16l-5-5H2zM16 9l6 6m0-6-6 6"/>',
   sound: '<path d="M2 9h4l5-5v16l-5-5H2zM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/>',
   settings: '<path d="m10 2-.7 2.3L7 5.5 4.5 5 2.6 8.4l1.8 1.9v3.4l-1.8 1.9L4.5 19l2.5-.5 2.3 1.2L10 22h4l.7-2.3 2.3-1.2 2.5.5 1.9-3.4-1.8-1.9v-3.4l1.8-1.9L19.5 5l-2.5.5-2.3-1.2L14 2z"/><circle cx="12" cy="12" r="3.6"/>',
@@ -168,7 +169,7 @@ function roomArt() {
 function drawTools() {
   const number = chapterIndex() + 1;
   const title = chapters[chapterIndex()].title;
-  document.title = "달태엽 저택 · " + title;
+  document.title = "달시계 우편국 · " + title;
   const caption = number >= 10 ? atlasBook(number).stops[tasks[state.task].act].place : title;
   $(".chapter").innerHTML = `제${number}장 <span>◆</span> ${caption}`;
   $("#tools").innerHTML = action("journal", icon("book") + `<span>${progress()}</span>`, "journal")
@@ -509,7 +510,7 @@ function showSettings() {
   const toggles = [["sound", "효과음"], ["motion","움직임 효과"]].map(([key,label]) =>
     `<button class="toggle" data-action="${key}"><strong>${label}</strong><span>${state[key] ? "켜짐" : "꺼짐"}</span></button>`).join("");
   const files = action("transfer", "<strong>저장 파일</strong><span>다른 기기로 옮기기 ›</span>", "toggle");
-  show("settings", "설정", toggles + files + (state.voy100?.welcome >= 0 ? action("road", "<strong>시즌 2</strong><span>미국 순회 ›</span>", "toggle") : "") + `<p>${saveFailed ? "이 기기에 자동 저장할 수 없어요. 저장 파일을 내려받아 주세요." : "진행 상황은 이 브라우저에 자동 저장됩니다."}</p>`,
+  show("settings", "설정", toggles + files + (state.road?.message ? action("south","<strong>시즌 3</strong><span>두 개의 열쇠 ›</span>","toggle") : "") + (state.voy100?.welcome >= 0 ? action("road", "<strong>시즌 2</strong><span>뉴욕행, 백 번째 소인 ›</span>", "toggle") : "") + `<p>${saveFailed ? "이 기기에 자동 저장할 수 없어요. 저장 파일을 내려받아 주세요." : "진행 상황은 이 브라우저에 자동 저장됩니다."}</p>`,
     action("reset", "처음부터", "secondary") + action("help","놀이 방법"));
 }
 function help() {
@@ -729,7 +730,7 @@ board.addEventListener("click", event => {
 
 let loadingRoad = false;
 async function openRoad() {
-  if (loadingRoad || !(state.voy100?.welcome >= 0)) return;
+  if (loadingRoad || loadingSur || !(state.voy100?.welcome >= 0)) return;
   loadingRoad = true;
   try {
     await Promise.all(["road-model.js","road-story.js","road.css"].map(wingFile));
@@ -746,7 +747,27 @@ async function openRoad() {
   }
 }
 
+let loadingSur=false;
+async function openSur(beforeOpen,onError) {
+  if(loadingRoad || loadingSur || !state.road?.message || document.getElementById("sur")) return;
+  const fromRoad=document.getElementById("road");
+  loadingSur=true;
+  try {
+    await Promise.all(["sur-model.js","sur-story.js","sur-camera.js","sur.css"].map(wingFile));
+    await wingFile("sur.js");
+    if(!state.road?.message || (fromRoad && !fromRoad.isConnected))return;
+    if(beforeOpen)beforeOpen();
+    closeDialog();
+    sceneCamera.stop();
+    surView.open();
+  } catch {
+    if(onError && document.getElementById("road")) onError("멕시코행 봉투를 불러오지 못했어요. 다시 눌러 주세요.");
+    else show("sur-error","멕시코행 봉투를 열지 못했어요","<p>연결을 확인한 뒤 다시 열어 주세요.</p>",action("close","닫기","secondary")+action("south","다시 시도"));
+  } finally {loadingSur=false;}
+}
+
 const commands = {
+  south:()=>openSur(),
   road: openRoad,
   sceneFit:()=>sceneCamera.reset(),
   vista:openVista,
@@ -945,7 +966,7 @@ popup.addEventListener("click", event => {
   if (event.target === popup && currentDialog !== "train") closeDialog();
 });
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !popup.open && !$("#road") && !$("#panorama")) {
+  if (event.key === "Escape" && !popup.open && !$("#road") && !$("#sur") && !$("#panorama")) {
     if (liveDecorKey === "all") return closeLiveDecor(true);
     if (benchOpen) return closeBench();
     selected = null;
@@ -962,7 +983,8 @@ async function startGame() {
     else if (unreadableSave !== null) showRecovery();
   } else {
     render();
-    if (state.road?.active) await openRoad();
+    if (state.sur?.active) await openSur();
+    else if (state.road?.active) await openRoad();
     else if (isMailTask() && ["travelling","arrived"].includes(mailStatus())) shipping();
     else if (state.lake?.voyage) resumeSailing();
     else if (state.hill?.playing) openFinale();

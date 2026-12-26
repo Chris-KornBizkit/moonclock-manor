@@ -96,6 +96,7 @@ const roadView = (() => {
       root.showModal();
       draw();
       state.road=s;
+      if(state.sur)state.sur.active=false;
       s.active=true;
       persist();
     } catch(err) {
@@ -138,7 +139,7 @@ const roadView = (() => {
     root.classList.toggle("r-still",!state.motion);
     const label=({map:"미국 순회",train:"나의 밤기차",book:"여행 수첩",options:"여행 설정",intro:"뉴욕행, 백 번째 소인",ride:"야간 운행",reward:"기념 소인",list:"백 도시 노선표",shades:"장식등 보관함",display:"객차 전시실",reel:"현상칸 사진첩",cabinet:"우편 서랍",reply:"도착한 답장",music:"밤기차 음반실",cockpit:"동력차 운전석",exhibits:"밤기차 소장품",home:"0시 1분의 첫 바퀴",opening:"0시 1분의 첫 바퀴",parlor:"0시 1분의 첫 바퀴"})[page]||townLabel(c);
     const current=page==="chain"?"board":page==="list"?"map":["display","shades","reel","cabinet","reply","music","cockpit","exhibits"].includes(page)?"train":page;
-    updateMarkup(q("header"),B("options",icon("settings"),"r-orb","설정 및 저택으로")+`<div><small>달태엽 저택　·　시즌 2</small><b>${label}</b></div>`+B("resume",s.run?"이어 타기":last()?"✦ 피날레":`☾ ${count()} / ${towns.length}`,"r-count","현재 목표"));
+    updateMarkup(q("header"),B("options",icon("settings"),"r-orb","설정 및 저택으로")+`<div><small>시즌 2　·　뉴욕행, 백 번째 소인</small><b>${label}</b></div>`+B("resume",s.run?"이어 타기":last()?"✦ 피날레":`☾ ${count()} / ${towns.length}`,"r-count","현재 목표"));
     updateMarkup(q("nav"),tabs.map(([key,symbol,title])=>B(key,(key==="scene"?art("engine"):key==="train"?art("gift0"):icon(symbol))+title,key===current?"r-on":"")).join(""));
     const article=q("article");
     article.className="r-"+page;
@@ -162,10 +163,10 @@ const roadView = (() => {
       ${gold("resume","첫 편지 열기 · 호놀룰루")}</div>`;
   }
   function options(){
-    return area(banner("start","달태엽 저택 · 밤기차")+`<h2>여행 설정</h2><p>목표 ${s.progress} / ${M.total}　·　이 브라우저에 자동 저장</p>
+    return area(banner("start","달시계 우편국 · 밤기차")+`<h2>여행 설정</h2><p>목표 ${s.progress} / ${M.total}　·　이 브라우저에 자동 저장</p>
     <div class="r-row">${B("sound","효과음 "+(state.sound?"켜짐":"꺼짐"))+B("motion","움직임 "+(state.motion?"켜짐":"꺼짐"))}</div>
     <p>도시와 기차, 지도에서 두 손가락으로 확대하고 끌어서 둘러보세요. 합성판에서 같은 물건을 겹쳐 다음 단계를 만드세요. 소인을 찍을 때마다 객차에 선물이 도착합니다.</p>
-    ${B("download","두 시즌 저장 파일 내려받기","r-long")}
+    ${B("download","전체 저장 파일 내려받기","r-long")}
     <p>저장 파일 불러오기는 저택 설정에서 할 수 있어요. 미국 순회 기록을 간직한 채로 돌아갑니다.</p>
     ${B("leave","시즌 1 · 저택으로","r-long")+gold("resume","여행 계속하기")}`);
   }
@@ -1075,6 +1076,7 @@ const roadView = (() => {
         return draw();
       case "resume":return resume();
       case "options":case "list":case "shades":case "display":case "book":case "chain":case "trial":return go(cmd);
+      case "mexicoMail":return openSur(leave,say);
       case "leave":return leave();
       case "sound":case "motion":
         state[cmd]=!state[cmd];persist();draw();return play([523,659]);

@@ -6,7 +6,7 @@ const routes = {
 };
 
 function titleScreen() {
-  document.title = "달태엽 저택";
+  document.title = "달시계 우편국";
   const title = $("#titleScreen");
   $("#game").inert = true;
   $("#game").hidden = true;
@@ -14,7 +14,8 @@ function titleScreen() {
   title.innerHTML = `<div class="title-glints" aria-hidden="true">${$("#motes").innerHTML}</div>
     <div class="title-menu">
       <div class="crest">${img("ui/moon")}</div>
-      <h1>달태엽 저택</h1>
+      <h1>달시계 우편국</h1>
+      <p class="season-name">시즌 1 · 달태엽 저택</p>
       <div class="flourish" aria-hidden="true">✧　✦　✧</div>
       ${chapters.slice(0,2).map((chapter, i) => `<button class="chapter-start" data-action="${i ? "intro" : "first"}">
         ${img(i ? "ui/duck00" : "ui/berry")}

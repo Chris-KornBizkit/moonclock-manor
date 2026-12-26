@@ -33,7 +33,7 @@ const wingFiles=new Map();
 function wingFile(file){
   if(!wingFiles.has(file)){
     const css=file.endsWith(".css"),el=document.createElement(css?"link":"script");
-    const url=file+(/^road/.test(file)?"?v=26":/^finale/.test(file)?"?v=20":"?v=19");
+    const url=file+(/^(road|sur)/.test(file)?"?v=27":/^finale/.test(file)?"?v=20":"?v=19");
     if(css){ el.rel="stylesheet"; el.href=url; }
     else el.src=url;
     wingFiles.set(file,new Promise((resolve,reject)=>{
@@ -48,6 +48,10 @@ async function loadSaveParts(stored) {
   if (stored?.voy41 && !(await loadWings(savedWing(stored)))) return false;
   if (stored?.road !== undefined) {
     try { await wingFile("road-model.js"); }
+    catch { return false; }
+  }
+  if (stored?.sur !== undefined) {
+    try { await wingFile("sur-model.js"); }
     catch { return false; }
   }
   return true;
