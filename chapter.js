@@ -479,7 +479,7 @@ let unreadableSave = null;
 async function loadChapter() {
   let raw;
   try {
-    raw = localStorage.getItem(saveKey);
+    raw = deviceSaves.read();
   } catch {
     saveFailed = true;
     return false;
@@ -559,10 +559,12 @@ function serializeGame() {
 function save() {
   if (unreadableSave !== null) return;
   try {
-    localStorage.setItem(saveKey, serializeGame());
+    deviceSaves.write(serializeGame());
     saveFailed = false;
-  } catch {
-    if (!saveFailed) toast("자동 저장에 실패했어요. 설정에서 저장 파일을 내려받아 주세요.");
+  } catch (error) {
+    if (!saveFailed) toast(error.message === "stale"
+      ? "다른 탭의 기록을 보호하기 위해 저장을 멈췄어요. 설정에서 파일을 받고 새로고침해 주세요."
+      : "자동 저장에 실패했어요. 설정에서 저장 파일을 내려받아 주세요.");
     saveFailed = true;
   }
 }

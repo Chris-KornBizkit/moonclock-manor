@@ -1,0 +1,27 @@
+.load-start {display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.load-start button {color:inherit;font:inherit;text-shadow:inherit;min-height:42px;padding:0 8px}
+#popup.save-center {touch-action:pan-y;overscroll-behavior:contain}
+.save-center .inner {padding:26px clamp(14px,5vw,24px) 20px}
+.save-center h2 {font-size:1.38em;margin:0 26px 13px}
+.save-center h3 {font:800 1.1em/1.4 var(--serif);margin:18px 0 7px}
+.save-body {overflow-wrap:anywhere}
+.save-body p {margin:.65em 0;line-height:1.57}
+.save-body .save-note,.save-body .save-email {font-size:.85em}
+.save-body .save-email {color:#116458;font-weight:700}
+.save-body .save-summary {display:flex;align-items:center;gap:12px;border:1px solid #31786c55;background:#e3ebdc;color:#134e48;border-radius:14px;padding:13px 11px;text-align:left}
+.save-summary img {width:40px;height:40px;object-fit:contain}
+.save-body b,.save-body span,.save-body small{display:block;line-height:1.54}
+.save-body span {font-size:.91em}
+.save-body small {font-size:.81em;color:#34625a}
+.save-body button {min-height:42px}
+.save-body :is(.primary,.secondary,.save-google) {display:block;margin:11px auto;width:100%;font-size:1em}
+.save-body .save-google {background:white;color:#202124;border-radius:24px;border:1px solid #757775;min-height:46px;font:600 15px/1.35 sans-serif}
+.save-body .save-text,.save-files {display:block;color:#215b53;text-decoration:underline;text-underline-offset:4px;margin:0 auto;font-weight:700;font-size:.9em}
+.save-body .save-files {color:#745035}
+.save-body .save-line {background:#fff6e3cf;display:block;border:1px solid #b79763;border-radius:12px;padding:10px 12px;width:100%;font-size:1em;color:#593415;text-align:left;margin:7px 0}
+.save-body label {display:block;text-align:left;margin:15px 0 0;font-weight:700}
+.save-body input {font:500 16px/1.5 sans-serif;border:1px solid #987d50;border-radius:10px;padding:10px;width:100%;display:block;margin:6px 0;background:#fffdf4;color:#483725;touch-action:auto}
+.save-body .save-pair {display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
+.save-body .save-pair button {padding:9px 4px}
+.save-body .save-list {font-size:.94em}
+.save-body[inert] {opacity:.75}

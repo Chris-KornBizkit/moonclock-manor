@@ -1,6 +1,6 @@
 "use strict";
 
-// Save transfers stay on the device. Validate all IDs before they reach the renderer.
+// Manual file transfers stay on the device. Validate all IDs before they reach the renderer.
 function isManorSave(s) {
   const record = v => v !== null && typeof v === "object" && !Array.isArray(v);
   const known = (dict, key) => typeof key === "string" && Object.hasOwn(dict, key);
@@ -131,11 +131,12 @@ function downloadGame(data, label) {
 function showRecovery() {
   show("recovery","저장 기록 확인",
     "<p>이 기기의 기록을 읽을 수 없어 원본을 보관했습니다. 원본을 내려받거나 정상 저장 파일을 불러오세요.</p>"+
-    action("downloadOriginal","원본 내려받기","line7")+action("readSave","저장 파일 불러오기","line7"),
+    action("account","Google 저장 확인","line7")+action("downloadOriginal","원본 내려받기","line7")+action("readSave","저장 파일 불러오기","line7"),
     action("reset","처음부터","secondary small")+action("retrySave","다시 읽기","primary small"));
 }
 
 const transferCommands = {
+  account: openSaveCenter,
   retrySave() { location.reload(); },
   downloadOriginal() {
     if (unreadableSave !== null) downloadGame(unreadableSave,"moonclock-recovery-");
@@ -174,13 +175,13 @@ document.querySelector("#saveFile").addEventListener("change", async event => {
   const number = chapterIndex(loaded)+1;
   const goals = chapters[number-1].goals;
   const count = goals.filter(key=>loaded.complete.includes(key)).length;
-  const warning = unreadableSave !== null || $("#titleScreen").hidden ? "이 브라우저의 진행 상황을 파일 내용으로 바꿀까요?" : "여기서 이어서 플레이할까요?";
+  const warning = deviceSaves.slot() ? "계정의 기존 기록을 남겨 두고 새 저장 칸에서 이어서 할까요?" : unreadableSave !== null || $("#titleScreen").hidden ? "이 브라우저의 진행 상황을 파일 내용으로 바꿀까요?" : "여기서 이어서 플레이할까요?";
   show("restore","저장 파일 불러오기",
     `<p>제${number}장 · ${rooms[loaded.room]} · 목표 ${count} / ${goals.length}</p>${loaded.road ? "<p>시즌 2 · 미국 순회 " + loaded.road.progress + " / " + roadModel.total + "</p>" : ""}${loaded.sur?"<p>시즌 3 · 두 개의 열쇠 "+loaded.sur.progress+" / "+surModel.total+"</p>":""}${loaded.eve?"<p>시즌 4 · 여섯 시, 서울역에서 "+loaded.eve.progress+" / "+eveModel.total+"</p>":""}<p>${warning}</p>`,
     action("close","취소","secondary") + '<button class="primary" id="loadConfirmed">불러오기</button>');
   $("#loadConfirmed").onclick = () => {
     try {
-      localStorage.setItem(saveKey,JSON.stringify(loaded));
+      deviceSaves.replace(JSON.stringify(loaded));
     } catch {
       return show("restore-error","저장 공간이 부족해요","<p>이 브라우저의 저장 공간을 확인해 주세요.</p>");
     }

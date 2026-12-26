@@ -509,7 +509,7 @@ function journal(index = chapterIndex()) {
 function showSettings() {
   const toggles = [["sound", "효과음"], ["motion","움직임 효과"]].map(([key,label]) =>
     `<button class="toggle" data-action="${key}"><strong>${label}</strong><span>${state[key] ? "켜짐" : "꺼짐"}</span></button>`).join("");
-  const files = action("transfer", "<strong>저장 파일</strong><span>다른 기기로 옮기기 ›</span>", "toggle");
+  const files = action("account", "<strong>기기와 계정</strong><span>Google 저장 ›</span>", "toggle") + action("transfer", "<strong>저장 파일</strong><span>다른 기기로 옮기기 ›</span>", "toggle");
   show("settings", "설정", toggles + files + (state.sur?.letter ? action("evening","<strong>시즌 4</strong><span>여섯 시, 서울역에서 ›</span>","toggle") : "") + (state.road?.message ? action("south","<strong>시즌 3</strong><span>두 개의 열쇠 ›</span>","toggle") : "") + (state.voy100?.welcome >= 0 ? action("road", "<strong>시즌 2</strong><span>뉴욕행, 백 번째 소인 ›</span>", "toggle") : "") + `<p>${saveFailed ? "이 기기에 자동 저장할 수 없어요. 저장 파일을 내려받아 주세요." : "진행 상황은 이 브라우저에 자동 저장됩니다."}</p>`,
     action("reset", "처음부터", "secondary") + action("help","놀이 방법"));
 }
@@ -879,9 +879,14 @@ const commands = {
   },
   receive() { if (mailStatus() === "arrived") complete(); },
   reset() {
-    show("reset","처음부터 시작할까요?","<p>이 브라우저에 저장된 저택과 작업판이 지워집니다.</p>",action("close","취소","secondary")+action("restart","새로 시작"));
+    show("reset","처음부터 시작할까요?","<p>새 게임을 시작해요. 기존 계정 기록은 유지되며 이 기기의 이전 기록은 설정에서 찾을 수 있어요.</p>",action("close","취소","secondary")+action("restart","새로 시작"));
   },
   restart() {
+    try {
+      if (deviceSaves.replace(JSON.stringify(newChapter()))) return location.reload();
+    } catch {
+      return show("restore-error", "기록을 보관할 수 없어요", "<p>현재 기록을 유지했어요. 다른 탭을 닫고 저장 공간을 확인한 뒤 새로고침해 주세요.</p>");
+    }
     unreadableSave = null;
     state = newChapter();
     selected = undoBoard = null;
@@ -1001,6 +1006,9 @@ $("#motes").innerHTML = Array.from({length:28},(_,i) =>
   `<i style="left:${(i*47)%100}%;top:${(i*31)%89+7}%;animation-delay:-${i*.7}s"></i>`).join("");
 async function startGame() {
   const loaded = await loadChapter();
+  if (loaded && deviceSaves.slot()) {
+    wingFile("cloud-saves.js").then(() => cloudSaves.resume()).catch(() => {});
+  }
   if (!loaded) {
     titleScreen();
     if (loaded === null) wingLoadError(true);

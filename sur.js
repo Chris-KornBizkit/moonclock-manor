@@ -719,7 +719,7 @@ const surView = (function () {
   }
 
   function options() {
-    return `<div class="s-scroll">${pic("room3", "", "s-cover")}${panel(kicker("달시계 우편국 · 시즌 3") + textRow(title, `중남미 순회 ${s.progress} / ${M.total} 목표 · 이 기기에 자동 저장`) + main("resume", "여행 이어가기") + `<div class="s-row">${button("sound", state.sound ? "효과음 켜짐" : "효과음 꺼짐")}${button("download", "저장 파일 받기")}${button("leave", "저택으로")}</div>`)}</div>`;
+    return `<div class="s-scroll">${pic("room3", "", "s-cover")}${panel(kicker("달시계 우편국 · 시즌 3") + textRow(title, `중남미 순회 ${s.progress} / ${M.total} 목표 · 이 기기에 자동 저장`) + main("resume", "여행 이어가기") + button("account", "기기와 계정 · Google 저장", "s-link") + `<div class="s-row">${button("sound", state.sound ? "효과음 켜짐" : "효과음 꺼짐")}${button("download", "저장 파일 받기")}${button("leave", "저택으로")}</div>`)}</div>`;
   }
   function draw() {
     cam?.destroy();
@@ -838,6 +838,7 @@ const surView = (function () {
       t = at();
     if (cmd === "plus" || cmd === "minus") return cam?.zoom(cmd === "plus" ? 1.4 : 1 / 1.4);
     if (cmd === "fit") return cam?.reset();
+    if (cmd === "account") return openSaveCenter();
     if (cmd === "download") return transferCommands.writeSave();
     if (cmd === "tahiti") return openEvening(leave, tell);
     if (cmd === "leave") return leave();

@@ -170,7 +170,7 @@ const roadView = (() => {
     return area(banner("start","달시계 우편국 · 밤기차")+`<h2>여행 설정</h2><p>목표 ${s.progress} / ${M.total}　·　이 브라우저에 자동 저장</p>
     <div class="r-row">${B("sound","효과음 "+(state.sound?"켜짐":"꺼짐"))+B("motion","움직임 "+(state.motion?"켜짐":"꺼짐"))}</div>
     <p>도시와 기차, 지도에서 두 손가락으로 확대하고 끌어서 둘러보세요. 합성판에서 같은 물건을 겹쳐 다음 단계를 만드세요. 소인을 찍을 때마다 객차에 선물이 도착합니다.</p>
-    ${B("download","전체 저장 파일 내려받기","r-long")}
+    ${B("account","기기와 계정 · Google 저장","r-long")+B("download","전체 저장 파일 내려받기","r-long")}
     <p>저장 파일 불러오기는 저택 설정에서 할 수 있어요. 미국 순회 기록을 간직한 채로 돌아갑니다.</p>
     ${B("leave","시즌 1 · 저택으로","r-long")+gold("resume","여행 계속하기")}`);
   }
@@ -1080,6 +1080,7 @@ const roadView = (() => {
       case "leave":return leave();
       case "sound":case "motion":
         state[cmd]=!state[cmd];persist();draw();return play([523,659]);
+      case "account":return openSaveCenter();
       case "download":return transferCommands.writeSave();
       case "scene":return visit(a);
       case "visit":return i<=now()?visit(i):say("앞 장소부터 복원해 주세요.");
