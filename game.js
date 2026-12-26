@@ -510,7 +510,7 @@ function showSettings() {
   const toggles = [["sound", "효과음"], ["motion","움직임 효과"]].map(([key,label]) =>
     `<button class="toggle" data-action="${key}"><strong>${label}</strong><span>${state[key] ? "켜짐" : "꺼짐"}</span></button>`).join("");
   const files = action("transfer", "<strong>저장 파일</strong><span>다른 기기로 옮기기 ›</span>", "toggle");
-  show("settings", "설정", toggles + files + (state.road?.message ? action("south","<strong>시즌 3</strong><span>두 개의 열쇠 ›</span>","toggle") : "") + (state.voy100?.welcome >= 0 ? action("road", "<strong>시즌 2</strong><span>뉴욕행, 백 번째 소인 ›</span>", "toggle") : "") + `<p>${saveFailed ? "이 기기에 자동 저장할 수 없어요. 저장 파일을 내려받아 주세요." : "진행 상황은 이 브라우저에 자동 저장됩니다."}</p>`,
+  show("settings", "설정", toggles + files + (state.sur?.letter ? action("evening","<strong>시즌 4</strong><span>여섯 시, 서울역에서 ›</span>","toggle") : "") + (state.road?.message ? action("south","<strong>시즌 3</strong><span>두 개의 열쇠 ›</span>","toggle") : "") + (state.voy100?.welcome >= 0 ? action("road", "<strong>시즌 2</strong><span>뉴욕행, 백 번째 소인 ›</span>", "toggle") : "") + `<p>${saveFailed ? "이 기기에 자동 저장할 수 없어요. 저장 파일을 내려받아 주세요." : "진행 상황은 이 브라우저에 자동 저장됩니다."}</p>`,
     action("reset", "처음부터", "secondary") + action("help","놀이 방법"));
 }
 function help() {
@@ -730,7 +730,7 @@ board.addEventListener("click", event => {
 
 let loadingRoad = false;
 async function openRoad() {
-  if (loadingRoad || loadingSur || !(state.voy100?.welcome >= 0)) return;
+  if (loadingRoad || loadingSur || loadingEve || !(state.voy100?.welcome >= 0)) return;
   loadingRoad = true;
   try {
     await Promise.all(["road-model.js","road-story.js","road.css"].map(wingFile));
@@ -749,7 +749,7 @@ async function openRoad() {
 
 let loadingSur=false;
 async function openSur(beforeOpen,onError) {
-  if(loadingRoad || loadingSur || !state.road?.message || document.getElementById("sur")) return;
+  if(loadingRoad || loadingSur || loadingEve || !state.road?.message || document.getElementById("sur")) return;
   const fromRoad=document.getElementById("road");
   loadingSur=true;
   try {
@@ -766,7 +766,31 @@ async function openSur(beforeOpen,onError) {
   } finally {loadingSur=false;}
 }
 
+let loadingEve = false;
+async function openEvening(beforeOpen, onError) {
+  if (loadingEve || loadingRoad || loadingSur || !state.sur?.letter || document.getElementById("eve")) return;
+  const origin = document.getElementById("sur");
+  const owner = state;
+  loadingEve = true;
+  try {
+    await Promise.all(["eve-model.js", "eve-data.js", "sur-camera.js", "sur.css"].map(wingFile));
+    await Promise.all([wingFile("eve.css"), wingFile("eve.js")]);
+    if (state !== owner || !state.sur?.letter || (origin && !origin.isConnected)) return;
+    beforeOpen?.();
+    closeDialog();
+    sceneCamera.stop();
+    eveView.open();
+  } catch {
+    if (onError && origin?.isConnected) onError("타히티로 가는 우편을 열지 못했어요. 다시 눌러 주세요.");
+    else show("eve-error", "첫 초대장을 열지 못했어요", "<p>여행 기록은 그대로예요. 연결을 확인해 주세요.</p>",
+      action("close","저택으로","secondary") + action("evening","다시 시도"));
+  } finally {
+    loadingEve = false;
+  }
+}
+
 const commands = {
+  evening: () => openEvening(),
   south:()=>openSur(),
   road: openRoad,
   sceneFit:()=>sceneCamera.reset(),
@@ -966,7 +990,7 @@ popup.addEventListener("click", event => {
   if (event.target === popup && currentDialog !== "train") closeDialog();
 });
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !popup.open && !$("#road") && !$("#sur") && !$("#panorama")) {
+  if (event.key === "Escape" && !popup.open && !$("#road") && !$("#sur") && !$("#eve") && !$("#panorama")) {
     if (liveDecorKey === "all") return closeLiveDecor(true);
     if (benchOpen) return closeBench();
     selected = null;
@@ -983,7 +1007,8 @@ async function startGame() {
     else if (unreadableSave !== null) showRecovery();
   } else {
     render();
-    if (state.sur?.active) await openSur();
+    if (state.eve?.active) await openEvening();
+    else if (state.sur?.active) await openSur();
     else if (state.road?.active) await openRoad();
     else if (isMailTask() && ["travelling","arrived"].includes(mailStatus())) shipping();
     else if (state.lake?.voyage) resumeSailing();

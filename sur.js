@@ -130,6 +130,7 @@ const surView = (function () {
       document.body.classList.add("sur-away");
       draw();
       state.sur = s;
+      if (state.eve) state.eve.active = false;
       state.road.active = false;
       s.active = true;
       store();
@@ -668,7 +669,8 @@ const surView = (function () {
             "“" + replies[s.letter - 1] + "”",
             "노에미와 토마스가 한 봉투에 두 이름을 씁니다. 우편실에는 이제 어느 곳으로든 보낼 수 있는 빈 봉투가 한 장 남았어요."
           ) +
-          main("leave", "달태엽 저택으로 돌아가기") +
+          main("tahiti", state.eve ? "시즌 4 · 서울행 여정 이어가기" : "시즌 4 · 타히티로 봉투 보내기") +
+          button("leave", "달태엽 저택으로 돌아가기", "s-link") +
           `<div class="s-row">${button("map", "중남미 지도")}${button("decor", "전시실")}${button("again", "다시 보기")}</div>`
       )
     );
@@ -837,6 +839,7 @@ const surView = (function () {
     if (cmd === "plus" || cmd === "minus") return cam?.zoom(cmd === "plus" ? 1.4 : 1 / 1.4);
     if (cmd === "fit") return cam?.reset();
     if (cmd === "download") return transferCommands.writeSave();
+    if (cmd === "tahiti") return openEvening(leave, tell);
     if (cmd === "leave") return leave();
     if (cmd === "options") return go("options");
     if (cmd === "sound") {

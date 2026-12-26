@@ -35,6 +35,9 @@ function isManorSave(s) {
       !roadModel.valid(s.road))) return false;
   if (s.sur!==undefined && (!s.road?.message || typeof surModel==="undefined" ||
       !surModel.valid(s.sur) || (s.sur.active && s.road.active))) return false;
+  if (s.eve !== undefined && (s.sur?.version !== 2 || s.sur.finale !== 4 || !s.sur.letter ||
+      typeof eveModel === "undefined" || !eveModel.valid(s.eve) ||
+      (s.eve.active && (s.sur.active || s.road.active)))) return false;
   if (s.snow!==undefined) {
     if (!record(s.snow)||!s.sky||!complete("bloom60")||!validSnowSave(s,complete,unique,record)) return false;
   } else if (snowRooms.includes(s.room)||s.complete.some(k=>known(snowTasks,k))) return false;
@@ -173,7 +176,7 @@ document.querySelector("#saveFile").addEventListener("change", async event => {
   const count = goals.filter(key=>loaded.complete.includes(key)).length;
   const warning = unreadableSave !== null || $("#titleScreen").hidden ? "이 브라우저의 진행 상황을 파일 내용으로 바꿀까요?" : "여기서 이어서 플레이할까요?";
   show("restore","저장 파일 불러오기",
-    `<p>제${number}장 · ${rooms[loaded.room]} · 목표 ${count} / ${goals.length}</p>${loaded.road ? "<p>시즌 2 · 미국 순회 " + loaded.road.progress + " / " + roadModel.total + "</p>" : ""}${loaded.sur?"<p>시즌 3 · 두 개의 열쇠 "+loaded.sur.progress+" / "+surModel.total+"</p>":""}<p>${warning}</p>`,
+    `<p>제${number}장 · ${rooms[loaded.room]} · 목표 ${count} / ${goals.length}</p>${loaded.road ? "<p>시즌 2 · 미국 순회 " + loaded.road.progress + " / " + roadModel.total + "</p>" : ""}${loaded.sur?"<p>시즌 3 · 두 개의 열쇠 "+loaded.sur.progress+" / "+surModel.total+"</p>":""}${loaded.eve?"<p>시즌 4 · 여섯 시, 서울역에서 "+loaded.eve.progress+" / "+eveModel.total+"</p>":""}<p>${warning}</p>`,
     action("close","취소","secondary") + '<button class="primary" id="loadConfirmed">불러오기</button>');
   $("#loadConfirmed").onclick = () => {
     try {

@@ -97,6 +97,7 @@ const roadView = (() => {
       draw();
       state.road=s;
       if(state.sur)state.sur.active=false;
+      if(state.eve)state.eve.active=false;
       s.active=true;
       persist();
     } catch(err) {
