@@ -13,18 +13,23 @@ const M = load("road-model.js", "roadModel");
 const {chapters, towns} = load("road-story.js", "roadStory");
 const asset = name => assert.ok(fs.statSync(path.join(base, "assets", "road", name+".webp")).size);
 assert.equal(towns.length, 100);
-assert.equal(chapters.length, 30);
-assert.equal(M.total,1950);
+assert.equal(chapters.length, 40);
+assert.equal(M.total,2600);
 assert.equal(towns[10][1], "Juneau");
 assert.equal(towns[19][1], "Phoenix");
 assert.equal(towns[20][1], "Tucson");
 assert.equal(towns[29][1], "Rapid City");
-for(let i=0;i<6;i++) asset("album"+i);
+assert.equal(towns[30][1], "Bismarck");
+assert.equal(towns[39][1], "Oklahoma City");
+for(let i=0;i<8;i++) asset("album"+i);
 asset("aurora");
 asset("garden");
 asset("darkroom");
 asset("expedition");
 asset("prints");
+asset("prints3");
+asset("radio");
+asset("sorting");
 assert.equal(towns[0][1], "Honolulu");
 assert.equal(towns[9][1], "Seattle");
 assert.equal(towns[99][1], "New York");
@@ -34,6 +39,14 @@ for (const [c,b] of chapters.entries()) {
   assert.equal(b.items.length, 6);
   assert.ok([b.routes,b.signals,b.drive].every(group=>group.length===3));
   for (const type of ["ride","gift","host","wide","mark"]) asset(type+c);
+  if(c>=30) {
+    assert.equal(b.letter.length,5);
+    assert.ok(b.letter.every(Boolean));
+    for(let j=0;j<3;j++) {
+      const answers=[0,1,2].map(k=>chapters[30+(c-30+k*(j+2))%10].letter[1+j]);
+      assert.equal(new Set(answers).size,3);
+    }
+  }
   if(c>=10) {
     asset("lamp"+c);
     assert.equal(b.device[2].length,M.solve(c*5+3,[]).mod);
@@ -81,7 +94,15 @@ for(let p=0;p<M.total;p++){
   else if(p%13!==12) deliver();
   else if(a%5===4) ride(M.count(s),2,true);
   else {
-    if(a>=100&&a%5===2) {
+    if(a>=150&&a%5===2) {
+      const t=M.solve(a,[]);
+      assert.ok(t.letter);
+      assert.equal(M.challenge(s,(t.hint+1)%3),false);
+      assert.equal(s.moves.length,0);
+      invalid(x=>x.moves=[(t.hint+1)%3]);
+    }
+    if(a>=100&&a%5===(a>=150?1:2)) {
+      assert.ok(M.solve(a,[]).film);
       assert.equal(M.solve(a,s.moves).kind,30);
       assert.equal(new Set(M.solve(a,[]).value.map((v,i)=>(v+i)%5)).size,5);
       invalid(x=>x.moves=[5]);
@@ -98,6 +119,36 @@ for(let p=0;p<M.total;p++){
   }
   assert.equal(s.progress,p+1);
   check();
+  if(s.progress===1950){
+    const old=structuredClone(s);
+    old.version=3;
+    delete old.letters;
+    for(const k of ["display","lights","lamps"]) old[k].length=6;
+    for(const k of ["looks","jobs"]) old[k].length=150;
+    for(const k of ["routes","furniture","finish"]) old[k].length=30;
+    old.board.splice(0,6,11,134,145,221,246,336);
+    old.run={city:29,route:1,leg:4};
+    old.jobs.fill(true,145);
+    old.lamps[5]=29;old.display[4]=149;old.lights[5]=2;
+    [old.furniture[0],old.furniture[29]]=[29,0];
+    old.finish[29]=1;
+    assert.ok(M.valid(old));
+    const next=M.extend(structuredClone(old));
+    assert.equal(next.version,4);
+    assert.ok(M.valid(next));
+    assert.deepEqual(M.extend(structuredClone(next)),structuredClone(next));
+    for(const k in old) if(k!=="version")
+      assert.deepEqual(Array.isArray(old[k])?next[k].slice(0,old[k].length):next[k],old[k]);
+    invalid(x=>x.letters[0]=0);
+    invalid(x=>x.board[0]=351);
+    invalid(x=>x.lamps[7]=29);
+  }
+  if(s.progress===2015){
+    invalid(x=>x.letters[6]=1);
+    invalid(x=>x.letters[7]=0);
+    s.letters[6]=0;
+    check();
+  }
   if(s.progress===1300){
     // A completed Phoenix save can have a decorated coach and a replay in progress.
     const old=structuredClone(s);
@@ -149,11 +200,14 @@ for(let i=0;i<M.cities;i++) for(let r=0;r<3;r++) ride(i,r,false);
 for(let j=M.cities*5-1;j>=0;j--){deliver(j);check()}
 assert.ok(s.routes.every(mask=>mask===7));
 assert.ok(s.jobs.every(Boolean));
-assert.equal(s.progress,1950);
-s.lamps=[10,15,12,19,20,29];
+assert.equal(s.progress,2600);
+s.lamps=[10,15,12,19,20,29,30,39];
+s.letters=[0,1,2,3,4,5,8,9];
 check();
-invalid(x=>x.lamps[2]=30);
+invalid(x=>x.letters[0]=10);
+invalid(x=>x.letters.length=7);
+invalid(x=>x.lamps[2]=40);
 invalid(x=>x.routes[1]=0);
 invalid(x=>x.furniture[9]=0);
 invalid(x=>x.moves=[1]);
-console.log("Season 2 passed: 1950 objectives, 90 routes, 150 requests and all city assets.");
+console.log("Season 2 passed: 2600 objectives, 120 routes, 200 requests, 10 letters and all city assets.");

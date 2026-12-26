@@ -2,8 +2,8 @@
 
 // The manor and the train share one atomic save, never a board or an inventory.
 const roadModel = (() => {
-  const cities=30, total=cities*65;
-  const coachStops=[0,7,11,16,21,26];
+  const cities=40, total=cities*65;
+  const coachStops=[0,7,11,16,21,26,31,36];
   // Family numbers 11–13 are the original shared cloth, gear and wood bins.
   const common=f=>f>=11 && f<=13;
   const family=city=>city<10?city+1:city+4;
@@ -35,6 +35,7 @@ const roadModel = (() => {
       s.lights.push(0,0);
       s.display.push(-1,-1);
       s.version++;
+      if(first===30) s.letters=Array(s.lights.length).fill(-1);
     }
     return s;
   }
@@ -83,6 +84,7 @@ const roadModel = (() => {
   // Earlier stops introduce other devices from the mail train.
   function trial(a) {
     const city=Math.floor(a/5), act=a%5;
+    if(city>=30) return plainsTrial(city,act);
     if(city>=20) return trailTrial(city,act);
     if(city>=10) return northernTrial(city,act);
     const kind=act===3?city:(city+[1,3,6][act])%10;
@@ -119,12 +121,15 @@ const roadModel = (() => {
     if(!seq&&goal.every((x,i)=>x===start[i])) start[0]=(start[0]+1)%mod;
     return {kind,mod,seq,size,linked,start,goal};
   }
-  function trailTrial(city,act) {
-    // Five film strips rotate independently. A zero offset is in register.
-    if(act===2) return {
-      kind:30, size:5, mod:5, seq:false,
+  // Five film strips rotate independently. A zero offset is in register.
+  function filmTrial(city) {
+    return {
+      kind:30, film:true, size:5, mod:5, seq:false,
       start:array(5,i=>(city*3+i*2+1)%5), goal:Array(5).fill(0)
     };
+  }
+  function trailTrial(city,act) {
+    if(act===2) return filmTrial(city);
     const kind=act===3?city:20+(city-20+[2,5][act])%9;
     const mod=[3,4,4,4,5,4,3,3,4,10][kind-20];
     const seq=[21,24,25,28,29].includes(kind),linked=[20,23,26].includes(kind);
@@ -133,6 +138,23 @@ const roadModel = (() => {
     const goal=seq?array(size,i=>kind===29?i:(city+act+mod-i)%mod)
       :array(size,i=>(city+2*i+act*2+1)%mod);
     if(!seq&&goal.every((v,i)=>v===start[i])) start[0]=(start[0]+1)%mod;
+    return {kind,mod,seq,size,linked,start,goal};
+  }
+  function plainsTrial(city,act) {
+    if(act===1) return filmTrial(city);
+    // Each pick identifies one part of a letter. Save only the successful
+    // choices, like a sequence lock, so hints and resume work identically.
+    if(act===2) return {
+      kind:40, letter:true, mod:3, size:3, seq:true, start:[],
+      goal:array(3,i=>(city+2*i)%3)
+    };
+    const kind=act===3?city:30+(city-30+4)%9;
+    const mod=[4,4,3,5,3,4,3,4,3,10][kind-30];
+    const seq=[31,33,35,37,39].includes(kind), linked=[30,34,38].includes(kind);
+    const size=seq?mod:4+(city+act)%2;
+    const start=array(size,i=>(city+act+2*i)%mod);
+    const goal=array(size,i=>seq?(kind===39?i:(city+act+mod-i)%mod)
+      :(city+act+1+i+Math.floor(i/2))%mod);
     return {kind,mod,seq,size,linked,start,goal};
   }
   function solve(a,moves) {
@@ -181,6 +203,8 @@ const roadModel = (() => {
        !list(s.display,rooms,v=>v===-1 || (range(v,stops)&&s.jobs[v]))) return false;
     if(!legacy && !list(s.lamps,rooms,(v,j)=>v===-1 ||
       (range(v,limit)&&lampReady(s,v)&&n>=coachStops[j]))) return false;
+    if(s.version>=4 && !list(s.letters,rooms,(v,j)=>v===-1 ||
+      (range(v,10)&&v+31<=n&&n>=coachStops[j]))) return false;
     if(r!==null && !(r && range(r.city,limit) && range(r.route,3) && range(r.leg,5) &&
       (r.city<n || s.progress===r.city*65+64))) return false;
     if(!Array.isArray(s.moves)) return false;
@@ -190,5 +214,5 @@ const roadModel = (() => {
     return s.moves.length<=t.size*(t.seq?1:t.mod-1) &&
       s.moves.every((v,i)=>range(v,t.size) && (t.seq?v===t.goal[i]:s.moves.filter(x=>x===v).length<t.mod));
   }
-  return {coachStops,lampReady,cities,total,extend,common,family,sourceCity,array,count,current,fresh,unit,cap,order,install,move,supply,solve,challenge,arrive,valid};
+  return {coachStops,lampReady,cities,total,extend,common,family,sourceCity,array,count,current,fresh,unit,cap,order,install,move,supply,trial,solve,challenge,arrive,valid};
 })();
