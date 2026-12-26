@@ -12,7 +12,7 @@ const roadView = (() => {
   const itemName=id=>M.common(M.unit(id))?families[M.unit(id)-11].items[id%10-1]:books[M.sourceCity(M.unit(id))].items[id%10-1];
   const itemArt=id=>M.common(M.unit(id))?img(families[M.unit(id)-11].id+id%10):art("part"+id);
   const photo=a=>"view"+cityOf(a)+a%5;
-  // The album uses four 5×5 contact sheets. Load the full scene only on visit.
+  // The album uses 5×5 contact sheets. Load the full scene only on visit.
   const thumb=j=>`<i class="r-thumb" style="background-image:url(assets/road/album${Math.floor(j/25)}.webp);background-position:${j%5*25}% ${cityOf(j)%5*25}%"></i>`;
   const tag=i=>["호박빛","월광빛","장밋빛"][i];
   const tabs=[["scene","map","도시"],["board","box","합성"],["map","map","미국 지도"],["train","brush","밤기차"],["book","book","수첩"]];
@@ -91,13 +91,13 @@ const roadView = (() => {
   function draw(){
     zoom?.destroy(); zoom=null;
     root.classList.toggle("r-still",!state.motion);
-    const label=({map:"미국 순회",train:"나의 밤기차",book:"여행 수첩",options:"여행 설정",intro:"뉴욕행, 백 번째 소인",ride:"야간 운행",reward:"기념 소인",list:"백 도시 노선표",shades:"장식등 보관함",display:"객차 전시실"})[page]||townLabel(c);
-    const current=page==="chain"?"board":page==="list"?"map":["display","shades"].includes(page)?"train":page;
+    const label=({map:"미국 순회",train:"나의 밤기차",book:"여행 수첩",options:"여행 설정",intro:"뉴욕행, 백 번째 소인",ride:"야간 운행",reward:"기념 소인",list:"백 도시 노선표",shades:"장식등 보관함",display:"객차 전시실",reel:"현상칸 사진첩"})[page]||townLabel(c);
+    const current=page==="chain"?"board":page==="list"?"map":["display","shades","reel"].includes(page)?"train":page;
     updateMarkup(q("header"),B("options",icon("settings"),"r-orb","설정 및 저택으로")+`<div><small>달태엽 저택　·　시즌 2</small><b>${label}</b></div>`+B("resume",s.run?"이어 타기":`☾ ${count()} / ${towns.length}`,"r-count","현재 목표"));
     updateMarkup(q("nav"),tabs.map(([key,symbol,title])=>B(key,(key==="scene"?art("engine"):key==="train"?art("gift0"):icon(symbol))+title,key===current?"r-on":"")).join(""));
     const article=q("article");
     article.className="r-"+page;
-    article.innerHTML=({intro,scene,map,train,book,board:bench,chain,options,trial,depart,ride,reward,list,shades,display,picture})[page]();
+    article.innerHTML=({intro,scene,map,train,book,board:bench,chain,options,trial,depart,ride,reward,list,shades,display,reel,picture})[page]();
     article.scrollTop=0;
     if(q(".r-port")) zoom=camera(q(".r-port"));
     if(page==="board") bindDrag();
@@ -130,7 +130,8 @@ const roadView = (() => {
   }
   function view(id,look=-1,lvl=1,extra=""){
     const sizes=[1.51,2.29,1.51,1,2.03,1,1.51,1,1.51,1.51,
-      2.03,1.54,1.54,1,1.51,1.54,1,1,1.51,1.51];
+      2.03,1.54,1.54,1,1.51,1.54,1,1,1.51,1.51,
+      1.51,1.53,1,1,1.53,1,2.29,2.29,2.29,1.51];
     const h=id.startsWith("wide")?300:Math.round(600*sizes[Number(id.slice(4,-1))]);
     return port(`<div class="r-shot ${tone(look)}" style="--bright:${.74+lvl*.26}">${art(id)}</div>${extra}`,600,h);
   }
@@ -157,7 +158,7 @@ const roadView = (() => {
   }
   function nightWindow(){
     const loc=chair>=0?chair:Math.max(0,Math.min(count()-1,5*cabin+4));
-    const first=cabin>=2?10:0;
+    const first=10*Math.floor(cabin/2);
     const lights=many(10,i=>`<i class="${i+first<count()?"r-signed":""}">${first+i+1}</i>`);
     return `<div class="r-outside">${art("wide"+loc)}<div>${art("engine")}<b>${name(loc)}　·　${count()} / ${books.length}</b></div><span>${lights}</span></div>`;
   }
@@ -171,7 +172,7 @@ const roadView = (() => {
       card=`<div class="r-speech">${art("host"+c)}<div><small>${b.host}</small><p>${k?clue:start}</p></div></div>`+
         (k?`<div class="r-row">${gold("answer:0","호박빛으로")+B("answer:1","월광빛으로")}</div>`:gold("talk",place+" 복원 시작"));
     } else if(k===12) {
-      card=gold(a%5===4?"depart":"trial",a%5===4?"첫 운행 · 코스 고르기":"장치 조정하기");
+      card=gold(a%5===4?"depart":"trial",a%5===4?"첫 운행 · 코스 고르기":c>=20&&a%5===2?"사진 조각 맞추기":"장치 조정하기");
     } else card=gold("work",M.order(s).map(x=>itemArt(x)+itemName(x)).join(" + ")+"　합성 ›");
     const lvl=complete?1:k/13;
     const extra=complete&&a%5===4?`<div class="r-replay ${s.looks[a]?"r-cool":""}">${art("ride"+c)}</div>`:"";
@@ -181,10 +182,10 @@ const roadView = (() => {
       <small>${a%5+1}막 · ${place}　${complete?13:k} / 13</small><h2>${actTitle()}</h2>${card}</div>`;
   }
   function picture(){
-    const wide=marks==="wide", id=wide?"wide"+c:marks==="ride"?"view"+c+5:photo(a);
+    const wide=marks==="wide"||marks==="print", id=wide?"wide"+c:marks==="ride"?"view"+c+5:photo(a);
     return view(id)+`<div class="r-panel"><small>${towns[c][1]} · ${towns[c][2]}</small>
     <h2>${wide?name(c):marks==="ride"?books[c].ride:stop(a)[1]}</h2>
-    <div class="r-row">${B("gallery","여행 수첩")}${gold("visit:"+a,"도시로 돌아가기")}</div></div>`;
+    <div class="r-row">${marks==="print"?B("reel","사진첩으로"):B("gallery","여행 수첩")}${gold("visit:"+a,"도시로 돌아가기")}</div></div>`;
   }
 
   // All three surfaces zoom around the midpoint of the actual touches.
@@ -194,25 +195,43 @@ const roadView = (() => {
     const usa=mode==="usa",coach=mode==="coach", pins=[...world.querySelectorAll(".r-pin")];
     const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
     let width,height,scale,min,max,x,y,drag=false,frame=0;
+    let leg=Math.floor(selectedCity/10);
+    // Offset markers, not track coordinates, when neighboring towns are closer
+    // than a button. Reset to the geographic positions as the map zooms in.
+    const pinOffsets={22:[-5,4],23:[5,-4],24:[-4,5],25:[15,0],26:[-10,-3]};
     function paint(){
       frame=0;
       world.style.transform=`translate3d(${width/2-x*scale}px,${height/2-y*scale}px,0) scale(${scale})`;
       if(!usa) return;
       world.style.setProperty("--inv",1/scale);
+      const north=leg===1, trail=leg===2;
       for(const pin of pins) {
         const i=+pin.dataset.index, [,,,u,v]=towns[i];
         const near=Math.abs(u-x)*scale<width/2+90 && Math.abs(v-y)*scale<height/2+30;
-        const north=selectedCity>=10&&selectedCity<books.length;
-        const coast=i<10&&scale>=.42&&(!north||scale>1.95);
-        const inland=i>=10&&i<books.length&&scale>=.4&&(north||scale>1.36);
-        const endPoint=i===selectedCity||i===99||i===9||i===0&&!north||i===19&&north;
+        const coast=i<10&&scale>=.42&&(leg===0||scale>1.95);
+        const inland=i>=10&&i<20&&scale>=.4&&(north||scale>1.36);
+        const rocky=i>=20&&i<30&&scale>=.58&&(trail||scale>1.95);
+        const endPoint=i===selectedCity||i===99||i===9&&leg<2||i===0&&leg===0||i===19&&(north||trail)||i===29&&trail;
         pin.classList.toggle("r-transfer",north&&i===9&&scale<1.8);
-        const show=endPoint||scale>3.8||coast||inland;
+        pin.classList.toggle("r-junction",trail&&i===19&&scale<1.95);
+        const show=endPoint||scale>3.8||coast||inland||rocky;
+        if(!rocky&&i>=20&&i<30) {
+          pin.style.removeProperty("--lift");
+          pin.style.removeProperty("--shift");
+        }
         pin.hidden=!(near&&show);
         if(pin.hidden) continue;
-        pin.classList.toggle("r-label",endPoint||coast||inland||scale>6);
-        pin.classList.toggle("r-small",(coast||inland)&&scale<1.65&&i!==0);
-        if(inland) {
+        pin.classList.toggle("r-label",endPoint||coast||inland||rocky||scale>6);
+        pin.classList.toggle("r-small",rocky?scale<2.7:(coast||inland)&&scale<1.65&&i!==0);
+        if(rocky) {
+          // Keep the Front Range and New Mexico pairs readable at phone scale.
+          const lift=[7,5,9,-7,13,0,-3,-12,-4,-14][i-20];
+          pin.style.setProperty("--lift",lift*clamp((2.5-scale)/1.7,0,1)+"px");
+          if(pinOffsets[i]) {
+            const [dx,dy]=pinOffsets[i], f=clamp((2.9-scale)/2.1,0,1);
+            pin.style.setProperty("--shift",`translate(${dx*f}px,${dy*f}px)`);
+          }
+        } else if(inland) {
           const lift=[1,3,-15,0,9,0,0,0,3,11][i-10];
           pin.style.setProperty("--lift",lift*clamp((2-scale)/1.3,0,1)+"px");
         } else if(coast&&i!==0){
@@ -241,16 +260,19 @@ const roadView = (() => {
       max=usa?9:coach?Math.max(2.6,min*4):Math.max(4,4*min);
       if(usa) {
         if(selectedCity>=books.length) focus(min);
+        else if(selectedCity>=20) rockies();
         else west();
       } else if(coach) room();
       else focus(page==="picture"?min:Math.max(width/w,height/h));
     }
     function room(){focus(Math.min(width/960,height/480)*1.01,480+960*cabin)}
     function west(){
+      leg=selectedCity<10?0:1;
       if(selectedCity<10) focus(Math.min(width/345,height/627),161,330);
       else focus(Math.min(width/430,height/682),210,336);
     }
-    function alaska(){focus(Math.min(width/214,height/160),154,591)}
+    function rockies(){leg=2;focus(Math.min(width/408,height/385),335,348)}
+    function alaska(){leg=1;focus(Math.min(width/214,height/160),154,591)}
     function scaleAt(f,u,v,dx=0,dy=0){
       const k=clamp(scale*f,min,max);
       x+=(u-width/2)*(1/scale-1/k)-dx/k;
@@ -296,7 +318,7 @@ const roadView = (() => {
     return {
       plus:()=>scaleAt(1.4,width/2,height/2),
       minus:()=>scaleAt(1/1.4,width/2,height/2),
-      fit:()=>focus(min),west,alaska,room,
+      fit:()=>focus(min),west,alaska,rockies,room,
       city:i=>focus(Math.max(2.2,scale),towns[i][3],towns[i][4]),
       destroy(){observer.disconnect();cancelAnimationFrame(frame);}
     };
@@ -417,11 +439,11 @@ const roadView = (() => {
       ${towns.map(([,,,x,y],j)=>`<circle cx="${x}" cy="${y}" r="${j<books.length?5:3}" fill="${j<count()?"#ffd469":"#a0cbce"}"/>`).join("")}</svg>`;
     const pins=towns.map(([ko,,,x,y],j)=>`<div class="r-pin ${j>=10?"r-inland":""} ${j===i?"r-focus":""} ${j<count()?"r-lit":""}" style="left:${x}px;top:${y}px" data-index="${j}">
       ${B("pin:"+j,`<i>${j<count()?"★":j+1}</i><b>${j<count()?art("mark"+j):""}${ko}</b>`,"",townLabel(j))}</div>`).join("");
-    return port('<img src="assets/road/usa.svg" alt="미국, 하와이와 알래스카는 축소 삽도">'+lines+pins,1100,705,"usa",B("west","서부")+B("alaska","알래스카"))+
+    return port('<img src="assets/road/usa.svg" alt="미국, 하와이와 알래스카는 축소 삽도">'+lines+pins,1100,705,"usa",B("west","서부")+B("alaska","알래스카")+(s.version>=3?B("rockies","로키"):""))+
       `<div class="r-panel"><div class="r-stops">${many(books.length,j=>B("pin:"+j,`${j+1} ${name(j)}`,j===i?"r-on":j<count()?"r-done":""))}</div>
       <div class="r-task">${opened?art("mark"+i):art("engine")}<div><small>${towns[i][1]} · ${towns[i][2]}　${opened?Math.min(65,s.progress-65*i)+"/65":"예정"}</small><h2>${townLabel(i)}</h2></div>${B("list","100도시")}</div>
       ${opened?`<div class="r-row">${B("citybook:"+i,"명소 수첩")+gold("visit:"+Math.min(now(),i*5+4),i<count()?"다시 방문":b.hub+" ›")}</div>`:
-        `<p>${i<books.length?name(i-1)+"에서 첫 운행을 마치면 열립니다.":"이번 노선은 피닉스까지예요. 다음 여정에서 만나요."}</p>`}</div>`;
+        `<p>${i<books.length?name(i-1)+"에서 첫 운행을 마치면 열립니다.":"이번 노선은 래피드시티까지예요. 다음 여정에서 만나요."}</p>`}</div>`;
   }
   function list(){
     return area(`<small>하와이와 알래스카는 별도 삽도입니다. 긴 점선은 본토와 알래스카를 잇는 환승 구간입니다.</small><h2>백 번째 소인까지</h2>`+
@@ -444,10 +466,11 @@ const roadView = (() => {
   }
   const seatPosition=i=>16+i*17;
   const coachesForTrip=[
-    [0,"01","우편칸","train"],[7,"07","침대칸","train"],
-    [11,"11","관측칸","aurora"],[16,"16","온실칸","garden"]
-  ];
-  const carCount=()=>coachesForTrip.filter(([min])=>count()>=min).length;
+    ["01","우편칸","train"],["07","침대칸","train"],
+    ["11","관측칸","aurora"],["16","온실칸","garden"],
+    ["21","현상칸","darkroom"],["26","기록칸","expedition"]
+  ].map((room,i)=>[M.coachStops[i],...room]);
+  const carCount=()=>M.coachStops.filter(min=>count()>=min).length;
   const seatRoom=seat=>Math.min(Math.floor(seat/5),carCount()-1);
   function train() {
     const n=count(), pos=chair<0?0:s.furniture.indexOf(chair);
@@ -464,15 +487,16 @@ const roadView = (() => {
         return `<div class="r-seat r-gift${item} r-style${s.finish[item]} ${chair===item?"r-chosen":""}" style="left:${n===6?12.5+i*15:seatPosition(i)}%">
           ${B("chair:"+item,art("gift"+item),"",books[item].gift)}</div>`;
       });
-      return `<div class="r-coach r-light${light}" style="left:${j*960}px">${art(background)}${seats}${prizes}
-       ${s.version===2&&s.lamps[j]>=0?`<div class="r-pendants">${art("lamp"+s.lamps[j]).repeat(2)}</div>`:""}
+      const coach=`<div class="r-coach r-light${light}" style="left:${j*960}px">${art(background)}${seats}${prizes}
+       ${s.version>=2&&s.lamps[j]>=0?`<div class="r-pendants">${art("lamp"+s.lamps[j]).repeat(2)}</div>`:""}
        ${d<0?"":`<div class="r-frame">${art(photo(d))}</div>`}<b>${number}　${label}</b></div>`;
+      return j===cabin?coach:coach.replaceAll("<img ",'<img loading="lazy" decoding="async" ');
     });
     return port(coaches,carCount()*960,480,"coach")+
-      `<div class="r-panel"><div class="r-row r-cars">${coachesForTrip.map(([min,,label],j)=>
+      `<div class="r-panel"><div class="r-row r-cars">${coachesForTrip.slice(0,s.version>=3?6:4).map(([min,,label],j)=>
         B("room:"+j,(min>n?min+"장 ":"")+label,cabin===j?"r-on":min>n?"r-locked-car":"")).join("")}</div>
-       <div class="r-row r-details">${B("lights","조명 · "+tag(s.lights[cabin]))}${s.version===2?B("shades","장식등"):""}${B("display",s.display[cabin]<0?"사진 걸기":"액자 교체")}</div>
-       ${n?`<div class="r-stops">${many(n,i=>B("chair:"+i,art("gift"+i)+books[i].gift,chair===i?"r-on":""))}</div>`:""}
+       <div class="r-row r-details">${B("lights","조명 · "+tag(s.lights[cabin]))}${s.version>=2?B("shades","장식등"):""}${B("display",s.display[cabin]<0?"사진 걸기":"액자 교체")}${n>=21?B("reel","사진첩"):""}</div>
+       ${n?`<div class="r-stops">${many(n,i=>B("chair:"+i,art("gift"+i).replace("<img ",'<img loading="lazy" ')+books[i].gift,chair===i?"r-on":""))}</div>`:""}
        ${chair>=0?`<div class="r-row">${B("finish",["황동","비취","자단"][s.finish[chair]]+" · 색 바꾸기")}${B("shift:-1","‹ 왼쪽")}${B("shift:1","오른쪽 ›")}</div><p>${books[chair].gift} · ${pos+1}번 자리　다른 가구를 누르면 서로 바뀌어요.</p>`:
        `<p>${n?"가구를 골라 위치와 색을 바꿔요. 한 도시의 세 코스를 모두 돌면 선반에 모형이 놓여요.":"호놀룰루에서 첫 운행을 마치면 우편 책상이 도착해요. 주민 의뢰로 사진도 걸어 보세요."}</p>`}</div>`;
   }
@@ -504,12 +528,34 @@ const roadView = (() => {
     ["장미 잎맥","펼친 책에 빠진 무늬를 왼쪽부터 하나씩 짝지어요.",["❀","❧","✤","❦"]],
     ["노선 시계","여행한 순서대로 소인을 눌러요. 마지막은 빛의 분침이에요.",[]]
   ];
+  function film(t) {
+    const solved=t.value.filter(v=>!v).length;
+    const strips=t.value.map((v,i)=>{
+      const pos=(i+v)%5*25;
+      return B("dial:"+i,`<span style="background-position:${pos}% center"></span><b>${v?"↻ "+(i+1):"✓"}</b>`,
+        !v?"r-fixed":peek&&i===t.hint?"r-want":"",(i+1)+"번 조각 "+(v?"돌리기":"완성"));
+    });
+    return area(`<small>제3막　·　밤기차 현상칸　${solved} / 5</small><h2>${name(c)}의 잃어버린 사진</h2>
+      <p>${t.done?"한 장의 풍경이 돌아왔어요. 첫 운행을 마치면 현상칸에 걸립니다.":"조각을 누르면 그 자리에 다음 풍경이 나타나요. 경계가 이어지면 아래에 ✓ 표시가 떠요."}</p>
+      <div class="r-film" style="--film:url(assets/road/wide${c}.webp)">${strips.join("")}</div>`+
+      (t.done?gold("solved","사진 인화하기"):
+        `<div class="r-row">${B("hint","힌트")}${B("restart","처음부터")}${B("scene","나중에")}</div>`));
+  }
+  function reel() {
+    const n=Math.min(10,count()-20);
+    return area(`<small>21 – 30　·　${n} / 10</small><h2>밤기차를 따라오는 발자국</h2>
+      <p>첫 운행을 마친 도시의 사진이에요. 한 장씩 펼쳐 두 손가락으로 확대해 보세요.</p>
+      ${B("room:4","현상칸으로","r-long")}
+      <div class="r-negatives">${many(n,i=>B("print:"+(i+20),
+        `<i style="background-position:${i%2*100}% ${Math.floor(i/2)*25}%"></i>${townLabel(i+20)}`))}</div>`);
+  }
   function trial() {
     const t=M.solve(a,s.moves), {kind:k,size:n,goal,value,seq}=t;
+    if(k===30) return film(t);
     const [title,instruction,options]=k<10?devices[k]:books[k].device;
     const label=(v,i)=>k===9?(v===n-1?"분침":name(v)):k===6&&i%2?["←","↑","→"][v]:options[v];
     const pattern=k===16?[...goal].reverse():goal;
-    const boxes=k===9||k===19?`<p>${value.map((v,i)=>label(v,i)).join(" → ")||(k===19?"첫 번째 꽃을 골라 주세요.":"첫 번째 소인을 골라 주세요.")}</p>`:
+    const boxes=k===9||k===19||k===29?`<p>${value.map((v,i)=>label(v,i)).join(" → ")||(k===29?"첫 번째 도시를 골라 주세요.":k===19?"첫 번째 꽃을 골라 주세요.":"첫 번째 소인을 골라 주세요.")}</p>`:
       k===7?`<h2>${"●".repeat(value.reduce((x,y)=>x+y+1,0))} / 6</h2>`:
       `<div class="r-dials">${pattern.map((v,i)=>`<b class="${k===1?"r-flash":""}" style="animation-delay:${i*.65}s">${label(v,i)}</b>`).join("")}</div>`;
     const controls=many(n,i=>{
@@ -552,13 +598,13 @@ const roadView = (() => {
       <p>${notice.first?b.ending:s.routes[c]===7?"세 코스를 모두 달렸어요. 기념 모형을 밤기차 선반에 올려 두었어요.":"다른 길도 달려 볼까요? 남은 코스에 별을 채워 보세요."}</p>
       ${notice.first?B("gift:"+c,art("gift"+c)+b.gift+"　·　배치하기 ›","r-place"):""}
       ${c===5?`<div class="r-row">${B("paint:0","황동 차체")}${B("paint:1","청록 차체")}</div>`:""}
-      ${gold("next",c===books.length-1?"두 번째 노선 완성 · 지도 보기":"다음 도시 · "+name(c+1))}<div class="r-row">${B("depart","다른 코스")}${B("train","밤기차")}</div>`);
+      ${gold("next",c===books.length-1?"세 번째 노선 완성 · 지도 보기":"다음 도시 · "+name(c+1))}<div class="r-row">${B("depart","다른 코스")}${B("train","밤기차")}${c>=20?B("reel","사진첩"):""}</div>`);
   }
 
   function handle(key){
     const [cmd,arg]=key.split(":"),i=Number(arg);
     switch(cmd){
-      case "plus":case "minus":case "fit":case "west":case "alaska": return zoom[cmd]();
+      case "plus":case "minus":case "fit":case "west":case "alaska":case "rockies": return zoom[cmd]();
       case "resume":return resume();
       case "options":case "list":case "shades":case "display":case "book":case "chain":case "trial":return go(cmd);
       case "leave":return leave();
@@ -570,6 +616,8 @@ const roadView = (() => {
       case "picture":case "panorama":case "photo":
         if(cmd==="photo") a=i;
         marks=cmd==="panorama"?"wide":"place";return go("picture");
+      case "reel":return go("reel");
+      case "print":c=i;a=5*i+4;marks="print";return go("picture");
       case "gallery":return go("book");
       case "ridePhoto":marks="ride";return go("picture");
       case "citybook":

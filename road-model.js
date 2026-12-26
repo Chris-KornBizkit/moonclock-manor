@@ -2,7 +2,8 @@
 
 // The manor and the train share one atomic save, never a board or an inventory.
 const roadModel = (() => {
-  const cities=20, total=cities*65;
+  const cities=30, total=cities*65;
+  const coachStops=[0,7,11,16,21,26];
   // Family numbers 11–13 are the original shared cloth, gear and wood bins.
   const common=f=>f>=11 && f<=13;
   const family=city=>city<10?city+1:city+4;
@@ -18,20 +19,22 @@ const roadModel = (() => {
     furniture:array(10,i=>i), finish:Array(10).fill(0), display:[-1,-1],
     lights:[0,0], run:null, moves:[]
   });
-  // Expand only once Seattle is complete. Keep old IDs, puzzle moves,
-  // paused trips, the first two coaches and the entire inventory intact.
+  // A save expands by one ten-city leg only after its last first ride.
+  // Existing folders, supply bins, coach choices and replays keep their IDs.
   function extend(s) {
-    if(s.version===1 && s.progress===650) {
-      for(let i=10;i<cities;i++) {
+    const first=s.version*10;
+    if(first<cities && s.progress===first*65) {
+      for(let i=first;i<first+10;i++) {
         s.routes.push(0);
         s.finish.push(0);
         s.furniture.push(i);
         for(let j=0;j<5;j++){s.jobs.push(false);s.looks.push(-1)}
       }
+      if(s.version===1) s.lamps=[-1,-1];
+      s.lamps.push(-1,-1);
       s.lights.push(0,0);
       s.display.push(-1,-1);
-      s.lamps=Array(4).fill(-1);
-      s.version=2;
+      s.version++;
     }
     return s;
   }
@@ -80,6 +83,7 @@ const roadModel = (() => {
   // Earlier stops introduce other devices from the mail train.
   function trial(a) {
     const city=Math.floor(a/5), act=a%5;
+    if(city>=20) return trailTrial(city,act);
     if(city>=10) return northernTrial(city,act);
     const kind=act===3?city:(city+[1,3,6][act])%10;
     const size=[4,3,3,4,5,4,4,3,4,act===3?10:4][kind];
@@ -115,6 +119,22 @@ const roadModel = (() => {
     if(!seq&&goal.every((x,i)=>x===start[i])) start[0]=(start[0]+1)%mod;
     return {kind,mod,seq,size,linked,start,goal};
   }
+  function trailTrial(city,act) {
+    // Five film strips rotate independently. A zero offset is in register.
+    if(act===2) return {
+      kind:30, size:5, mod:5, seq:false,
+      start:array(5,i=>(city*3+i*2+1)%5), goal:Array(5).fill(0)
+    };
+    const kind=act===3?city:20+(city-20+[2,5][act])%9;
+    const mod=[3,4,4,4,5,4,3,3,4,10][kind-20];
+    const seq=[21,24,25,28,29].includes(kind),linked=[20,23,26].includes(kind);
+    const size=seq?mod:4+(city+act)%2;
+    const start=array(size,i=>(city+i*3+act)%mod);
+    const goal=seq?array(size,i=>kind===29?i:(city+act+mod-i)%mod)
+      :array(size,i=>(city+2*i+act*2+1)%mod);
+    if(!seq&&goal.every((v,i)=>v===start[i])) start[0]=(start[0]+1)%mod;
+    return {kind,mod,seq,size,linked,start,goal};
+  }
   function solve(a,moves) {
     const t=trial(a);
     const value=t.seq?moves.slice():t.start.slice();
@@ -146,11 +166,11 @@ const roadModel = (() => {
   const lampReady=(s,i)=>i>=10 && i<cities && s.jobs.length>=5*(i+1) &&
     s.jobs.slice(5*i,5*i+5).every(Boolean);
   function valid(s) {
-    if(!s || ![1,2].includes(s.version) || typeof s.active!=="boolean") return false;
-    const legacy=s.version===1, limit=legacy?10:cities, stops=limit*5, rooms=legacy?2:4;
-    if(!range(s.progress,limit*65+1)||(!legacy&&s.progress<650)) return false;
+    if(!s || !Number.isInteger(s.version)||!range(s.version-1,cities/10) || typeof s.active!=="boolean") return false;
+    const legacy=s.version===1, limit=s.version*10, stops=limit*5, rooms=s.version*2;
+    if(!range(s.progress,limit*65+1)||s.progress<(limit-10)*65) return false;
     const n=count(s), a=current(s), at=s.progress%13, r=s.run;
-    const item=x=>x===0 || (range(x,240) && unit(x)>0 &&
+    const item=x=>x===0 || (range(x,(cities+4)*10) && unit(x)>0 &&
       (common(unit(x))||sourceCity(unit(x))<Math.min(limit,n+1)) && x%10>0 && x%10<=cap(unit(x)));
     if(!list(s.board,25,item) ||
        !list(s.looks,stops,(v,i)=>s.progress>=i*13+7?range(v,2):v===-1) ||
@@ -159,8 +179,8 @@ const roadModel = (() => {
        !list(s.furniture,limit,(v,i)=>i<n?range(v,n):v===i) || new Set(s.furniture).size!==limit ||
        !list(s.finish,limit,(v,i)=>range(v,i<n?3:1)) || !list(s.lights,rooms,v=>range(v,3)) ||
        !list(s.display,rooms,v=>v===-1 || (range(v,stops)&&s.jobs[v]))) return false;
-    if(!legacy && !list(s.lamps,4,(v,j)=>v===-1 ||
-      (range(v,limit)&&lampReady(s,v)&&n>=[0,7,11,16][j]))) return false;
+    if(!legacy && !list(s.lamps,rooms,(v,j)=>v===-1 ||
+      (range(v,limit)&&lampReady(s,v)&&n>=coachStops[j]))) return false;
     if(r!==null && !(r && range(r.city,limit) && range(r.route,3) && range(r.leg,5) &&
       (r.city<n || s.progress===r.city*65+64))) return false;
     if(!Array.isArray(s.moves)) return false;
@@ -170,5 +190,5 @@ const roadModel = (() => {
     return s.moves.length<=t.size*(t.seq?1:t.mod-1) &&
       s.moves.every((v,i)=>range(v,t.size) && (t.seq?v===t.goal[i]:s.moves.filter(x=>x===v).length<t.mod));
   }
-  return {lampReady,cities,total,extend,common,family,sourceCity,array,count,current,fresh,unit,cap,order,install,move,supply,solve,challenge,arrive,valid};
+  return {coachStops,lampReady,cities,total,extend,common,family,sourceCity,array,count,current,fresh,unit,cap,order,install,move,supply,solve,challenge,arrive,valid};
 })();

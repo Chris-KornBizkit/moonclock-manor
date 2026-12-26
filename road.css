@@ -290,3 +290,33 @@ body.r-away #game *,body.r-away #motes * {animation-play-state:paused!important}
   #road .r-map .r-pin[data-index="16"].r-small b {transform:translateY(16px)}
   #road .r-map .r-pin[data-index="16"].r-small b img {display:none}
 }
+
+/* The third leg shares a small proof sheet. Only the selected print loads in full. */
+#road .r-negatives {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+#road .r-negatives button {display:block;padding:5px 5px 9px;font-size:13px;background:#101a21;color:#ffe4af}
+#road .r-negatives i {display:block;aspect-ratio:2;margin-bottom:8px;border-radius:8px;background:url(assets/road/prints.webp) 0 0 / 200% 500%}
+#road .r-film {display:flex;margin:18px 0;border-block:6px dotted #b9a177;background:#061b28;box-shadow:0 0 0 5px #061b28}
+#road .r-film button {display:block;width:20%;border:0;padding:0;border-radius:0;background:none}
+#road .r-film button span {display:block;width:100%;aspect-ratio:2 / 5;background:var(--film) 0 0 / 500% 100%}
+#road .r-film button b {display:block;line-height:42px;border:1px solid #142c33;background:#254853;color:white}
+#road .r-film button.r-fixed b {color:#b5ffce;background:#146359}
+#road .r-film button.r-want b {background:#f5bc58;color:#291706}
+#road .r-device29 {display:grid;grid-template-columns:repeat(2,1fr)}
+#road .r-device29 button {min-height:42px;font-size:13px}
+#road .r-gift22,#road .r-gift27 {height:46%}
+#road .r-gift23,#road .r-gift29 {bottom:37%;height:33%}
+#road .r-train .r-cars:has([data-us="room:5"]) {display:grid;grid-template-columns:repeat(6,1fr)}
+#road .r-train .r-details button:first-child {flex:1.36}
+#road .r-zoom [data-us=rockies] {font-size:12px}
+#road .r-map .r-pin:is([data-index="20"],[data-index="23"],[data-index="24"],[data-index="26"],[data-index="28"],[data-index="29"]) b {left:auto;right:32px}
+@media (max-width:420px) {
+  #road .r-train .r-cars:has([data-us="room:5"]) {grid-template-columns:repeat(3,1fr)}
+  #road .r-train .r-details button {padding:3px 1px;font-size:11px}
+}
+#road .r-map .r-pin.r-junction b {left:auto;right:32px;transform:none;font-size:11px}
+#road .r-map .r-pin.r-junction i {width:18px;height:18px;font-size:10px}
+#road .r-map .r-pin.r-junction b img {height:18px;width:18px}
+#road .r-map .r-pin.r-inland button {transform:var(--shift,none)}
+@media(max-width:375px) {
+  #road .r-map .r-pin.r-junction b img {display:none}
+}
