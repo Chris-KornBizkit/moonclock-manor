@@ -33,21 +33,29 @@ const roadView = (() => {
     save();
     root.classList.toggle("r-failed",saveFailed);
   }
-  // Keep the next two story files out of the initial voyage. The route map
-  // can still draw every destination from the original coordinates.
+  // Locations are always on the atlas. Fetch each ten-city story only when
+  // needed, including the earlier stories when restoring a later journey.
   books.length=M.cities;
-  function chaptersAt(first) {
-    return wingFile(first===40?"road-south.js":"road-lakes.js").then(()=>{
-      const part=first===40?roadSouth:roadLakes;
+  const legs=[
+    [40,"road-south.js",()=>roadSouth],
+    [50,"road-lakes.js",()=>roadLakes],
+    [60,"road-glass.js",()=>roadGlass],
+    [70,"road-tide.js",()=>roadTide]
+  ];
+  function chaptersAt([first,file,get]) {
+    return wingFile(file).then(()=>{
+      const part=get();
       if(part.length!==10) throw Error("Incomplete chapter file");
       if(!books[first]) books.splice(first,10,...part);
     });
   }
   function waitingForChapters() {
-    const missing=[40,50].filter(i=>count()>=i&&!books[i]);
+    const missing=legs.filter(([i])=>count()>=i&&!books[i]);
     if(!missing.length) {
-      if((count()===39||count()===49)&&s.progress%65===64&&!books[count()+1])
-        chaptersAt(count()+1).catch(()=>{});
+      if(s.progress%65===64) {
+        const leg=legs.find(([i])=>count()+1===i&&!books[i]);
+        if(leg) chaptersAt(leg).catch(()=>{});
+      }
       return false;
     }
     const dialog=root, body=q("article");
@@ -122,17 +130,18 @@ const roadView = (() => {
     zoom?.destroy(); zoom=null;
     if(waitingForChapters()) return;
     root.classList.toggle("r-still",!state.motion);
-    const label=({map:"미국 순회",train:"나의 밤기차",book:"여행 수첩",options:"여행 설정",intro:"뉴욕행, 백 번째 소인",ride:"야간 운행",reward:"기념 소인",list:"백 도시 노선표",shades:"장식등 보관함",display:"객차 전시실",reel:"현상칸 사진첩",cabinet:"우편 서랍",reply:"도착한 답장",music:"밤기차 음반실",cockpit:"동력차 운전석"})[page]||townLabel(c);
-    const current=page==="chain"?"board":page==="list"?"map":["display","shades","reel","cabinet","reply","music","cockpit"].includes(page)?"train":page;
+    const label=({map:"미국 순회",train:"나의 밤기차",book:"여행 수첩",options:"여행 설정",intro:"뉴욕행, 백 번째 소인",ride:"야간 운행",reward:"기념 소인",list:"백 도시 노선표",shades:"장식등 보관함",display:"객차 전시실",reel:"현상칸 사진첩",cabinet:"우편 서랍",reply:"도착한 답장",music:"밤기차 음반실",cockpit:"동력차 운전석",exhibits:"밤기차 소장품"})[page]||townLabel(c);
+    const current=page==="chain"?"board":page==="list"?"map":["display","shades","reel","cabinet","reply","music","cockpit","exhibits"].includes(page)?"train":page;
     updateMarkup(q("header"),B("options",icon("settings"),"r-orb","설정 및 저택으로")+`<div><small>달태엽 저택　·　시즌 2</small><b>${label}</b></div>`+B("resume",s.run?"이어 타기":`☾ ${count()} / ${towns.length}`,"r-count","현재 목표"));
     updateMarkup(q("nav"),tabs.map(([key,symbol,title])=>B(key,(key==="scene"?art("engine"):key==="train"?art("gift0"):icon(symbol))+title,key===current?"r-on":"")).join(""));
     const article=q("article");
     article.className="r-"+page;
-    article.innerHTML=({intro,scene,map,train,book,board:bench,chain,options,trial,depart,ride,reward,list,shades,display,reel,cabinet,reply,music,cockpit,picture})[page]();
+    article.innerHTML=({intro,scene,map,train,book,board:bench,chain,options,trial,depart,ride,reward,list,shades,display,reel,cabinet,reply,music,cockpit,exhibits,picture})[page]();
     article.scrollTop=0;
     if(q(".r-port")) zoom=camera(q(".r-port"));
     if(page==="board") bindDrag();
     if(page==="train") {
+      q(".r-cars .r-on")?.scrollIntoView({inline:"center",block:"nearest"});
       const focus=chair>=0?chair:s.furniture[cabin*5];
       q('.r-stops [data-us="chair:'+focus+'"]')?.scrollIntoView({inline:"center",block:"nearest"});
     }
@@ -164,7 +173,8 @@ const roadView = (() => {
       2.03,1.54,1.54,1,1.51,1.54,1,1,1.51,1.51,
       1.51,1.53,1,1,1.53,1,2.29,2.29,2.29,1.51,
       1.53,1.51,2.29,1.51,1.51,2.29,1.51,1,2.03,1.51];
-    const h=id.startsWith("wide")?300:Math.round(600*(sizes[Number(id.slice(4,-1))]??1.51));
+    const city=Number(id.slice(4,-1));
+    const h=id.startsWith("wide")?300:Math.round(600*(city>=60?1.34:sizes[city]??1.51));
     return port(`<div class="r-shot ${tone(look)}" style="--bright:${.74+lvl*.26}">${art(id)}</div>${extra}`,600,h);
   }
   function actTitle(){
@@ -206,7 +216,8 @@ const roadView = (() => {
     } else if(k===12) {
       const t=a%5===4?null:M.trial(a);
       card=gold(t?"trial":"depart",!t?"첫 운행 · 코스 고르기":t.film?"사진 조각 맞추기":
-        t.letter?"편지의 주인 찾기":t.melody?"한 소절 연주하기":t.wires?"동력 회로 잇기":"장치 조정하기");
+        t.letter?"편지의 주인 찾기":t.melody?"한 소절 연주하기":t.wires?"동력 회로 잇기":
+        t.pane?"색유리 무늬 맞추기":t.beacon?"등대 신호 보내기":"장치 조정하기");
     } else card=gold("work",M.order(s).map(x=>itemArt(x)+itemName(x)).join(" + ")+"　합성 ›");
     const lvl=complete?1:k/13;
     const extra=complete&&a%5===4?`<div class="r-replay ${s.looks[a]?"r-cool":""}">${art("ride"+c)}</div>`:"";
@@ -239,7 +250,7 @@ const roadView = (() => {
         button.setAttribute("aria-pressed",String(active));
       }
     }
-    // Offset markers, not track coordinates, when neighboring towns are closer
+    // Offset markers on screen when neighboring towns are closer
     // than a button. Reset to the geographic positions as the map zooms in.
     const pinOffsets={22:[-5,4],23:[5,-4],24:[-4,5],25:[15,0],26:[-10,-3]};
     function paint(){
@@ -248,29 +259,37 @@ const roadView = (() => {
       if(!usa) return;
       world.style.setProperty("--inv",1/scale);
       const north=leg===1, trail=leg===2, east=leg===3;
+      const regional=(leg===6||leg===7)&&scale>min&&scale<=3.8&&x>=680&&x<=980&&y>=190&&y<=680;
       world.style.setProperty("--spread",clamp((4.2-scale)/1.7,0,1));
       for(const pin of pins) {
         const i=+pin.dataset.index, [,,,u,v]=towns[i];
         const near=Math.abs(u-x)*scale<width/2+90 && Math.abs(v-y)*scale<height/2+30;
+        // Keep the short Kentucky and Gulf legs clear of neighboring labels.
+        // Their tracks stay visible, and close zoom restores every nearby pin.
+        if(!near||(regional&&Math.floor(i/10)!==leg)){
+          if(!pin.hidden) pin.hidden=true;
+          continue;
+        }
         const coast=i<10&&scale>=.42&&(leg===0||scale>1.95);
         const inland=i>=10&&i<20&&scale>=.4&&(north||scale>1.36);
         const rocky=i>=20&&i<30&&scale>=.58&&(trail||scale>1.95);
         const plains=i>=30&&i<40&&scale>=.55&&(east||scale>1.95);
         const southern=i>=40&&i<50&&scale>=.53&&(leg===4||scale>2.5);
         const lakeside=i>=50&&i<60&&scale>=.50&&(leg===5||scale>2.5);
+        const eastern=i>=60&&i<80&&scale>min&&scale>=.62&&(Math.floor(i/10)===leg||scale>3.8);
         const selected=i===selectedCity&&(leg===Math.floor(i/10)||scale===min||scale>2.5);
         const endPoint=selected||i===99||i===9&&leg<2||i===0&&leg===0||i===19&&(north||trail)||i===29&&trail||i===39&&east;
         pin.classList.toggle("r-transfer",north&&i===9&&scale<1.8);
         pin.classList.toggle("r-junction",trail&&i===19&&scale<1.95);
-        const show=endPoint||scale>3.8||coast||inland||rocky||plains||southern||lakeside;
+        const show=endPoint||scale>3.8||coast||inland||rocky||plains||southern||lakeside||eastern;
         if(!rocky&&!plains&&i>=20&&i<40) {
           pin.style.removeProperty("--lift");
           pin.style.removeProperty("--shift");
         }
-        pin.hidden=!(near&&show);
+        if(pin.hidden===show) pin.hidden=!show;
         if(pin.hidden) continue;
-        pin.classList.toggle("r-label",endPoint||coast||inland||rocky||plains||southern||lakeside||scale>6);
-        pin.classList.toggle("r-small",southern||lakeside?scale<2:plains?scale<1.95:rocky?scale<2.7:(coast||inland)&&scale<1.65&&i!==0);
+        pin.classList.toggle("r-label",endPoint||coast||inland||rocky||plains||southern||lakeside||eastern||scale>6);
+        pin.classList.toggle("r-small",southern||lakeside||eastern?scale<2:plains?scale<1.95:rocky?scale<2.7:(coast||inland)&&scale<1.65&&i!==0);
         if(i===47) {
           // Put Lafayette's label halfway between Houston and Galveston.
           const lane=(19.5*scale-1)+"px";
@@ -321,6 +340,8 @@ const roadView = (() => {
       max=usa?9:coach?Math.max(2.6,min*4):Math.max(4,4*min);
       if(usa) {
         if(selectedCity>=books.length) fit();
+        else if(selectedCity>=70) shoreline();
+        else if(selectedCity>=60) glassway();
         else if(selectedCity>=50) lakes();
         else if(selectedCity>=40) south();
         else if(selectedCity>=30) plains();
@@ -341,6 +362,8 @@ const roadView = (() => {
     function plains(){region("plains");leg=3;focus(Math.min(width/397,height/376),558,275)}
     function south(){region("south");leg=4;focus(Math.min(width/374,height/300),602,500)}
     function lakes(){region("lakes");leg=5;focus(Math.min(width/370,height/356),711,352)}
+    function glassway(){region("glassway");leg=6;focus(Math.min(3.6,width/227,height/251),775,350)}
+    function shoreline(){region("shoreline");leg=7;focus(Math.min(width/360,height/225),816,543)}
     function alaska(){region("alaska");leg=1;focus(Math.min(width/214,height/160),154,591)}
     function scaleAt(f,u,v,dx=0,dy=0){
       const k=clamp(scale*f,min,max);
@@ -387,7 +410,7 @@ const roadView = (() => {
     return {
       plus:()=>scaleAt(1.4,width/2,height/2),
       minus:()=>scaleAt(1/1.4,width/2,height/2),
-      fit,west,alaska,rockies,plains,south,lakes,room,
+      fit,west,alaska,rockies,plains,south,lakes,glassway,shoreline,room,
       city:i=>focus(Math.max(2.2,scale),towns[i][3],towns[i][4]),
       destroy(){observer.disconnect();cancelAnimationFrame(frame);}
     };
@@ -512,7 +535,11 @@ const roadView = (() => {
       41:[9,-20],42:[-12,0],43:[-4,-6],44:[-1,12],45:[-7,-24],46:[-5,22],
       47:[0,12],48:[9,-36],49:[0,4],
       51:[-7,-12],52:[8,3],53:[5,9],54:[-13,-2],55:[-17,-10],
-      56:[-2,-17],57:[-9,2],58:[6,14],59:[7,34]
+      56:[-2,-17],57:[-9,2],58:[6,14],59:[7,34],
+      60:[0,-3],61:[16,-8],62:[-9,-12],63:[-20,1],64:[0,-1],
+      65:[0,11],66:[20,-6],67:[-10,-5],68:[-10,-3],69:[12,3],
+      70:[0,-8],71:[6,3],72:[-8,-4],73:[15,8],74:[18,11],
+      75:[6,3],76:[14,4],77:[0,-7],78:[-9,6],79:[14,-9]
     };
     const pins=towns.map(([ko,,,x,y],j)=>{
       const [dx,dy]=offsets[j]||[0,0];
@@ -521,13 +548,14 @@ const roadView = (() => {
         ${B("pin:"+j,`<i>${j<count()?"★":j+1}</i><b>${j<count()?art("mark"+j).replace("<img ",'<img loading="lazy" decoding="async" '):""}${ko}</b>`,"",townLabel(j))}</div>`;
     }).join("");
     const regions=B("west","서부")+B("alaska","알래스카")+(s.version>=3?B("rockies","로키"):"")+
-      (s.version>=4?B("plains","평원"):"")+(s.version>=5?B("south","남부"):"")+(s.version>=6?B("lakes","오대호"):"");
+      (s.version>=4?B("plains","평원"):"")+(s.version>=5?B("south","남부"):"")+(s.version>=6?B("lakes","오대호"):"")+
+      (s.version>=7?B("glassway","유리길"):"")+(s.version>=8?B("shoreline","남동부"):"");
     const strip=s.version>=5?`<div class="r-regions" role="group" aria-label="노선 확대">${regions}</div>`:"";
     return strip+port('<img src="assets/road/usa.svg" alt="미국, 하와이와 알래스카는 축소 삽도">'+lines+pins,1100,705,"usa",strip?"":regions)+
       `<div class="r-panel"><div class="r-stops">${many(books.length,j=>B("pin:"+j,`${j+1} ${name(j)}`,j===i?"r-on":j<count()?"r-done":""))}</div>
       <div class="r-task">${opened?art("mark"+i):art("engine")}<div><small>${towns[i][1]} · ${towns[i][2]}　${opened?Math.min(65,s.progress-65*i)+"/65":"예정"}</small><h2>${townLabel(i)}</h2></div>${B("list","100도시")}</div>
       ${opened?`<div class="r-row">${B("citybook:"+i,"명소 수첩")+gold("visit:"+Math.min(now(),i*5+4),i<count()?"다시 방문":b.hub+" ›")}</div>`:
-        `<p>${i<books.length?name(i-1)+"에서 첫 운행을 마치면 열립니다.":"이번 노선은 디트로이트까지예요. 다음 여정에서 만나요."}</p>`}</div>`;
+        `<p>${i<books.length?name(i-1)+"에서 첫 운행을 마치면 열립니다.":"이번 노선은 찰스턴까지예요. 다음 여정에서 만나요."}</p>`}</div>`;
   }
   function list(){
     return area(`<small>하와이와 알래스카는 별도 삽도입니다. 긴 점선은 본토와 알래스카를 잇는 환승 구간입니다.</small><h2>백 번째 소인까지</h2>`+
@@ -545,7 +573,7 @@ const roadView = (() => {
         if(j>now()) return `<div class="r-locked">${icon("lock")} ${i+1}막 · ${place}</div>`;
         return `<section>${B("photo:"+j,thumb(j)+`<span>${land}<small>${i+1}막 · ${place}</small></span>⌕`,"r-place")}
           <p>${talk} ${s.looks[j]===-1?"":clue}</p><div class="r-row">${B("visit:"+j,done?"풍경 꾸미기":"이어서 복원")}${done?(s.jobs[j]?B("frame:"+j,"액자 전시"):gold("job:"+j,"주민 의뢰")):""}</div></section>`;
-      }).join("")+(s.routes[c]?`<p>${b.ending}</p>${c>=50?B("cockpit","동력차 · "+b.module,"r-long"):c>=40?B("music:"+(c-40),"♪ "+b.sound,"r-long"):c>=30?B("read:"+(c-30),"도착한 답장 읽기","r-long"):""}${gold("depart",b.ride+"　"+routeCount(s.routes[c])+" / 3")}`:"")+
+      }).join("")+(s.routes[c]?`<p>${b.ending}</p>${c>=60?B("exhibit:"+c,(c<70?"색유리 · "+b.pane:"바다 진열장 · "+b.shell),"r-long"):c>=50?B("cockpit","동력차 · "+b.module,"r-long"):c>=40?B("music:"+(c-40),"♪ "+b.sound,"r-long"):c>=30?B("read:"+(c-30),"도착한 답장 읽기","r-long"):""}${gold("depart",b.ride+"　"+routeCount(s.routes[c])+" / 3")}`:"")+
       `<p>도시의 실제 명소와 근교를 바탕으로 그린 여행 풍경입니다. 건물의 배치와 놀이기구는 이야기 속 상상입니다.</p><a target="_blank" rel="noopener noreferrer" href="${b.guide}">${name(c)} 관광 안내 ↗</a>`);
   }
   const seatPosition=i=>16+i*17;
@@ -555,7 +583,9 @@ const roadView = (() => {
     ["21","현상칸","darkroom"],["26","기록칸","expedition"],
     ["31","방송칸","radio"],["36","분류칸","sorting"],
     ["41","연주칸","concert"],["46","전파칸","signal"],
-    ["51","녹음칸","studio"],["56","공작칸","workshop"]
+    ["51","녹음칸","studio"],["56","공작칸","workshop"],
+    ["61","유리공방","glazier"],["66","빛정원","sunroom"],
+    ["71","등대칸","lantern"],["76","항해칸","clipper"]
   ].map((room,i)=>[M.coachStops[i],...room]);
   const carCount=()=>M.coachStops.filter(min=>count()>=min).length;
   const seatRoom=seat=>Math.min(Math.floor(seat/5),carCount()-1);
@@ -565,6 +595,7 @@ const roadView = (() => {
       const [,number,label,background]=coachesForTrip[j];
       const d=s.display[j], light=s.lights[j], letter=s.version>=4?s.letters[j]:-1;
       const track=s.version>=5?s.tracks[j]:-1;
+      const pane=s.version>=7?s.panes[j]:-1, shell=s.version>=8?s.shells[j]:-1;
       const prizes=many(5,i=>{
         const city=5*j+i;
         return s.routes[city]===7?`<div class="r-trophy" style="left:${seatPosition(i)}%">${art("mark"+city)}</div>`:"";
@@ -575,17 +606,20 @@ const roadView = (() => {
         return `<div class="r-seat r-gift${item} r-style${s.finish[item]} ${chair===item?"r-chosen":""}" style="left:${n===6?12.5+i*15:seatPosition(i)}%">
           ${B("chair:"+item,art("gift"+item),"",books[item].gift)}</div>`;
       });
-      const coach=`<div class="r-coach r-light${light} r-trim${s.version>=6?s.engine.trim:0}" style="left:${j*960}px">${art(background)}${seats}${prizes}
+      const coach=`<div class="r-coach r-light${light} r-trim${s.version>=6?s.engine.trim:0}" style="left:${j*960}px">${art(background)}
+       ${pane<0?"":`<div class="r-window">${art("pane"+(60+pane))}</div>`}
+       ${seats}${prizes}
+       ${shell<0?"":`<div class="r-miniature ${s.beacon?"r-lit":""}">${art("shell"+(70+shell))}</div>`}
        ${s.version>=2&&s.lamps[j]>=0?`<div class="r-pendants">${art("lamp"+s.lamps[j]).repeat(2)}</div>`:""}
        ${letter<0?"":B("wall:"+j,art("mark"+(letter+30)),"r-letter",name(30+letter)+" 답장 읽기")}
        ${d<0?"":`<div class="r-frame">${art(photo(d))}</div>`}<b>${number}　${label}${track<0?"":"　♫"}</b></div>`;
       return j===cabin?coach:coach.replaceAll("<img ",'<img loading="lazy" decoding="async" ');
     });
     return port(coaches,carCount()*960,480,"coach")+
-      `<div class="r-panel ${n>=40?"r-express":""}"><div class="r-row r-cars">${coachesForTrip.slice(0,Math.max(4,s.lights.length)).map(([min,,label],j)=>
+      `<div class="r-panel ${n>=60?"r-express r-night":n>=40?"r-express":""}"><div class="r-row r-cars">${coachesForTrip.slice(0,Math.max(4,s.lights.length)).map(([min,,label],j)=>
         B("room:"+j,(min>n?min+"장 ":"")+label,cabin===j?"r-on":min>n?"r-locked-car":"")).join("")}</div>
        <div class="r-row r-details">${B("lights",(n>=41?"":"조명 · ")+tag(s.lights[cabin]))}${s.version>=2?B("shades","장식등"):""}${B("display",n>=41?"액자":s.display[cabin]<0?"사진 걸기":"액자 교체")}${n>=21?B("reel","사진첩"):""}${n>=31?B("cabinet","우편함","r-mail-btn","우편 서랍"):""}
-       ${n>=41?B("music",s.tracks[cabin]===-1?"음반실":"♫ 선곡"):""}${n>=51?B("cockpit","운전석"):""}</div>
+       ${n>=41?B("music",s.tracks[cabin]===-1?"음반실":"♫ 선곡"):""}${n>=51?B("cockpit","운전석"):""}${n>=61?B(n>=71?"tide":"glass","소장품","r-show-btn"):""}</div>
        ${n?`<div class="r-stops">${many(n,i=>B("chair:"+i,art("gift"+i).replace("<img ",'<img loading="lazy" ')+books[i].gift,chair===i?"r-on":""))}</div>`:""}
        ${chair>=0?`<div class="r-row">${B("finish",["황동","비취","자단"][s.finish[chair]]+" · 색 바꾸기")}${B("shift:-1","‹ 왼쪽")}${B("shift:1","오른쪽 ›")}</div><p>${books[chair].gift} · ${pos+1}번 자리　다른 가구를 누르면 서로 바뀌어요.</p>`:
        `<p>${n?"가구를 골라 위치와 색을 바꿔요. 한 도시의 세 코스를 모두 돌면 선반에 모형이 놓여요.":"호놀룰루에서 첫 운행을 마치면 우편 책상이 도착해요. 주민 의뢰로 사진도 걸어 보세요."}</p>`}</div>`;
@@ -595,7 +629,7 @@ const roadView = (() => {
       const i=k+10, ready=M.lampReady(s,i), done=s.jobs.slice(i*5,i*5+5).filter(Boolean).length;
       const action=ready?"hang:"+i:"citybook:"+i;
       if(i>count()) return "";
-      return B(action,art("lamp"+i)+`<span>${name(i)}<small>${ready?"장식등":("주민 의뢰 "+done+" / 5")}</small></span>${s.lamps[cabin]===i?"사용 중":ready?"달기":"수첩 ›"}`,"r-place");
+      return B(action,art("lamp"+i).replace("<img ",'<img loading="lazy" decoding="async" ')+`<span>${name(i)}<small>${ready?"장식등":("주민 의뢰 "+done+" / 5")}</small></span>${s.lamps[cabin]===i?"사용 중":ready?"달기":"수첩 ›"}`,"r-place");
     });
     return area(`<h2>${coachesForTrip[cabin][2]} 장식등</h2><p>11장부터 한 도시의 주민 의뢰 다섯 건을 마치면 두 개 한 쌍의 장식등을 받아요. 각 칸에 자유롭게 달 수 있어요.</p>
       <div class="r-row">${B("train","기차로")}${B("hang:-1","장식등 내리기")}</div>${lamps}`);
@@ -680,6 +714,7 @@ const roadView = (() => {
     };
     return area(`<p>첫 운행을 마친 도시의 사진이에요. 한 장씩 펼쳐 두 손가락으로 확대해 보세요.</p>
       ${B("room:4","현상칸으로","r-long")}
+      ${prints(70,"등대지기의 첫 휴일","prints7")}${prints(60,"유리길의 두 번째 종","prints6")}
       ${prints(50,"강물에서 오대호로","prints5")}${prints(40,"남쪽 밤의 합주","prints4")}
       ${prints(30,"평원의 배달부들","prints3")}${prints(20,"밤기차를 따라오는 발자국","prints")}`);
   }
@@ -782,12 +817,61 @@ const roadView = (() => {
         ${B("citybook:"+i,thumb(5*i+4)+`<span>${b.module}<small>${townLabel(i)}　·　설치 완료</small></span>›`,"r-place")}
         <p>${b.memory}</p></section>`})}`);
   }
+  function lightTrial(t){
+    const panes=t.pane;
+    const title=panes?books[c].pane:books[c].shell;
+    const matches=t.value.filter((v,i)=>v===t.goal[i]).length;
+    const gesture=panes?
+      "가로줄을 누르면 유리가 오른쪽으로 밀려요. 그림을 이어 세 줄에 ✓를 모으세요.":
+      "누른 등과 상하좌우가 함께 바뀌어요. 금빛 테두리 안에만 불을 켜세요.";
+    const board=panes?
+      `<div class="r-bands" style="--pane:url(assets/road/pane${c}.webp)">${many(3,i=>
+        B("dial:"+i,`<i style="background-position:${25*t.value[i]}% ${i*50}%"></i><b>${t.value[i]?"›":"✓"}</b>`,
+          peek&&t.hint===i?"r-want":!t.value[i]?"r-fixed":"",(i+1)+"번째 줄 "+(t.value[i]?"오른쪽으로":"완성")))}</div>`:
+      `<div class="r-beacons">${many(9,i=>
+        B("dial:"+i,`<i>${t.value[i]?"✦":""}</i>${t.goal[i]===t.value[i]?"<b>✓</b>":""}`,
+          [t.value[i]?"r-lit":"",t.goal[i]?"r-target":"",peek&&t.hint===i?"r-want":""].join(" "),
+          (i+1)+"번 "+(t.value[i]?"켜짐":"꺼짐")+" · 목표 "+(t.goal[i]?"켜기":"끄기")))}</div>`;
+    return area(`<small>제3막　·　${panes?"색유리 공방":"등대 신호"}　${matches} / ${t.size}</small>
+      <h2>${title}</h2><p>${gesture}</p>${board}
+      ${t.done?gold("solved",panes?"유리창에 빛 비추기":"등대에 신호 보내기"):
+        `<div class="r-row">${B("hint","힌트")}${B("restart","처음부터")}${B("scene","나중에")}</div>`}`);
+  }
+
+  // Each coach has its own glass window and its own independent sea keepsake.
+  let exhibit;
+  const specimen=i=>i<70?"pane":"shell";
+  function exhibits(){
+    const glass=exhibit<70, base=glass?60:70, key=specimen(base);
+    const b=books[exhibit], n=Math.min(10,count()-base);
+    const installed=s[key+"s"][cabin], selected=installed===exhibit-base;
+    const options=many(10,i=>{
+      const id=base+i;
+      if(i>=n) return `<i>${id+1}</i>`;
+      return B("exhibit:"+id,art(key+id)+(i===installed?"<b>✓</b>":""),
+        id===exhibit?"r-on":"",townLabel(id)+" · "+books[id][key]);
+    });
+    const reveal=glass?"열 장의 무늬를 겹치니 야간 근무자 열차의 출발 시각이 보여요. 자정에서 스무 분 뒤예요.":
+      s.beacon?"등대 불빛에 금빛 톱니바퀴가 반짝여요. 상자에 찍힌 소인을 따라 샬럿으로 가요.":"열 가지 기념품을 모았어요. 등대지기에게 마지막 신호를 보내 보세요.";
+    return area(`<div class="r-row r-exhibit-nav">${B("glass","색유리",glass?"r-on":"")}${count()>=71?B("tide","바다 진열장",glass?"":"r-on"):""}${B("train","객차로")}</div>
+      <div class="r-banner r-exhibit-cover ${glass?"":s.beacon?"r-shine":"r-dim"}">${art(glass?"glassbell":"coastlight")}
+        <b>${glass?"야간 시간표":"찰스턴 등대"}　·　${n} / 10</b></div>
+      <div class="r-collection">${options}</div>
+      <div class="r-showpiece">${art(key+exhibit)}
+        <div><small>${townLabel(exhibit)}</small><h2>${b[key]}</h2></div></div>
+      ${gold("mount:"+exhibit,coachesForTrip[cabin][2]+(selected?"에서 내리기":glass?" 창문에 달기":"에 전시하기"))}
+      <p>${b.memory}</p>
+      ${n===10?`<section><small>${glass?"0시 20분　·　두 번째 출발":"마지막 등대"}</small><p>${reveal}</p>
+        ${glass?"":gold("light",s.beacon?"다시 신호 보내기":"등대 불 밝히기")}</section>`:""}
+      ${B("citybook:"+exhibit,name(exhibit)+" 수첩 보기","r-long")}`);
+  }
   function trial() {
     const t=M.solve(a,s.moves), {kind:k,size:n,goal,value,seq}=t;
     if(t.film) return film(t);
     if(t.letter) return correspondence(t);
     if(t.melody) return musicTrial(t);
     if(t.wires) return wiring(t);
+    if(t.pane||t.beacon) return lightTrial(t);
     const [title,instruction,options]=k<10?devices[k]:books[k].device;
     const label=(v,i)=>k===9?(v===n-1?"분침":name(v)):k===6&&i%2?["←","↑","→"][v]:options[v];
     const pattern=k===16||k===35?[...goal].reverse():goal;
@@ -834,14 +918,30 @@ const roadView = (() => {
       <p>${notice.first?b.ending:s.routes[c]===7?"세 코스를 모두 달렸어요. 기념 모형을 밤기차 선반에 올려 두었어요.":"다른 길도 달려 볼까요? 남은 코스에 별을 채워 보세요."}</p>
       ${notice.first?B("gift:"+c,art("gift"+c)+b.gift+"　·　배치하기 ›","r-place"):""}
       ${c===5?`<div class="r-row">${B("paint:0","황동 차체")}${B("paint:1","청록 차체")}</div>`:""}
-      ${gold("next",c===books.length-1?"여섯 번째 노선 완성 · 지도 보기":"다음 도시 · "+name(c+1))}<div class="r-row">${B("depart","다른 코스")}${B("train","밤기차")}${c>=50?B("cockpit","운전석"):c>=40?B("music:"+(c-40),"음반실"):c>=30?B("read:"+(c-30),"답장 읽기"):c>=20?B("reel","사진첩"):""}</div>`);
+      ${gold("next",c===books.length-1?"여덟 번째 노선 완성 · 지도 보기":"다음 도시 · "+name(c+1))}<div class="r-row">${B("depart","다른 코스")}${B("train","밤기차")}${c>=60?B("exhibit:"+c,c<70?"색유리":"진열장"):c>=50?B("cockpit","운전석"):c>=40?B("music:"+(c-40),"음반실"):c>=30?B("read:"+(c-30),"답장 읽기"):c>=20?B("reel","사진첩"):""}</div>`);
   }
 
   function handle(key){
     const [cmd,arg]=key.split(":"),i=Number(arg);
     switch(cmd){
-      case "plus":case "minus":case "fit":case "west":case "alaska":case "rockies":case "plains":case "south":case "lakes": return zoom[cmd]();
+      case "plus":case "minus":case "fit":case "west":case "alaska":case "rockies":case "plains":case "south":case "lakes":case "glassway":case "shoreline": return zoom[cmd]();
       case "retryBook":return draw();
+      case "glass":case "tide":{
+        const glass=cmd==="glass", base=glass?60:70;
+        const chosen=(glass?s.panes:s.shells)[cabin];
+        exhibit=chosen<0?Math.min(base+9,count()-1):base+chosen;
+        return go("exhibits");
+      }
+      case "exhibit":exhibit=i;return go("exhibits");
+      case "mount":{
+        const slots=s[specimen(i)+"s"];
+        slots[cabin]=slots[cabin]===i%10?-1:i%10;
+        persist();play([523,784]);return go("train");
+      }
+      case "light":
+        if(count()<80) return;
+        s.beacon=true;persist();draw();play([523,659,784,1046],.56,.21);
+        return say("등대지기에게 답장이 왔어요. 다음 역은 샬럿입니다.");
       case "music":
         record=i>=0?i:s.tracks[cabin]>=0?s.tracks[cabin]:Math.min(9,count()-41);
         return go("music");
@@ -853,13 +953,13 @@ const roadView = (() => {
       case "trim":s.engine.trim=(s.engine.trim+1)%3;persist();return draw();
       case "whistle":s.engine.whistle=(s.engine.whistle+1)%3;persist();whistle();return draw();
       case "signal":
-        whistle();return say("달태엽 동력차 출발 · 다음 역은 털리도입니다.");
+        whistle();return say("달태엽 동력차 출발 · 다음 역은 "+name(count())+"입니다.");
       case "ignite":
         if(count()<60||s.engine.started) return;
         if(ignition===2) whistle();else play([330,440+ignition*55]);
         if(++ignition===4) {
           ignition=0;s.engine.started=true;persist();play([392,494,587,659,784],.48,.18);
-          say("달태엽 동력차 출발 · 다음 역은 털리도입니다.");
+          say("달태엽 동력차 출발 · 다음 역은 "+name(count())+"입니다.");
         }
         return draw();
       case "resume":return resume();

@@ -2,8 +2,8 @@
 
 // The manor and the train share one atomic save, never a board or an inventory.
 const roadModel = (() => {
-  const cities=60, total=cities*65;
-  const coachStops=[0,7,11,16,21,26,31,36,41,46,51,56];
+  const cities=80, total=cities*65;
+  const coachStops=[0,7,11,16,21,26,31,36,41,46,51,56,61,66,71,76];
   // Family numbers 11–13 are the original shared cloth, gear and wood bins.
   const common=f=>f>=11 && f<=13;
   const family=city=>city<10?city+1:city+4;
@@ -38,9 +38,13 @@ const roadModel = (() => {
       if(first===30) s.letters=Array(s.lights.length).fill(-1);
       if(first>=40) s.letters.push(-1,-1);
       if(first===40) s.tracks=Array(s.lights.length).fill(-1);
-      if(first===50) {
-        s.tracks.push(-1,-1);
-        s.engine={trim:0,whistle:0,started:false};
+      if(first>=50) s.tracks.push(-1,-1);
+      if(first===50) s.engine={trim:0,whistle:0,started:false};
+      if(first===60) s.panes=Array(s.lights.length).fill(-1);
+      if(first===70) {
+        s.panes.push(-1,-1);
+        s.shells=Array(s.lights.length).fill(-1);
+        s.beacon=false;
       }
     }
     return s;
@@ -181,13 +185,37 @@ const roadModel = (() => {
     return {kind:61, wires, path, mod:4, size:9, seq:false, goal:Array(9).fill(0),
       start:array(9,i=>(city*3+i*(city%3+1)+Math.floor(i/3))%4)};
   }
+  // Rotating a band four times restores its original horizontal offset.
+  function paneTrial(city) {
+    const n=city-60;
+    return {kind:80,pane:true,mod:4,size:3,seq:false,goal:[0,0,0],
+      start:[n===9?3:1+n%3,1+Math.floor(n/3)%3,1+(n+Math.floor(n/3)+1)%3]};
+  }
+  // A lamp switches together with its orthogonal neighbors. Each press is
+  // reversible, so any intermediate board retains a path back to the signal.
+  function flash(grid,i) {
+    for(const k of [i,i-3,i+3,i-1,i+1])
+      if(k>=0 && k<9 && Math.abs(k%3-i%3)<=1) grid[k]^=1;
+  }
+  function beaconTrial(city) {
+    const n=city-70;
+    const goal=[186,341,365,273,170,325,495,238,381,511][n];
+    const presses=[5,130,84,276,195,85,302,397,119,471][n];
+    const bits=v=>array(9,i=>(v>>i)&1);
+    const start=bits(goal);
+    const plan=bits(presses);
+    plan.forEach((lit,i)=>{if(lit) flash(start,i)});
+    return {kind:81,beacon:true,mod:2,size:9,seq:false,goal:bits(goal),start,plan};
+  }
   function easternTrial(city,act) {
     if(act===1) return filmTrial(city);
     if(act===2) {
+      if(city>=70) return beaconTrial(city);
+      if(city>=60) return paneTrial(city);
       if(city>=50) return wireTrial(city);
       return {kind:60, melody:true, size:5, mod:5, seq:true, start:[], goal:scores[city-40]};
     }
-    const base=city<50?40:50;
+    const base=Math.floor(city/10)*10;
     const kind=act===3?city:base+(city-base+3+Math.floor(city/10))%9;
     const j=kind-base, mod=[4,4,3,5,3,4,3,4,3,10][j];
     const seq=[1,3,5,7,9].includes(j), linked=[0,4,8].includes(j);
@@ -201,6 +229,11 @@ const roadModel = (() => {
   function solve(a,moves) {
     const t=trial(a);
     const value=t.seq?moves.slice():t.start.slice();
+    if(t.beacon) {
+      for(const i of moves){flash(value,i);t.plan[i]^=1}
+      const next=t.goal.findIndex((v,i)=>v!==value[i]);
+      return {...t,value,next,done:next<0,hint:t.plan.indexOf(1)};
+    }
     if(!t.seq) for(const i of moves) {
       value[i]=(value[i]+1)%t.mod;
       if(t.linked&&i+1<t.size) value[i+1]=(value[i+1]+1)%t.mod;
@@ -254,6 +287,11 @@ const roadModel = (() => {
       if(!e||!range(e.trim,3)||!range(e.whistle,3)||typeof e.started!=="boolean"||
         (n<51&&(e.trim||e.whistle))||(n<60&&e.started)) return false;
     }
+    const decoration=(slots,first)=>list(slots,rooms,(id,j)=>id===-1||
+      (range(id,10)&&first+id<=n&&n>=coachStops[j]));
+    if(s.version>=7&&!decoration(s.panes,61)) return false;
+    if(s.version>=8&&(!decoration(s.shells,71)||typeof s.beacon!=="boolean"||
+      (s.beacon&&n<80))) return false;
     if(r!==null && !(r && range(r.city,limit) && range(r.route,3) && range(r.leg,5) &&
       (r.city<n || s.progress===r.city*65+64))) return false;
     if(!Array.isArray(s.moves)) return false;
