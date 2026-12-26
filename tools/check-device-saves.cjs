@@ -77,3 +77,50 @@ for (const raw of devices) {
 }
 assert.equal(ids.size, 3);
 console.log("Device saves passed: guest originals, three slots, tab conflicts, quota, offline edits, imports and logout.");
+
+// Three separate installations start with their own linked game. The shared
+// slot is a new working copy, never an in-place edit of any original.
+for (const raw of devices) {
+  const { tab, localStorage } = browser(raw);
+  const old = tab();
+  old.read();
+  const original = old.create("owner", "기존 기기", raw);
+  old.select(original, true);
+  const game = tab();
+  assert.equal(game.read(), raw);
+  const first = { raw: devices[2], revision: 1, synced: 1, dirty: false, name: "PC" };
+  localStorage.full = true;
+  assert.throws(() => game.adopt("owner", null, first), /quota/);
+  assert.equal(tab().read(), raw);
+  localStorage.full = false;
+  game.adopt("owner", null, first);
+  assert.equal(tab().read(), devices[2]);
+  assert.equal(game.shared("other"), null);
+  const clean = game.slot();
+  game.write("offline move");
+  assert.throws(() => game.adopt("owner", clean, first), /changed/);
+  const sent = game.slot();
+  game.write("another move");
+  assert.notEqual(game.slot().draft, sent.draft);
+  game.acknowledge(sent, 2, 4);
+  assert.equal(game.slot().dirty, true);
+  assert.equal(game.slot().raw, "another move");
+  game.acknowledge(game.slot(), 3, 5);
+  game.adopt("owner", game.slot(), { ...first, revision: 4, raw: "phone update" });
+  assert.equal(tab().read(), "phone update");
+  game.replace("restored game");
+  const next = tab();
+  assert.equal(next.read(), "restored game");
+  assert.ok(next.slot().replace && next.slot().dirty);
+  assert.equal(next.slot().revision, 4);
+  assert.ok(next.list("owner").some(s => s.preserved && s.raw === "phone update"));
+  assert.equal(next.list("owner").find(s => s.id === original.id).raw, raw);
+  next.select(null);
+  const guest = tab();
+  assert.equal(guest.read(), raw);
+  assert.equal(guest.shared("owner").raw, "restored game");
+  guest.adopt("other", null, { ...first, raw: "different account" });
+  assert.equal(tab().read(), "different account");
+  assert.equal(guest.shared("owner").raw, "restored game");
+}
+console.log("Shared saves passed: three originals, offline races, recovery, account switching and quota.");

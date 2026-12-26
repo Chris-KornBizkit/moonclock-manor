@@ -2,17 +2,17 @@
 
 const cloudSaves = (() => {
   const vault = deviceSaves;
-  let client, timer, sending, failure = "", view, paused = false;
+  let client, timer, sending, watch, retry, view, pending, failure = "", leaving = false, lastPush = 0;
   const enabled = () => navigator.onLine !== false;
   const escape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
   const time = stamp => new Date(stamp).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" });
   const button = (cmd, text, style = "primary") => `<button data-slot="${cmd}" class="${style}">${text}</button>`;
   const files = '<button data-action="transfer" class="save-files">저장 파일 내려받기 · 불러오기</button>';
   const visible = node => node && popup.open && node.isConnected;
-  const conflict = "두 곳의 기록이 달라졌어요. 양쪽 기록을 유지하려면 새 저장 칸에 보관해 주세요.";
+  const conflict = "다른 기기에서 먼저 저장했어요. 이 기기에서 진행한 내용은 ‘동시 진행’으로 따로 보관했어요.";
 
   async function connect() {
-    if (!client) client = await import("./cloud-store.mjs?v=30");
+    if (!client) client = await import("./cloud-store.mjs?v=31");
     await client.ready();
     return client;
   }
@@ -21,7 +21,7 @@ const cloudSaves = (() => {
     if (error.message === "conflict") return conflict;
     if (error.message === "account") return "이 기록을 연결한 Google 계정으로 로그인해 주세요.";
     if (error.message === "invalid") return "기록을 확인할 수 없어 불러오지 않았어요. 현재 기록은 그대로예요.";
-    if (error.message === "stale") return "다른 탭에서 기록을 바꿨어요. 새로고침한 뒤 다시 확인해 주세요.";
+    if (["changed", "stale"].includes(error.message)) return "다른 탭에서 기록을 바꿨어요. 새로고침한 뒤 다시 확인해 주세요.";
     if (error.name === "QuotaExceededError") return "기기 저장 공간이 부족해요. 현재 기록을 파일로 내려받아 주세요.";
     if (error.code === "auth/popup-closed-by-user" || error.code === "auth/cancelled-popup-request") return "로그인을 취소했어요.";
     if (error.code === "auth/popup-blocked") return "기본 브라우저에서 이 사이트의 팝업을 허용한 뒤 다시 시도해 주세요.";
@@ -50,11 +50,11 @@ const cloudSaves = (() => {
     const slot = vault.slot();
     if (unreadableSave !== null || saveFailed) return "기기 저장 상태를 확인해 주세요.";
     if (!slot) return "이 브라우저에만 저장 중";
+    if (!enabled()) return "오프라인 · 연결되면 자동으로 동기화해요.";
     if (failure) return failure;
-    if (!enabled()) return "오프라인 · 연결되면 자동으로 다시 시도해요.";
-    if (sending) return "Google 계정에 저장하고 있어요…";
-    if (slot.dirty) return "기기 저장 완료 · 계정 저장 대기 중";
-    return "계정 저장 완료 · " + time(slot.synced);
+    if (sending) return "계정과 동기화 중…";
+    if (slot.dirty || !slot.shared) return "기기 저장 완료 · 동기화 대기 중";
+    return "동기화 완료 · " + time(slot.synced);
   }
 
   function refresh() {
@@ -62,51 +62,156 @@ const cloudSaves = (() => {
     if (line) line.textContent = status();
   }
 
-  // Coalesce rapid merges, but don't keep postponing a busy player's backup.
-  function schedule(delay = 12000) {
-    if (!vault.slot()?.dirty || timer || sending || paused || !enabled()) return;
-    timer = setTimeout(() => flush().catch(() => {}), delay);
+  function checkUser(uid) {
+    vault.check();
+    if (leaving || !uid || client.user()?.uid !== uid) throw Error("account");
   }
 
-  function flush() {
-    clearTimeout(timer);
-    timer = null;
+  // Seed once, by server timestamp rather than the clock of the device that
+  // happened to sign in. The originals are never updated by this client.
+  async function firstGame(uid) {
+    const local = vault.slot();
+    const items = (await client.list(uid)).sort((a,b) => b.synced - a.synced);
+    for (const item of items) {
+      const newest = local?.id === item.id && local.dirty && local.revision === item.revision;
+      const raw = newest ? local.raw : item.raw;
+      try { await verify(raw); return raw; }
+      catch (e) { if (e.message !== "invalid") throw e; }
+    }
+    if (items.length || unreadableSave !== null || saveFailed) throw Error("invalid");
+    const raw = local?.uid === uid ? local.raw : serializeGame();
+    await verify(raw);
+    return raw;
+  }
+
+  function defaultName() {
+    if (/iPad|Tablet/.test(navigator.userAgent)) return "태블릿";
+    return /Mobile|Android/.test(navigator.userAgent) ? "휴대폰" : "컴퓨터";
+  }
+
+  function stopWatch() {
+    watch?.();
+    watch = null;
+    pending = null;
+  }
+
+  function listen(uid) {
+    if (watch || leaving || document.hidden || !enabled() || !vault.slot()?.shared) return;
+    watch = client.watch(uid, remote => {
+      if (!remote || remote.revision <= vault.slot().revision || !vault.current()) return;
+      // An event can arrive before the acknowledgement of our own transaction.
+      pending = remote;
+      if (!sending) runSync().catch(() => {});
+    }, () => {
+      stopWatch();
+      retryLater();
+    });
+  }
+
+  async function reconcile(uid, boot) {
+    checkUser(uid);
+    const active = vault.slot();
+    const local = vault.shared(uid);
+    const name = local?.name || (active?.uid === uid && active.name) || defaultName();
+    let remote = pending;
+    pending = null;
+    if (local?.dirty) {
+      await verify(local.raw);
+      checkUser(uid);
+      lastPush = Date.now();
+      remote = await client.publish(local);
+      checkUser(uid);
+      if (!remote.conflict && local === active) {
+        // A second merge during upload must remain dirty on the new base.
+        vault.acknowledge(local, remote.revision, remote.synced);
+        return;
+      }
+    } else {
+      if (!remote) remote = await client.latest(uid);
+      if (!remote) {
+        if (local) throw Error("invalid");
+        const seed = await firstGame(uid);
+        checkUser(uid);
+        remote = await client.initialize(uid, name, seed);
+      }
+    }
+    if (!Number.isSafeInteger(remote.revision) || remote.revision < 1) throw Error("invalid");
+    if (local && remote.revision < local.revision) throw Error("invalid");
+    if (local === active && local?.revision === remote.revision && !local.dirty) return;
+    await verify(remote.raw);
+    checkUser(uid);
+    if (active !== vault.slot() || (local === active && active?.dirty && !remote.conflict)) throw Error("changed");
+    const updated = { name, raw: remote.raw, revision: remote.revision, synced: remote.synced,
+      dirty: false, conflict: remote.conflict || local?.conflict || false };
+    vault.adopt(uid, local, updated);
+    if (active?.shared && active.raw === remote.raw) return;
+    if (boot?.(remote.raw)) return;
+    leaving = true;
+    stopWatch();
+    location.reload();
+  }
+
+  function retryLater() {
+    clearTimeout(retry);
+    if (vault.slot() && !leaving && enabled() && vault.current())
+      retry = setTimeout(resume, 20000);
+  }
+
+  // Serialize foreground pulls, subscription callbacks and automatic writes.
+  function runSync(boot) {
     if (sending) return sending;
-    const slot = vault.slot();
-    if (!slot?.dirty || unreadableSave !== null) return Promise.resolve();
+    if (leaving || !enabled()) return Promise.resolve();
+    clearTimeout(timer);
+    clearTimeout(retry);
+    timer = null;
     failure = "";
-    paused = false;
     sending = (async () => {
-      if (!enabled()) throw Error("offline");
       const api = await connect();
-      if (api.user()?.uid !== slot.uid) throw Error("account");
-      await verify(slot.raw);
-      vault.check();
-      const revision = await api.upload(slot);
-      vault.acknowledge(slot, revision, Date.now());
-    })().catch(error => {
-      failure = message(error);
-      paused = ["stale", "conflict", "account", "invalid"].includes(error.message);
-      throw error;
+      const uid = api.user()?.uid;
+      checkUser(uid);
+      if (vault.slot() && vault.slot().uid !== uid) throw Error("account");
+      await reconcile(uid, boot);
+      if (!leaving) listen(uid);
+    })().catch(e => {
+      failure = message(e);
+      if (e.message === "changed") {
+        clearTimeout(retry);
+        retry = setTimeout(resume, 300);
+      } else if (!["account","invalid","stale","conflict"].includes(e.message)) retryLater();
+      throw e;
     }).finally(() => {
       sending = null;
       refresh();
-      schedule(failure ? 60000 : 12000);
+      if (!leaving && !failure && vault.current()) {
+        if (pending && pending.revision > vault.slot()?.revision) queueMicrotask(resume);
+        else { pending = null; schedule(); }
+      }
     });
     refresh();
     return sending;
   }
 
-  function resume() {
-    if (enabled()) schedule(500);
+  function schedule() {
+    if (!vault.slot()?.dirty || timer || sending || leaving || !enabled()) return;
+    // Send the first move promptly and coalesce subsequent rapid merges.
+    timer = setTimeout(resume, Math.max(0, Math.min(2500, lastPush + 2500 - Date.now())));
+    refresh();
+  }
+
+  function resume(boot) {
+    if (vault.slot() && !leaving && vault.current())
+      return runSync(typeof boot === "function" ? boot : undefined).catch(() => {});
+  }
+
+  function background() {
+    stopWatch();
+    if (vault.slot()?.dirty) resume();
   }
   window.addEventListener("online", resume);
-  window.addEventListener("offline", refresh);
-  window.addEventListener("pagehide", () => flush().catch(() => {}));
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) flush().catch(() => {});
-    else resume();
-  });
+  window.addEventListener("offline", () => { stopWatch(); refresh(); });
+  window.addEventListener("pagehide", background);
+  window.addEventListener("pageshow", event => { if (event.persisted) resume(); });
+  document.addEventListener("visibilitychange", () => document.hidden ? background() : resume());
 
   function showPanel(title, html, handle, dismiss = true) {
     show("save-center", title, '<div class="save-body">' + html + "</div>", "", dismiss);
@@ -127,159 +232,135 @@ const cloudSaves = (() => {
   function localCard() {
     const slot = vault.slot();
     const summary = unreadableSave !== null ? "읽을 수 없는 기록" : progress(state);
-    return `<div class="save-summary">${img("ui/moon")}<div><b>${escape(slot?.name || "이 기기의 기록")}</b>
+    return `<div class="save-summary">${img("ui/moon")}<div><b>${slot?.shared ? "계정 자동 동기화" : escape(slot?.name || "이 기기의 기록")}</b>
       <span>${escape(summary)}</span><small data-status role="status">${escape(status())}</small></div></div>`;
   }
 
-  function defaultName() {
-    const device = /iPad|Tablet/.test(navigator.userAgent) ? "태블릿" :
-      /Mobile|Android/.test(navigator.userAgent) ? "휴대폰" : "컴퓨터";
-    return device + " " + crypto.randomUUID().slice(0,4);
+  function confirmRestore(item, uid) {
+    const details = uid ? "현재 계정 기록은 별도로 보관해요. 복원한 시점부터 같은 계정의 모든 기기에서 이어집니다." :
+      "현재 기기 기록은 별도로 보관해요.";
+    showPanel("이 기록으로 돌아갈까요?",
+      `<div class="save-line"><b>${escape(item.name)}</b><span>${escape(item.summary)}</span></div>
+      <p>${details}</p><div class="save-pair">${button("cancel","취소","secondary")}${button("restore","기록 복원")}</div>`,
+      async (cmd, box) => {
+        if (cmd !== "restore") return open();
+        await verify(item.raw);
+        if (!visible(box)) return;
+        if (uid) {
+          checkUser(uid);
+          if (sending) await sending;
+          if (leaving || vault.slot()?.uid !== uid || !vault.slot().shared) throw Error("account");
+        }
+        vault.replace(item.raw);
+        leaving = true;
+        stopWatch();
+        location.reload();
+      });
   }
 
-  function confirmCopy(item, uid, local = false) {
-    const account = !!uid, title = local ? "이 기기에서 이어하기" : account ? "새 저장 칸 만들기" : "이전 기록으로 돌아가기";
-    const nameField = account && !local ? `<label>기기 이름<input id="device-name" maxlength="24" autocomplete="off" value="${escape(defaultName())}"></label>` : "";
-    const detail = local ? "이 기기에 남아 있는 기록에서 이어갑니다." :
-      account ? "지금 사용하는 기록과 원본은 그대로 남아요. 이후 진행 상황은 새 칸에 자동 저장돼요." :
-      "현재 기록은 이전 기록으로 별도 보관해요.";
-    showPanel(title, `<div class="save-line"><b>${escape(item.name)}</b><span>${escape(item.summary)}</span></div>
-      ${nameField}<p>${detail}</p><div class="save-pair">${button("cancel","취소","secondary")}${button("confirm",account && !local ? "복사하고 시작" : "이어서 하기")}</div>`, async (cmd, box) => {
-      if (cmd !== "confirm") return open();
-      const input = box.querySelector("input");
-      if (input && !input.value.trim()) {
-        input.value = defaultName();
-        return;
-      }
-      await verify(item.raw);
-      if (!visible(box)) return;
-      vault.check();
-      if (account) {
-        if (client.user()?.uid !== uid) throw Error("account");
-        if (local) {
-          vault.select(item.local);
-        } else {
-          const slot = vault.create(uid, input.value.trim(), item.raw);
-          box.querySelector("p").textContent = "새 칸에 저장하고 있어요…";
-          const revision = await client.upload(slot);
-          if (!visible(box) || client.user()?.uid !== uid) return;
-          vault.select({ ...slot, dirty:false, revision, synced:Date.now() }, true);
-        }
-      } else vault.replace(item.raw);
-      location.reload();
-    });
-  }
   async function open() {
-    const loading = showPanel("기기와 계정", localCard() + "<p>연결 상태를 확인하고 있어요…</p>" + files, () => {});
+    const loading = showPanel("기기와 계정", localCard() + "<p>동기화 상태를 확인하고 있어요…</p>" + files, () => {});
     let api, problem = "", previous;
     try {
       if (!vault.slot() && vault.backup()) {
         const raw = vault.backup();
         previous = { raw, name: "이 기기의 이전 기록", summary: await verify(raw) };
       }
-    } catch { /* Damaged originals stay available for file recovery. */ }
+    } catch { /* Keep an unreadable original available for file recovery. */ }
     try { api = await connect(); } catch (error) { problem = message(error); }
     if (!visible(loading)) return;
-    const old = previous ? button("previous", "이 기기의 이전 기록 확인", "save-text") : "";
     const user = api?.user();
     if (!user) {
       const login = api ? button("login", "Google 계정으로 로그인", "save-google") : button("reload","새로고침");
-      showPanel("기기와 계정", localCard() + `<p>${problem || "로그인 후 이 기기의 기록을 내 계정에 복사하거나 다른 기기에서 저장한 여행을 이어갈 수 있어요."}</p>` +
-        login + "<p class='save-note'>로그인만으로는 기록이 바뀌거나 업로드되지 않아요. 연결을 선택하면 기기 이름과 게임 기록을 계정별로 Firebase에 저장해요.</p>" + old + files,
+      const old = previous ? button("previous", "이 기기의 이전 기록 확인", "save-text") : "";
+      showPanel("기기와 계정", localCard() +
+        `<p>${problem || "같은 Google 계정으로 로그인하면 휴대폰과 PC에서 마지막으로 저장한 곳부터 이어져요."}</p>` +
+        login + "<p class='save-note'>계정에 기록이 없으면 이 기기에서 시작해요. 로그인 전 기록은 기기에 남고, 이후 진행 상황은 Firebase에 자동 저장돼요.</p>" + old + files,
         async (cmd, box) => {
           if (cmd === "reload") return location.reload();
-          if (cmd === "previous") return confirmCopy(previous);
+          if (cmd === "previous") return confirmRestore(previous);
+          if (!enabled()) throw Error("offline");
           await api.login();
-          paused = false;
-          if (visible(box)) return open();
+          if (visible(box)) box.innerHTML = "<p>마지막으로 저장한 기록을 불러오고 있어요…</p>";
+          await runSync();
+          if (!leaving && visible(box)) return open();
         });
       return;
     }
 
-    const { uid } = user;
+    const uid = user.uid;
+    if (enabled() && (!vault.slot() || vault.slot().uid === uid)) {
+      try { await runSync(); } catch { /* The status line explains the failure. */ }
+      if (!visible(loading) || leaving || api.user()?.uid !== uid) return;
+    }
     const slot = vault.slot();
-    const belongs = slot?.uid === uid;
+    const belongs = slot?.shared && slot.uid === uid;
     const choices = [];
-    const line = (value, local) => {
-      const index = choices.push(value) - 1;
-      const when = local && value.dirty ? "이 기기 · 전송 대기 중" : time(value.synced);
-      return button("slot" + index, `<b>${escape(value.name)}</b><span>${escape(value.summary)}</span>
-        <small>${escape(when)} · ${local ? "이어서 하기" : "복사해서 이어하기"} ›</small>`, "save-line");
-    };
     const heading = `<p class="save-email">${escape(user.email || "Google 계정")}</p>`;
-    const foreign = slot && !belongs;
-    const canCopy = !foreign && !saveFailed && unreadableSave === null;
-    const controls = () => {
-      let html = "";
-      if (belongs && canCopy) html += button("sync", slot.dirty ? "지금 계정에 저장" : "계정 저장 확인");
-      if (canCopy && (!slot || failure === conflict || slot.dirty))
-        html += button("copy", slot ? "새 저장 칸에 보관" : "이 기기 기록을 계정에 복사", slot ? "secondary" : "primary");
-      if (foreign) html += "<p>다른 계정에 연결된 기록입니다. 해당 계정으로 로그인해 주세요.</p>";
-      return html;
-    };
     const handle = async (cmd, box) => {
-      if (cmd === "previous") return confirmCopy(previous);
       if (cmd === "out") {
         if (sending) await sending.catch(() => {});
+        if (leaving) return;
         vault.check();
-        await api.logout();
-        if (slot) { vault.select(null); return location.reload(); }
+        stopWatch();
+        leaving = true;
+        try {
+          await api.logout();
+          if (slot) { vault.select(null); return location.reload(); }
+        } finally { leaving = false; }
         return open();
       }
-      if (api.user()?.uid !== uid) throw Error("account");
-      if (cmd === "copy" && canCopy) {
-        const raw = serializeGame();
-        const summary = await verify(raw);
-        if (visible(box)) confirmCopy({ name: "이 기기의 기록", raw, summary }, uid);
-        return;
+      checkUser(uid);
+      if (cmd === "sync") return open();
+      if (cmd === "backups") {
+        box.querySelector(".save-archives").hidden = false;
+        box.querySelector('[data-slot="backups"]').hidden = true;
+        return loadBackups(uid, choices, box);
       }
-      if (cmd === "sync") {
-        try { await flush(); } catch { /* Show the status and keep both copies selectable. */ }
-        if (visible(box)) return open();
-      } else if (cmd === "refresh") return open();
-      else if (cmd.startsWith("slot")) {
+      if (cmd.startsWith("slot")) {
         const item = choices[Number(cmd.slice(4))];
-        if (item) confirmCopy(item, uid, !!item.local);
+        if (item) return confirmRestore(item, uid);
       }
     };
-    const box = showPanel("기기와 계정", heading + localCard() + '<div class="save-controls">' + controls() + '</div>' +
-      '<h3>내 저장 칸</h3><div class="save-list" aria-live="polite">기록을 확인하고 있어요…</div>' +
-      button("refresh", "목록 새로고침", "save-text") + old + files +
-      (slot ? "<p class='save-note'>로그아웃하면 연결 전 기록으로 돌아가요. 이 기기의 계정 기록은 다시 로그인하면 이어갈 수 있어요.</p>" : "") +
+    const info = slot && slot.uid !== uid ? "다른 계정에 연결된 기록입니다. 연결한 계정으로 로그인해 주세요." :
+      belongs ? "같은 계정의 휴대폰과 PC에서 이 기록으로 이어집니다." : "동기화를 다시 시도해 주세요.";
+    showPanel("기기와 계정", heading + localCard() + `<p>${info}</p>` +
+      (slot?.conflict ? `<p class="save-warning">${conflict}</p>` : "") +
+      button("sync", "지금 동기화") +
+      (belongs ? button("backups", "기존 기록 보관함 ›", "save-text") +
+        '<div class="save-archives" hidden><h3>기존 기록 보관함</h3><div class="save-list" aria-live="polite">기록을 확인하고 있어요…</div></div>' : "") +
+      files + "<p class='save-note'>로그아웃하면 로그인 전 이 기기의 기록으로 돌아가요.</p>" +
       button("out", "로그아웃", "save-text"), handle);
+  }
+
+  async function loadBackups(uid, choices, box) {
     let rows = "";
-    const locals = new Map();
+    const add = async (item, label) => {
+      try {
+        const summary = await verify(item.raw);
+        const index = choices.push({ ...item, summary }) - 1;
+        rows += button("slot" + index, `<b>${escape(item.name)}</b><span>${escape(summary)}</span>
+          <small>${escape(label)} · 복원하기 ›</small>`, "save-line");
+      } catch { rows += "<p>보관된 기록 하나를 확인할 수 없어요.</p>"; }
+    };
+    const locals = vault.list(uid).filter(item => !item.shared);
+    const guest = vault.guest();
+    if (guest) await add({ raw: guest, name: "로그인 전 기기 기록" }, "이 기기");
+    let remote = [];
     try {
-      for (const item of vault.list(uid)) {
-        locals.set(item.id, item);
-        if (item.id === slot?.id) continue;
-        try {
-          const summary = await verify(item.raw);
-          rows += line({ ...item, local: item, summary }, true);
-        } catch { rows += "<p>이 기기의 기록 하나를 확인할 수 없어요.</p>"; }
-      }
-      const remote = enabled() ? await api.list(uid) : null;
-      if (!visible(box) || api.user()?.uid !== uid) return;
-      if (!remote) throw Error("offline");
-      for (const item of remote.sort((a,b) => b.synced-a.synced)) {
-        const here = item.id === slot?.id ? vault.slot() : locals.get(item.id);
-        if (here && here.raw === item.raw) continue;
-        if (here && here.revision === item.revision && here.dirty) continue;
-        if (item.id === slot?.id) {
-          failure = conflict;
-          paused = true;
-          box.querySelector(".save-controls").innerHTML = controls();
-          refresh();
-        }
-        try {
-          const summary = await verify(item.raw);
-          rows += line({ ...item, summary }, false);
-        } catch { rows += "<p>클라우드 기록 하나를 확인할 수 없어요.</p>"; }
-      }
-      if (!rows) rows = slot && belongs ? "<p>현재 기기 외에 저장된 기록이 없어요.</p>" : "<p>아직 계정에 저장한 기록이 없어요.</p>";
+      if (!enabled()) throw Error("offline");
+      remote = await client.list(uid);
     } catch (error) { rows += "<p>" + message(error) + "</p>"; }
-    if (visible(box)) box.querySelector(".save-list").innerHTML = rows;
-    if (belongs) resume();
+    for (const item of locals) {
+      if (!remote.some(r => r.id === item.id && r.raw === item.raw))
+        await add(item, "이 기기 · " + time(item.changed));
+    }
+    for (const item of remote.sort((a,b) => b.synced - a.synced))
+      await add(item, time(item.synced));
+    if (visible(box) && client.user()?.uid === uid) {
+      box.querySelector(".save-list").innerHTML = rows || "<p>아직 보관한 기록이 없어요.</p>";
+      if (vault.slot()?.conflict && enabled() && remote.length) vault.clearNotice();
+    }
   }
 
   return { open, schedule, resume };

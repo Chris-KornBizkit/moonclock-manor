@@ -1,23 +1,33 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /players/{uid}/devices/{slot} {
+    match /players/{uid} {
       function owner() {
         return request.auth != null && request.auth.uid == uid
           && request.auth.token.firebase.sign_in_provider == 'google.com';
       }
       function validSave() {
         let data = request.resource.data;
-        return slot.matches('[a-f0-9-]{36}')
-          && data.keys().hasOnly(['raw', 'name', 'revision', 'savedAt'])
+        return data.keys().hasOnly(['raw', 'name', 'revision', 'savedAt'])
           && data.raw is string && data.raw.size() > 0 && data.raw.size() <= 524288
           && data.name is string && data.name.size() > 0 && data.name.size() <= 30
           && data.revision is int && data.savedAt == request.time;
       }
-      allow read: if owner();
-      allow create: if owner() && validSave() && request.resource.data.revision == 1;
-      allow update: if owner() && validSave()
-        && request.resource.data.revision == resource.data.revision + 1;
+      function nextRevision() {
+        return request.resource.data.revision == resource.data.revision + 1;
+      }
+      // Keep the previous version's device backups available during rollout.
+      match /devices/{slot} {
+        allow read: if owner();
+        allow create: if owner() && slot.matches('[a-f0-9-]{36}') && validSave()
+          && request.resource.data.revision == 1;
+        allow update: if owner() && slot.matches('[a-f0-9-]{36}') && validSave() && nextRevision();
+      }
+      match /sync/current {
+        allow get: if owner();
+        allow create: if owner() && validSave() && request.resource.data.revision == 1;
+        allow update: if owner() && validSave() && nextRevision();
+      }
     }
   }
 }

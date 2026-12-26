@@ -175,7 +175,7 @@ document.querySelector("#saveFile").addEventListener("change", async event => {
   const number = chapterIndex(loaded)+1;
   const goals = chapters[number-1].goals;
   const count = goals.filter(key=>loaded.complete.includes(key)).length;
-  const warning = deviceSaves.slot() ? "계정의 기존 기록을 남겨 두고 새 저장 칸에서 이어서 할까요?" : unreadableSave !== null || $("#titleScreen").hidden ? "이 브라우저의 진행 상황을 파일 내용으로 바꿀까요?" : "여기서 이어서 플레이할까요?";
+  const warning = deviceSaves.slot() ? "현재 기록을 보관하고, 이 파일을 같은 계정의 모든 기기에 적용할까요?" : unreadableSave !== null || $("#titleScreen").hidden ? "이 브라우저의 진행 상황을 파일 내용으로 바꿀까요?" : "여기서 이어서 플레이할까요?";
   show("restore","저장 파일 불러오기",
     `<p>제${number}장 · ${rooms[loaded.room]} · 목표 ${count} / ${goals.length}</p>${loaded.road ? "<p>시즌 2 · 미국 순회 " + loaded.road.progress + " / " + roadModel.total + "</p>" : ""}${loaded.sur?"<p>시즌 3 · 두 개의 열쇠 "+loaded.sur.progress+" / "+surModel.total+"</p>":""}${loaded.eve?"<p>시즌 4 · 여섯 시, 서울역에서 "+loaded.eve.progress+" / "+eveModel.total+"</p>":""}<p>${warning}</p>`,
     action("close","취소","secondary") + '<button class="primary" id="loadConfirmed">불러오기</button>');

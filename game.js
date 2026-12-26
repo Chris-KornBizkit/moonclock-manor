@@ -879,7 +879,7 @@ const commands = {
   },
   receive() { if (mailStatus() === "arrived") complete(); },
   reset() {
-    show("reset","처음부터 시작할까요?","<p>새 게임을 시작해요. 기존 계정 기록은 유지되며 이 기기의 이전 기록은 설정에서 찾을 수 있어요.</p>",action("close","취소","secondary")+action("restart","새로 시작"));
+    show("reset","처음부터 시작할까요?","<p>로그인 중이면 새 게임이 같은 계정의 모든 기기에 적용돼요. 이전 기록은 설정의 기기와 계정에서 복원할 수 있어요.</p>",action("close","취소","secondary")+action("restart","새로 시작"));
   },
   restart() {
     try {
@@ -1007,7 +1007,22 @@ $("#motes").innerHTML = Array.from({length:28},(_,i) =>
 async function startGame() {
   const loaded = await loadChapter();
   if (loaded && deviceSaves.slot()) {
-    wingFile("cloud-saves.js").then(() => cloudSaves.resume()).catch(() => {});
+    // Prefer the last server save before the scene opens. If the network is
+    // slow, play the local copy and let the normal conflict checks reconcile it.
+    let waiting = true;
+    const loading = document.createElement("div");
+    loading.className = "save-startup";
+    loading.setAttribute("role", "status");
+    loading.textContent = "마지막 여행을 확인하고 있어요…";
+    document.body.append(loading);
+    const ready = wingFile("cloud-saves.js").then(() => cloudSaves.resume(raw => {
+      if (!waiting) return false;
+      state = JSON.parse(raw);
+      return true;
+    })).catch(() => {});
+    await Promise.race([ready, new Promise(resolve => setTimeout(resolve, 4500))]);
+    waiting = false;
+    loading.remove();
   }
   if (!loaded) {
     titleScreen();
@@ -1029,5 +1044,13 @@ async function startGame() {
     else if (state.snow?.run && !state.snow.run.paused) expressView();
   }
   if (saveFailed) toast("이 브라우저에서 저장 공간을 사용할 수 없어요.");
+  if (deviceSaves.slot()?.conflict) {
+    const notice = document.createElement("div");
+    notice.className = "save-notice";
+    notice.setAttribute("role", "status");
+    notice.textContent = "두 기기에서 따로 진행했어요. 이 기기 기록은 설정 › 기기와 계정 › 기존 기록 보관함에 남겼어요.";
+    (document.querySelector("dialog[open]") || document.body).append(notice);
+    setTimeout(() => notice.remove(), 8500);
+  }
 }
 startGame();

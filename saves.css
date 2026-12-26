@@ -25,3 +25,7 @@
 .save-body .save-pair button {padding:9px 4px}
 .save-body .save-list {font-size:.94em}
 .save-body[inert] {opacity:.75}
+.save-startup {position:fixed;inset:0;display:grid;place-items:center;color:#ffe7ab;background:#082c34;font:700 17px var(--serif)}
+.save-body .save-warning {background:#f4e0b6;border-radius:10px;padding:10px;color:#663611}
+.save-body [hidden] {display:none}
+.save-notice {position:fixed;z-index:1000;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,420px);padding:13px 18px;border:1px solid #c99e61;border-radius:14px;background:#10343bf5;color:#fff0cc;box-shadow:0 4px 15px #0005;font:600 14px/1.6 sans-serif;text-align:center;word-break:keep-all;pointer-events:none}

@@ -10,6 +10,7 @@ const deviceSaves = (() => {
   let active = "", record = null, previous, blocked = false;
 
   function read() {
+    record = null;
     active = localStorage.getItem(pointer) || "";
     previous = localStorage.getItem(active ? slotKey(active) : saveKey);
     if (!active) return previous;
@@ -46,7 +47,9 @@ const deviceSaves = (() => {
       localStorage.setItem(saveKey, raw);
       previous = raw;
     } else if (raw !== record.raw) {
-      commit({ ...record, raw, dirty: true, changed: Date.now() });
+      // A later move must not reuse an archive ID already in flight.
+      const draft = record.shared ? crypto.randomUUID() : undefined;
+      commit({ ...record, raw, draft, dirty: true, changed: Date.now() });
       if (typeof cloudSaves !== "undefined") cloudSaves.schedule();
     }
   }
@@ -73,7 +76,52 @@ const deviceSaves = (() => {
   function acknowledge(sent, revision, synced) {
     check();
     if (record?.id !== sent.id || record.uid !== sent.uid) throw Error("stale");
-    commit({ ...record, revision, synced, dirty: record.raw !== sent.raw });
+    const dirty = record.raw !== sent.raw;
+    commit({ ...record, revision, synced, dirty, replace: false,
+      draft: dirty && record.shared ? crypto.randomUUID() : undefined });
+  }
+
+  // One independent working copy per account. Legacy slots are never reused as
+  // working copies, even when one of them supplies the initial cloud progress.
+  const accountId = uid => "account-" + uid;
+
+  function shared(uid) {
+    if (record?.shared && record.uid === uid) return record;
+    const data = localStorage.getItem(slotKey(accountId(uid)));
+    if (!data) return null;
+    const value = JSON.parse(data);
+    if (!value?.shared || value.id !== accountId(uid) || value.uid !== uid ||
+        typeof value.raw !== "string" || !Number.isSafeInteger(value.revision)) throw Error("invalid");
+    return value;
+  }
+
+  function adopt(uid, expected, next) {
+    check();
+    const id = accountId(uid);
+    // A save may have happened while the network or a lazy chapter was loading.
+    if (active === id ? expected !== record :
+        localStorage.getItem(slotKey(id)) !== (expected ? JSON.stringify(expected) : null)) {
+      throw Error("changed");
+    }
+    const value = { ...next, id, uid, shared: true };
+    const data = JSON.stringify(value);
+    localStorage.setItem(slotKey(id), data);
+    if (active !== id) localStorage.setItem(pointer, id);
+    active = id;
+    previous = data;
+    record = value;
+  }
+
+  function clearNotice() {
+    check();
+    if (record?.conflict) commit({ ...record, conflict: false });
+  }
+
+  function protect(label) {
+    check();
+    const backup = create(record.uid, label, record.raw);
+    localStorage.setItem(slotKey(backup.id), JSON.stringify({ ...backup, preserved: true, dirty: false, synced: Date.now() }));
+    return backup.id;
   }
 
   function list(uid) {
@@ -92,6 +140,12 @@ const deviceSaves = (() => {
   // Reset and JSON imports must never push a replacement into a linked slot.
   function replace(raw) {
     check();
+    if (record?.shared) {
+      protect("기록을 바꾸기 전");
+      commit({ ...record, raw, dirty: true, replace: true, conflict: false, draft: crypto.randomUUID(), changed: Date.now() });
+      blocked = true;
+      return true;
+    }
     if (record) {
       const next = create(record.uid, record.name, raw);
       next.name = record.name.slice(0, 17) + " · " + next.id.slice(0, 4);
@@ -103,7 +157,8 @@ const deviceSaves = (() => {
     return false;
   }
 
-  return { read, write, current, check, create, select, list, replace, acknowledge,
+  return { shared, adopt, clearNotice, guest: () => localStorage.getItem(saveKey),
+    read, write, current, check, create, select, list, replace, acknowledge,
     slot: () => record, backup: () => localStorage.getItem(archive) };
 })();
 
