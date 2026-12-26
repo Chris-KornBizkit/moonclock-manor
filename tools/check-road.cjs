@@ -11,7 +11,30 @@ const load = (file, name) => vm.runInNewContext(
   fs.readFileSync(path.join(base, file), "utf8") + "\n" + name, {}, {filename:file});
 const M = load("road-model.js", "roadModel");
 const {chapters, towns} = load("road-story.js", "roadStory");
-const asset = name => assert.ok(fs.statSync(path.join(base, "assets", "road", name+".webp")).size);
+// Zoom uses a fixed world size for each painting. Detect a mismatched crop before release.
+function asset(name, aspect) {
+  const file = path.join(base, "assets", "road", name+".webp");
+  if (!aspect) return assert.ok(fs.statSync(file).size, name);
+  const data = fs.readFileSync(file);
+  assert.equal(data.toString("ascii", 8, 12), "WEBP", name);
+  let w, h;
+  switch (data.toString("ascii", 12, 16)) {
+    case "VP8 ":
+      w = data.readUInt16LE(26) & 0x3fff;
+      h = data.readUInt16LE(28) & 0x3fff;
+      break;
+    case "VP8L":
+      w = (data.readUInt32LE(21) & 0x3fff) + 1;
+      h = ((data.readUInt32LE(21) >>> 14) & 0x3fff) + 1;
+      break;
+    case "VP8X":
+      w = data.readUIntLE(24, 3) + 1;
+      h = data.readUIntLE(27, 3) + 1;
+      break;
+    default: assert.fail("Unknown WebP format for " + name);
+  }
+  assert.equal(w/h, aspect, name + " " + w + "x" + h);
+}
 assert.equal(towns.length, 100);
 assert.equal(chapters.length, 40);
 chapters.push(...load("road-south.js","roadSouth"), ...load("road-lakes.js","roadLakes"));
@@ -25,7 +48,8 @@ assert.equal(towns[89][1],"Albany");
 assert.equal(towns[90][1],"Burlington");
 assert.equal(towns[98][1],"Jersey City");
 for(const id of ["horology","pressroom","collector","projection","timepiece","philately","prints8","prints9",
-  "ny0","ny1","ny2","celebration","armchair","homeward"]) asset(id);
+  "celebration","armchair","homeward","start","train","sleeper","engine"]) asset(id);
+for(const id of ["ny0","ny1","ny2"]) asset(id, 1);
 assert.equal(towns[60][1],"Toledo");
 assert.equal(towns[69][1],"Atlanta");
 assert.equal(towns[70][1],"Birmingham");
@@ -60,7 +84,9 @@ for (const [c,b] of chapters.entries()) {
   assert.ok(b.stops.every(stop => stop.length===6 && stop.every(Boolean)));
   assert.equal(b.items.length, 6);
   assert.ok([b.routes,b.signals,b.drive].every(group=>group.length===3));
-  for (const type of ["ride","gift","host","wide","mark"]) asset(type+c);
+  for (const type of ["ride","gift","mark"]) asset(type+c);
+  asset("wide"+c, 2);
+  asset("host"+c, 1);
   if(c>=40) {
     assert.ok(b.memory && (c<50?b.sound:c<60?b.module:c<70?b.pane:c<80?b.shell:c<90?b.dial:b.stamp));
     assert.ok(b.gift && b.gift.length<=22,b.gift);
@@ -83,7 +109,7 @@ for (const [c,b] of chapters.entries()) {
     assert.equal(b.device[2].length,M.solve(c*5+3,[]).mod);
   }
   for (let j=0;j<6;j++) {
-    asset("view"+c+j);
+    asset("view"+c+j, 2/3);
     asset("part"+(M.family(c)*10+1+j));
   }
 }

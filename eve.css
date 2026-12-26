@@ -8,6 +8,19 @@
   mix-blend-mode: multiply;
   opacity: clamp(0.08, calc((var(--rest) - var(--pin-scale)) * 3), 0.9);
 }
+#eve .s-album button.s-link {
+  padding: 8px;
+}
+#eve .e-walk {
+  background: linear-gradient(#d5b888, #d5b888) center / 90% 2px no-repeat;
+  justify-content: space-between;
+}
+#eve .e-walk button {
+  flex: none;
+  padding: 0;
+  width: 42px;
+  border-radius: 50%;
+}
 #eve {
   --night: #112b42;
   --deep: #12283a;

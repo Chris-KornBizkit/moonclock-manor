@@ -51,7 +51,7 @@ body.r-away #game *,body.r-away #motes * {animation-play-state:paused!important}
 #road .r-intro small {letter-spacing:.18em}
 #road .r-speech,#road .r-task,#road .r-prize {display:flex;align-items:center;gap:10px;margin:3px 0 10px}
 #road .r-speech img,#road .r-task img,#road .r-prize img {width:64px;height:66px;object-position:bottom}
-#road .r-speech img {border-bottom:1px solid var(--rim)}
+#road :is(.r-speech,.r-task) img[src*="/host"] {object-fit:cover;border-radius:50%;border:2px solid var(--rim);flex:none;background:#163441}
 #road .r-speech p {margin:1px 0;line-height:1.45}
 #road .r-task div {flex:1}
 #road .r-task h2 {margin:2px 0}
@@ -121,7 +121,7 @@ body.r-away #game *,body.r-away #motes * {animation-play-state:paused!important}
 #road .r-frame img {width:100%;height:100%;object-fit:cover}
 
 /* Workbench */
-#road .r-board {background:linear-gradient(#0e202bcb,#0f3143ee),url("assets/road/train.webp") center/cover}
+#road .r-board {background:linear-gradient(#0e202bcb,#0f3143ee),url("assets/road/train.webp?v=29") center/cover}
 #road .r-table {padding:4px 0;margin:auto;display:grid;gap:7px;width:min(94%,max(290px,calc(100dvh - 374px)),510px)}
 #road .r-table .r-task {margin:0}
 #road .r-table .r-task img {width:44px;height:46px}

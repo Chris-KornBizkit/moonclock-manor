@@ -7,7 +7,7 @@ const vm = require("node:vm");
 
 const base = path.join(__dirname, "..");
 const code = ["eve-model.js", "eve-data.js"].map((f) => fs.readFileSync(path.join(base, f), "utf8")).join("\n");
-const [M, { towns, regions, maps }] = vm.runInNewContext(code + "\n[eveModel,eveData];");
+const [M, { towns, regions, maps, walks }] = vm.runInNewContext(code + "\n[eveModel,eveData];");
 const assets = path.join(base, "assets", "eve");
 const expected = new Set();
 function art(id) {
@@ -189,7 +189,26 @@ for (const patch of [
 ]) {
   assert(!M.valid({ ...s, ...patch }));
 }
-assert.equal(expected.size, 693);
+for (const c of [147, 148]) {
+  const stops = walks[c].stops;
+  assert(walks[c].course && walks[c].title);
+  assert.equal(stops.length, 5);
+  assert.equal(stops[0].act + stops[0].step, 0);
+  assert.equal(new Set(stops.map((v) => v.photo)).size, 5);
+  let previous = -1;
+  for (const v of stops) {
+    const local = v.act * 13 + v.step;
+    assert(local > previous && local < 65);
+    previous = local;
+    assert(v.story && v.label && v.title);
+    if (v.photo < 3) assert.equal(v.label, towns[c].sites[v.photo]);
+    art("s" + (c + 1) + "-" + v.photo);
+  }
+}
+assert(walks[147].stops[1].label.includes("연무장길"));
+assert(walks[148].stops[1].label.includes("더현대 서울"));
+assert.equal(walks[148].stops[2].label, "여의도 한강공원");
+assert.equal(expected.size, 697);
 for (const f of expected) {
   const b = fs.readFileSync(path.join(assets, f));
   if (f.endsWith(".svg")) assert(b.includes("<svg"));

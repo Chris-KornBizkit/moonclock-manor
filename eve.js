@@ -2,7 +2,7 @@
 
 const eveView = (function () {
   const M = eveModel,
-    { towns, regions, maps } = eveData;
+    { towns, regions, maps, walks } = eveData;
   const title = "여섯 시, 서울역에서";
   const names = ["여행", "합성", "지도", "꾸미기", "엽서"];
   const pages = ["story", "bench", "map", "decor", "album"];
@@ -20,7 +20,8 @@ const eveView = (function () {
   const collectible = (c) => "g" + c;
   const postalRoute = (c) => (towns[c].archive ? "기록실 회신" : "저녁 특별편");
   const displayedCity = () =>
-    ["archive", "card", "courses"].includes(page) ? city : (s.trip?.city ?? at().city);
+    ["archive", "card", "courses", "walkbook"].includes(page) ? city : (s.trip?.city ?? at().city);
+  let walkPos, walkFrom;
   let exhibition, albumSection, reading, replay, replaySeats, parkStop;
   let root,
     s,
@@ -252,13 +253,202 @@ const eveView = (function () {
       "마지막 배달은 두 사람에게 돌려줄 표예요. 같은 봉투를 들고 광장에서 첫차의 종을 울려요.",
     ],
   ];
+  function walkIndex(t) {
+    const stops = walks[t.city].stops;
+    return stops.filter((stop) => stop.act < t.act || (stop.act === t.act && stop.step <= t.step)).length - 1;
+  }
+  function walkScene(t) {
+    return walks[t.city]?.stops[walkIndex(t)];
+  }
+
+  function localStory(t, line) {
+    const stop = walkScene(t);
+    if (!stop) return;
+    const { city: c, act: a, kind: k, step } = t;
+    const craft = c === 147;
+    if (a < 4 && a === stop.act && step === stop.step && !(k === "meet" && a === 0)) {
+      return line(
+        stop.title,
+        stop.story,
+        craft
+          ? ["문 안으로 들어가기", "가죽끈 자르기", "별의 가방 살펴보기", "두 좌석 돌리기"][a]
+          : k === "handoff"
+            ? "잔디 위 점등판 켜기"
+            : ["수신기 열기", "햇빛에 비춰 보기", "마지막 전선 찾기", "미나에게 신호 보내기"][a]
+      );
+    }
+    if (k === "tour") {
+      const detail = craft
+        ? [
+            "",
+            "신발 밑창을 꿰매던 바늘과 나무 구두틀이 그대로 남아 있어요. 실을 꿸 때마다 낡은 재봉틀이 기차 소리를 내요.",
+            "서울숲 벤치에 두 사람 사이만큼 간격을 두고 끈을 걸어요. 가방 속에서 ‘야간 근무 윤별’ 명찰이 떨어져요.",
+            "해진이 손잡이를 조금 낮춰요. 이제 둘은 창에서 눈을 떼지 않고도 줄을 잡을 수 있어요.",
+            "호수 건너 빌딩 창마다 불이 켜져요. 그중 딱 한 줄이 꺼진 채예요. 여의도 쪽에서 미나가 연락해 왔어요.",
+          ]
+        : [
+            "하얀 난간 아래로 폭포가 쏟아져요. 물소리 사이로 짧게 두 번, 길게 한 번. 소리가 난 곳에 손잡이를 대 봐요.",
+            "5층 사운즈 포레스트의 나무 그림자가 움직일 때마다 종이에 맺힌 열네 개의 점이 반짝여요.",
+            "반포에서 물줄기가 잦아드는 동안에도 꺼진 자리는 한 곳이에요. 같은 신호를 받은 미나가 선을 따라가고 있어요.",
+            "노을 속 남산서울타워의 불이 보이기 시작해요. 그쪽을 바라보며 인계등의 높이를 맞춰요.",
+            "남산 아래 서울역 쪽으로 길이 이어져요. 다음 배달에는 오래전 받은 봉투가 필요해요.",
+          ];
+      return line(
+        stop.label,
+        detail[a],
+        [
+          "소리 받아 적기",
+          "작은 흔적 확인하기",
+          "두 기록 대조하기",
+          craft ? "차창 고정하기" : "인계등 고정하기",
+          "마지막 봉투 챙기기",
+        ][a]
+      );
+    }
+    if (k === "read" && a === 0)
+      return craft
+        ? line(
+            "포개 본 두 손",
+            "손잡이 본을 고르던 해진이 별의 손을 펼쳐 봐요. “이 손이 언제 이렇게 컸지?” 포갠 두 사람의 손이 꼭 맞아요.",
+            "같은 크기로 두 장 고르기"
+          )
+        : line(stop.title, stop.story, "회신 조각 펼치기");
+    if (k === "read" && a === 1 && !craft)
+      return line(
+        "한강으로 가는 길",
+        "열네 개의 점 끝에 연필로 쓴 글씨가 보여요. ‘강바람에 종이가 날아가지 않도록 두 사람이 한쪽씩 잡을 것.’",
+        "화살표를 강 쪽으로 맞추기"
+      );
+    if (k === "handoff" && a === 0)
+      return craft
+        ? line(
+            "성수의 작은 우편함",
+            "“손잡이 두 개가 완성되면 이 우편함에 편지를 넣어 주세요.” 공방 주인이 양쪽에 구멍이 뚫린 종이를 건네요.",
+            "두 사람 몫 신청하기"
+          )
+        : line(
+            "폭포 위에서 온 쪽지",
+            "뒷면에 ‘나뭇잎 사이로 빛이 들어오는 곳’이라고 적혀 있어요. 위층 안내도에서 실내 정원을 찾아요.",
+            "5층에 표시하기"
+          );
+    if (k === "handoff" && a === 1 && craft)
+      return line(
+        "구두 장인의 선물",
+        "“왼쪽 끈은 제가 잡을게요.” 별이 말하자 해진이 웃어요. “그럼 오른쪽은 내 거네.” 같은 길이로 박음질을 끝냈어요.",
+        "좌석에 나란히 걸기"
+      );
+    if (k === "pick" && a === 0)
+      return craft
+        ? choose(t, "팝업 입구", "오늘 하루 우편국이 열린 곳을 찾아요.", "성수 연무장길", "잠실 석촌호수")
+        : choose(
+            t,
+            "물소리의 출처",
+            "두 번 짧고 한 번 긴 신호를 맨 처음 받은 곳은?",
+            "워터폴 가든",
+            "반포대교 분수"
+          );
+    if (k === "pair" && a === 0)
+      return craft
+        ? choose(
+            t,
+            "짝이 될 손잡이",
+            "해진과 별의 손잡이를 어디서 만들까요?",
+            "제화 공장 안 공방",
+            "서울숲 벤치"
+          )
+        : choose(
+            t,
+            "회신 조각 읽기",
+            "더현대 서울에서 햇빛이 드는 실내 정원으로 가요.",
+            "5층 사운즈 포레스트",
+            "1층 워터폴 가든"
+          );
+    if (k === "pick" && a === 1)
+      return craft
+        ? choose(t, "해진의 표식", "엄지에 닿는 박음질은 어떤 모양인가요?", "반달", "나뭇잎")
+        : choose(t, "잔디 위 시험대", "점등판을 펴고 손잡이를 당긴 곳은?", "여의도 한강공원", "남산서울타워");
+    if (k === "pair" && a === 1)
+      return craft
+        ? choose(t, "실을 꿴 바늘", "가죽끈을 꿰맨 이 공장에서는 예전에 무엇을 만들었죠?", "수제화", "필름")
+        : choose(
+            t,
+            "빈칸 하나",
+            "사운즈 포레스트에서 빛에 비춰 본 작은 구멍은 몇 개였나요?",
+            "열네 개",
+            "두 개"
+          );
+    if (k === "test" && a === 0)
+      return line(
+        craft ? "팝업 입장권" : "더현대 서울 안내도",
+        craft
+          ? "주황색 봉투를 열면 공방으로 가는 두 장의 입장권이 들어 있어요."
+          : "워터폴 가든에서 주운 종이를 들고 5층으로 올라가요. 나뭇잎 그림자가 보이기 시작해요.",
+        craft ? "두 장 꺼내기" : "쪽지 챙기기"
+      );
+    if (k === "close" && a === 0)
+      return line(
+        craft ? "공방 문 앞에서" : "물소리가 멀어질 때",
+        craft
+          ? "작업대에는 오래된 가죽과 새 차축 핀이 놓여 있습니다."
+          : "유리 지붕을 통과한 햇빛에서 희미하던 선을 읽을 수 있을 것 같아요.",
+        craft ? "가죽 공방으로" : "사운즈 포레스트로"
+      );
+    if (k === "pair" && a === 4 && !craft)
+      return choose(
+        t,
+        "첫 신호의 기억",
+        "강으로 나오기 전 어느 곳을 먼저 방문했죠?",
+        "더현대 서울",
+        "남산서울타워"
+      );
+  }
+
+  function walkPage(c) {
+    const path = walks[c],
+      stops = path.stops;
+    const end = M.completed(s, c) ? stops.length - 1 : walkIndex(at());
+    const stop = stops[walkPos];
+    const buttons = stops
+      .map((v, i) =>
+        button(
+          "walkTo:" + i,
+          i + 1,
+          i === walkPos ? "on" : "",
+          `aria-label="${v.label}" ${i > end ? "disabled" : ""}`
+        )
+      )
+      .join("");
+    const next =
+      walkPos < end
+        ? main("walkTo:" + (walkPos + 1), "다음　·　" + stops[walkPos + 1].label)
+        : main("walkBack", walkFrom === "album" ? "엽서첩으로" : "여행 수첩으로");
+    return (
+      backdrop(pic(site(c, stop.photo), stop.label), {
+        label: stop.label,
+        note: path.title + "　·　" + (walkPos + 1) + " / " + stops.length,
+      }) +
+      panel(
+        kicker("서울 산책　·　" + (c + 1) + "장") +
+          textRow(stop.title, stop.story) +
+          '<div class="s-row e-walk">' +
+          buttons +
+          "</div>" +
+          next
+      )
+    );
+  }
+
   function scenery(t) {
     const { city: c, act: a, kind } = t,
       v = towns[c],
       j = stagePhoto(t);
     let image = site(c, j),
       label = v.sites[j];
-    if (kind === "tour") {
+    const stop = walkScene(t);
+    if (stop) {
+      image = site(c, stop.photo);
+      label = stop.label;
+    } else if (kind === "tour") {
       image = site(c, (j + 1) % 3);
       label = v.sites[(j + 1) % 3];
     }
@@ -487,6 +677,8 @@ const eveView = (function () {
       j = stagePhoto(t),
       [one, two, three, gift] = town.chain;
     const line = (head, body, verb) => textRow(head, body) + main("next", verb);
+    const local = localStory(t, line);
+    if (local) return local;
     if (kind === "meet") {
       if (c === 149)
         return line(
@@ -654,9 +846,13 @@ const eveView = (function () {
           ? `<div class="s-proof" style="background-image:${proofImage}"><i style="background-image:${proofImage};background-position:right calc(50% + ${(s.dial - target) * 8}px)"></i></div>`
           : "";
       const head =
-        c === 149
-          ? ["시계와 구멍", "초대장의 마지막 줄", "당김끈 위치", "첫차의 출발선", "두 표의 소인"][a]
-          : [town.name + " 소인", two + " 도면", lights[t.group] + " 초점", gift + " 조명", "발송 시각"][a];
+        c === 147 && a < 2
+          ? ["팝업의 봉투 소인", "가죽 손잡이 길이"][a]
+          : c === 148 && a < 2
+            ? ["폭포 속 신호 주파수", "유리 지붕의 빛"][a]
+            : c === 149
+              ? ["시계와 구멍", "초대장의 마지막 줄", "당김끈 위치", "첫차의 출발선", "두 표의 소인"][a]
+              : [town.name + " 소인", two + " 도면", lights[t.group] + " 초점", gift + " 조명", "발송 시각"][a];
       return (
         `<div class="s-align"><h2>${head}</h2>${proof}<div class="s-rule" aria-hidden="true"><i style="left:${(target + 0.5) * 12.5}%">▼</i><b style="left:${(s.dial + 0.5) * 12.5}%">◆</b></div><label>기준 ${target + 1} · 현재 ${s.dial + 1}<input type="range" min="0" max="7" value="${s.dial}" aria-label="기록 위치"></label></div>` +
         main("align", "두 표시 포개기")
@@ -731,6 +927,7 @@ const eveView = (function () {
       panel(
         kicker(`${c + 1}장 · ${town.title}`) +
           `<div class="s-chips">${town.sites.map((p, i) => button("site:" + i, p, photo === i ? "on" : "", built || i === 0 || stagePhoto(at()) >= i ? "" : "disabled")).join("")}</div>` +
+          (walks[c] ? button("walkbook:" + c, walks[c].title + "　·　산책", "s-link") : "") +
           (built
             ? main("courses:" + c, "배달 다시 가기 · 엽서 " + sealCount(c) + "/3")
             : main("resume", "현재 이야기 이어가기"))
@@ -924,7 +1121,7 @@ const eveView = (function () {
             );
           })
           .join("");
-        return `<section><h3>${c + 1}　${town.name}</h3><div>${cards}</div></section>`;
+        return `<section><h3>${c + 1}　${town.name}</h3><div>${cards}</div>${walks[c] && M.completed(s, c) ? button("walkbook:" + c, walks[c].title + "　·　다시 걷기", "s-link") : ""}</section>`;
       })
       .join("");
     return `<div class="s-scroll s-album">${kicker("MOONCLOCK　/　POSTCARDS")}
@@ -935,6 +1132,7 @@ const eveView = (function () {
   }
   function courses() {
     const town = towns[city];
+    const destination = (i) => (i === 0 && walks[city] ? walks[city].course : town.sites[courseSite(city, i)]);
     return (
       backdrop(pic(site(city, 0)), {
         label: town.name + " · " + postalRoute(city),
@@ -942,7 +1140,7 @@ const eveView = (function () {
       }) +
       panel(
         kicker(`${city + 1}장 · 엽서 ${sealCount(city)} / 3`) +
-          `<div class="s-course">${[0, 1, 2].map((i) => button("depart:" + i, `<b>${["전경", "일터", "회신"][i]}</b><span>${town.sites[courseSite(city, i)]}</span><em>${s.routes[city] & (1 << i) ? "재운행" : "출발　›"}</em>`)).join("")}</div>`
+          `<div class="s-course">${[0, 1, 2].map((i) => button("depart:" + i, `<b>${["전경", "일터", "회신"][i]}</b><span>${destination(i)}</span><em>${s.routes[city] & (1 << i) ? "재운행" : "출발　›"}</em>`)).join("")}</div>`
       )
     );
   }
@@ -952,6 +1150,9 @@ const eveView = (function () {
     const town = towns[t.city];
 
     const j = t.course;
+    // Keep the three original course IDs so old postcards and theatre reels never change.
+    const path = walks[t.city];
+    const visiting = path && j === 0 ? path.stops[t.leg] : null;
     const [verb, body] = [
       ["봉투 묶기", town.gift + " 옆에 " + town.sites[j] + " 엽서를 실어 주세요."],
       ["기록 대조", "봉투의 출발지는 " + town.name + "입니다. 같은 이름의 소인을 고르세요."],
@@ -960,13 +1161,22 @@ const eveView = (function () {
     const answer = button("rideStep", town.name),
       decoy = button("miss", towns[(t.city + 3) % 150].name);
     return (
-      backdrop(pic(site(t.city, j)), {
-        label: town.sites[j],
+      backdrop(pic(site(t.city, visiting?.photo ?? j)), {
+        label: visiting?.label ?? town.sites[j],
         note: town.country + "　·　" + (j + 1) + "코스　·　" + (t.leg + 1) + " / 3",
       }) +
       panel(
         kicker(postalRoute(t.city)) +
-          textRow(verb, body) +
+          textRow(
+            visiting?.title ?? verb,
+            visiting
+              ? t.leg === 1
+                ? t.city === 147
+                  ? "주황색 봉투 안에 공방 입장권이 두 장 있어요. 봉투에 찍힌 소인을 골라요."
+                  : "종이를 햇빛에 비추자 강 쪽을 가리키는 화살표가 나타나요. 출발지 소인을 찍고 강변으로 가요."
+                : visiting.story
+              : body
+          ) +
           (t.leg === 1
             ? '<div class="s-row">' + ((t.city + j) % 2 ? answer + decoy : decoy + answer) + "</div>"
             : main("rideStep", verb))
@@ -1056,7 +1266,7 @@ const eveView = (function () {
       g.value
         .map(
           (v) =>
-            `<span style="background-image:url(${A(site(t.city, 0))});background-position:${(v * 100) / 3}% 50%"><b>${v + 1}</b></span>`
+            `<span style="background-image:url(${A(site(t.city, walkScene(t)?.photo ?? 0))});background-position:${(v * 100) / 3}% 50%"><b>${v + 1}</b></span>`
         )
         .join("") +
       "</div>";
@@ -1288,6 +1498,7 @@ const eveView = (function () {
       decor,
       album,
       archive: () => archive(city),
+      walkbook: () => walkPage(city),
       courses,
       ride,
       card,
@@ -1552,6 +1763,22 @@ const eveView = (function () {
       if (wide === 15) wide = false;
       return draw();
     }
+    if (cmd === "walkbook" && walks[i] && i <= archiveMax()) {
+      walkFrom = page;
+      city = i;
+      walkPos = 0;
+      return go("walkbook");
+    }
+    if (
+      cmd === "walkTo" &&
+      page === "walkbook" &&
+      walks[city].stops[i] &&
+      (M.completed(s, city) || i <= walkIndex(t))
+    ) {
+      walkPos = i;
+      return draw();
+    }
+    if (cmd === "walkBack" && page === "walkbook") return go(walkFrom);
     if (cmd === "archive" && i <= archiveMax()) {
       city = i;
       photo = 0;

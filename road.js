@@ -2,7 +2,10 @@
 
 const roadView = (() => {
   const M=roadModel, {chapters:books,towns}=roadStory;
-  const art=(id,alt="")=>img("road/"+id,alt);
+  // Preserve the mobile cache of transparent pieces, souvenirs and decorations.
+  const sprite=/^(?:engine$|(?:part|ride|mark|gift|lamp|pane|dial|stamp|shell)\d+$)/;
+  const artURL=id=>"assets/road/"+id+".webp"+(sprite.test(id)?"":"?v=29");
+  const art=(id,alt="")=>`<img draggable="false" src="${artURL(id)}" alt="${alt}">`;
   const B=(key,html,cl="",label="")=>`<button type="button" data-us="${key}" class="${cl}" ${label?`aria-label="${label}"`:""}>${html}</button>`;
   const gold=(key,html)=>B(key,html,"r-gold");
   const many=(n,fn)=>M.array(n,fn).join("");
@@ -13,7 +16,7 @@ const roadView = (() => {
   const itemArt=id=>M.common(M.unit(id))?img(families[M.unit(id)-11].id+id%10):art("part"+id);
   const photo=a=>"view"+cityOf(a)+a%5;
   // The album uses 5×5 contact sheets. Load the full scene only on visit.
-  const thumb=j=>`<i class="r-thumb" style="background-image:url(assets/road/album${Math.floor(j/25)}.webp);background-position:${j%5*25}% ${cityOf(j)%5*25}%"></i>`;
+  const thumb=j=>`<i class="r-thumb" style="background-image:url(${artURL("album"+Math.floor(j/25))});background-position:${j%5*25}% ${cityOf(j)%5*25}%"></i>`;
   const tag=i=>["호박빛","월광빛","장밋빛"][i];
   const tabs=[["scene","map","도시"],["board","box","합성"],["map","map","미국 지도"],["train","brush","밤기차"],["book","book","수첩"]];
   let root,s,page,a,c,job,slot,cabin,chair,selectedCity,undo,zoom,tipTimer,notice,peek,marks,envelope;
@@ -178,12 +181,8 @@ const roadView = (() => {
       <div class="r-zoom">${B("plus","＋","","확대")+B("minus","−","","축소")+B("fit","⛶","","전체 보기")}${tools}</div></div>`;
   }
   function view(id,look=-1,lvl=1,extra=""){
-    const sizes=[1.51,2.29,1.51,1,2.03,1,1.51,1,1.51,1.51,
-      2.03,1.54,1.54,1,1.51,1.54,1,1,1.51,1.51,
-      1.51,1.53,1,1,1.53,1,2.29,2.29,2.29,1.51,
-      1.53,1.51,2.29,1.51,1.51,2.29,1.51,1,2.03,1.51];
-    const city=id.startsWith("ny")?99:Number(id.slice(4,-1));
-    const h=id.startsWith("wide")?300:Math.round(600*(city>=60?1.34:sizes[city]??1.51));
+    // Match the camera to the painting so zoom preserves its aspect ratio.
+    const h=id.startsWith("wide")?300:id.startsWith("ny")?600:900;
     return port(`<div class="r-shot ${tone(look)}" style="--bright:${.74+lvl*.26}">${art(id)}</div>${extra}`,600,h);
   }
   function actTitle(){
@@ -618,7 +617,7 @@ const roadView = (() => {
   }
   const seatPosition=i=>16+i*17;
   const coachesForTrip=[
-    ["01","우편칸","train"],["07","침대칸","train"],
+    ["01","우편칸","train"],["07","침대칸","sleeper"],
     ["11","관측칸","aurora"],["16","온실칸","garden"],
     ["21","현상칸","darkroom"],["26","기록칸","expedition"],
     ["31","방송칸","radio"],["36","분류칸","sorting"],
@@ -706,7 +705,7 @@ const roadView = (() => {
     });
     return area(`<small>제${a%5+1}막　·　밤기차 현상칸　${solved} / 5</small><h2>${name(c)}의 잃어버린 사진</h2>
       <p>${t.done?"한 장의 풍경이 돌아왔어요. 첫 운행을 마치면 현상칸에 걸립니다.":"조각을 누르면 그 자리에 다음 풍경이 나타나요. 경계가 이어지면 아래에 ✓ 표시가 떠요."}</p>
-      <div class="r-film" style="--film:url(assets/road/wide${c}.webp)">${strips.join("")}</div>`+
+      <div class="r-film" style="--film:url(${artURL("wide"+c)})">${strips.join("")}</div>`+
       (t.done?gold("solved","사진 인화하기"):
         `<div class="r-row">${B("hint","힌트")}${B("restart","처음부터")}${B("scene","나중에")}</div>`));
   }
@@ -754,7 +753,7 @@ const roadView = (() => {
       const n=Math.min(10,count()-start);
       if(n<=0) return "";
       return `<small>${start+1} – ${start+10}　·　${n} / 10</small><h2>${title}</h2>
-        <div class="r-negatives" style="--sheet:url(assets/road/${sheet}.webp)">${many(n,i=>B("print:"+(i+start),
+        <div class="r-negatives" style="--sheet:url(${artURL(sheet)})">${many(n,i=>B("print:"+(i+start),
           `<i style="background-position:${i%2*100}% ${Math.floor(i/2)*25}%"></i>${townLabel(i+start)}`))}</div>`;
     };
     return area(`<p>첫 운행을 마친 도시의 사진이에요. 한 장씩 펼쳐 두 손가락으로 확대해 보세요.</p>
@@ -871,7 +870,7 @@ const roadView = (() => {
       "가로줄을 누르면 유리가 오른쪽으로 밀려요. 그림을 이어 세 줄에 ✓를 모으세요.":
       "누른 등과 상하좌우가 함께 바뀌어요. 금빛 테두리 안에만 불을 켜세요.";
     const board=panes?
-      `<div class="r-bands" style="--pane:url(assets/road/pane${c}.webp)">${many(3,i=>
+      `<div class="r-bands" style="--pane:url(${artURL("pane"+c)})">${many(3,i=>
         B("dial:"+i,`<i style="background-position:${25*t.value[i]}% ${i*50}%"></i><b>${t.value[i]?"›":"✓"}</b>`,
           peek&&t.hint===i?"r-want":!t.value[i]?"r-fixed":"",(i+1)+"번째 줄 "+(t.value[i]?"오른쪽으로":"완성")))}</div>`:
       `<div class="r-beacons">${many(9,i=>
