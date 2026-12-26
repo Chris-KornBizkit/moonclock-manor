@@ -34,7 +34,7 @@ function wingFile(file){
   if(!wingFiles.has(file)){
     const css=file.endsWith(".css"),el=document.createElement(css?"link":"script");
     const updated = ["road.js","sur.js","eve.js"].includes(file);
-    const url=file+(file==="cloud-saves.js"?"?v=31":updated?"?v=30":["road.css","eve-data.js","eve.css"].includes(file)?"?v=29":/^(road|sur|eve)/.test(file)?"?v=28":/^finale/.test(file)?"?v=20":"?v=19");
+    const url=file+(file==="cloud-saves.js"?"?v=32":updated?"?v=30":["road.css","eve-data.js","eve.css"].includes(file)?"?v=29":/^(road|sur|eve)/.test(file)?"?v=28":/^finale/.test(file)?"?v=20":"?v=19");
     if(css){ el.rel="stylesheet"; el.href=url; }
     else el.src=url;
     wingFiles.set(file,new Promise((resolve,reject)=>{

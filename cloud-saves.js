@@ -3,6 +3,7 @@
 const cloudSaves = (() => {
   const vault = deviceSaves;
   let client, timer, sending, watch, retry, view, pending, failure = "", leaving = false, lastPush = 0;
+  let reviewing = false;
   const enabled = () => navigator.onLine !== false;
   const escape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
   const time = stamp => new Date(stamp).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" });
@@ -29,15 +30,27 @@ const cloudSaves = (() => {
     return "클라우드와 연결하지 못했어요. 기기 기록은 유지됩니다. 인터넷 연결을 확인해 주세요.";
   }
 
+  // Rank the furthest unlocked story, even if the player is visiting an older room.
   function progress(s) {
-    if (s.eve) return `시즌 4 · ${eveModel.at(s.eve.progress).city + 1}장 · 목표 ${s.eve.progress} / ${eveModel.total}`;
-    if (s.sur) return `시즌 3 · ${surModel.at(s.sur.progress).city + 1}장 · 목표 ${s.sur.progress} / ${surModel.total}`;
-    if (s.road) return `시즌 2 · ${Math.min(100, Math.floor(s.road.progress/65)+1)}장 · 목표 ${s.road.progress} / ${roadModel.total}`;
+    if (s.eve) return { season: 4, chapter: eveModel.at(s.eve.progress).city + 1,
+      goals: s.eve.progress, total: eveModel.total };
+    if (s.sur) return { season: 3, chapter: surModel.at(s.sur.progress).city + 1,
+      goals: s.sur.progress, total: surModel.total };
+    if (s.road) return { season: 2, chapter: Math.min(roadModel.cities, Math.floor(s.road.progress/65)+1),
+      goals: s.road.progress, total: roadModel.total };
     const i = chapterIndex(s), goals = chapters[i].goals;
-    return `시즌 1 · ${i+1}장 · 목표 ${goals.filter(k=>s.complete.includes(k)).length} / ${goals.length}`;
+    return { season: 1, chapter: i + 1, goals: goals.filter(k => s.complete.includes(k)).length, total: goals.length };
   }
 
-  async function verify(raw) {
+  function summary({ season, chapter, goals, total }) {
+    return `시즌 ${season} · ${chapter}장 · 목표 ${goals} / ${total}`;
+  }
+
+  function compare(a, b) {
+    return a.season - b.season || a.chapter - b.chapter || a.goals - b.goals;
+  }
+
+  async function inspect(raw) {
     if (typeof raw !== "string" || new Blob([raw]).size > 524288) throw Error("invalid");
     let data;
     try { data = JSON.parse(raw); } catch { throw Error("invalid"); }
@@ -45,6 +58,8 @@ const cloudSaves = (() => {
     if (!isManorSave(data)) throw Error("invalid");
     return progress(data);
   }
+
+  const verify = async raw => summary(await inspect(raw));
 
   function status() {
     const slot = vault.slot();
@@ -67,19 +82,41 @@ const cloudSaves = (() => {
     if (leaving || !uid || client.user()?.uid !== uid) throw Error("account");
   }
 
-  // Seed once, by server timestamp rather than the clock of the device that
-  // happened to sign in. The originals are never updated by this client.
-  async function firstGame(uid) {
-    const local = vault.slot();
-    const items = (await client.list(uid)).sort((a,b) => b.synced - a.synced);
-    for (const item of items) {
-      const newest = local?.id === item.id && local.dirty && local.revision === item.revision;
-      const raw = newest ? local.raw : item.raw;
-      try { await verify(raw); return raw; }
-      catch (e) { if (e.message !== "invalid") throw e; }
+  // Only original device saves participate. A backup made by reverting a save
+  // or resolving an offline conflict must never undo the player's decision.
+  async function bestOriginal(uid) {
+    const items = (await client.list(uid)).filter(item =>
+      item.name !== "복원 전 계정 기록" && !item.name?.startsWith("동시 진행 · "));
+    for (const item of vault.list(uid)) {
+      if (item.shared || item.preserved) continue;
+      items.push({ ...item, synced: item.dirty ? item.changed : item.synced });
     }
-    if (items.length || unreadableSave !== null || saveFailed) throw Error("invalid");
-    const raw = local?.uid === uid ? local.raw : serializeGame();
+    const guest = vault.guest();
+    if (guest) items.push({ name: "로그인 전 기기 기록", raw: guest, synced: vault.guestTime() });
+    // Inspect identical saves once, retaining the newest timestamp for ties.
+    const seen = new Set();
+    let best = null;
+    for (const item of items.sort((a, b) => (b.synced || 0) - (a.synced || 0))) {
+      if (seen.has(item.raw)) continue;
+      seen.add(item.raw);
+      try {
+        const rank = await inspect(item.raw);
+        if (!best || compare(rank, best.rank) > 0) {
+          best = { ...item, rank, summary: summary(rank) };
+        }
+      } catch (e) {
+        if (e.message !== "invalid") throw e;
+      }
+    }
+    if (!best && items.length) throw Error("invalid");
+    return best;
+  }
+
+  async function firstGame(uid) {
+    const best = await bestOriginal(uid);
+    if (best) return best.raw;
+    if (unreadableSave !== null || saveFailed) throw Error("invalid");
+    const raw = serializeGame();
     await verify(raw);
     return raw;
   }
@@ -113,7 +150,7 @@ const cloudSaves = (() => {
     const active = vault.slot();
     const local = vault.shared(uid);
     const name = local?.name || (active?.uid === uid && active.name) || defaultName();
-    let remote = pending;
+    let remote = pending, reviewed = local?.reviewed;
     pending = null;
     if (local?.dirty) {
       await verify(local.raw);
@@ -132,7 +169,10 @@ const cloudSaves = (() => {
         if (local) throw Error("invalid");
         const seed = await firstGame(uid);
         checkUser(uid);
+        if (active !== vault.slot()) throw Error("changed");
         remote = await client.initialize(uid, name, seed);
+        // Another device can create the account during our first transaction.
+        reviewed = remote.raw === seed;
       }
     }
     if (!Number.isSafeInteger(remote.revision) || remote.revision < 1) throw Error("invalid");
@@ -141,7 +181,7 @@ const cloudSaves = (() => {
     await verify(remote.raw);
     checkUser(uid);
     if (active !== vault.slot() || (local === active && active?.dirty && !remote.conflict)) throw Error("changed");
-    const updated = { name, raw: remote.raw, revision: remote.revision, synced: remote.synced,
+    const updated = { name, raw: remote.raw, revision: remote.revision, synced: remote.synced, reviewed,
       dirty: false, conflict: remote.conflict || local?.conflict || false };
     vault.adopt(uid, local, updated);
     if (active?.shared && active.raw === remote.raw) return;
@@ -184,7 +224,7 @@ const cloudSaves = (() => {
       refresh();
       if (!leaving && !failure && vault.current()) {
         if (pending && pending.revision > vault.slot()?.revision) queueMicrotask(resume);
-        else { pending = null; schedule(); }
+        else { pending = null; schedule(); review(); }
       }
     });
     refresh();
@@ -231,12 +271,45 @@ const cloudSaves = (() => {
 
   function localCard() {
     const slot = vault.slot();
-    const summary = unreadableSave !== null ? "읽을 수 없는 기록" : progress(state);
+    const label = unreadableSave !== null ? "읽을 수 없는 기록" : summary(progress(state));
     return `<div class="save-summary">${img("ui/moon")}<div><b>${slot?.shared ? "계정 자동 동기화" : escape(slot?.name || "이 기기의 기록")}</b>
-      <span>${escape(summary)}</span><small data-status role="status">${escape(status())}</small></div></div>`;
+      <span>${escape(label)}</span><small data-status role="status">${escape(status())}</small></div></div>`;
   }
 
-  function confirmRestore(item, uid) {
+  // On a later device (or an upgrade from timestamp-only sync), never promote
+  // an old save over an established account without the player's consent.
+  async function review() {
+    const slot = vault.slot();
+    if (!gameStarted || reviewing || leaving || sending || failure || !enabled() || document.hidden ||
+        !slot?.shared || slot.reviewed || slot.dirty || client?.user()?.uid !== slot.uid) return;
+    if (popup.open) {
+      popup.addEventListener("close", review, { once: true });
+      return;
+    }
+    reviewing = true;
+    try {
+      const best = await bestOriginal(slot.uid);
+      checkUser(slot.uid);
+      if (slot !== vault.slot() || sending || document.hidden || popup.open) return;
+      const account = progress(state);
+      vault.markReviewed();
+      if (!best || compare(best.rank, account) <= 0) return;
+      showPanel("더 앞선 기록이 있어요",
+        `<div class="save-line"><b>현재 계정 기록</b><span>${summary(account)}</span></div>
+        <div class="save-summary"><div><b>${escape(best.name)}</b><span>${best.summary}</span></div></div>
+        <p class="save-note">어느 쪽을 선택해도 두 기록은 보관됩니다. 바꾸면 같은 계정의 모든 기기에서 이어져요.</p>` +
+        button("choose", "앞선 기록으로 이어하기") + button("keep", "현재 계정 기록 유지", "secondary"),
+        cmd => cmd === "choose" ? confirmRestore(best, slot.uid, slot.revision) : closeDialog());
+    } catch {
+      // Do not block a valid account save if older copies cannot be checked.
+      // The next successful sync will try again.
+    } finally {
+      reviewing = false;
+      if (slot !== vault.slot() || popup.open) review();
+    }
+  }
+
+  function confirmRestore(item, uid, expectedRevision) {
     const details = uid ? "현재 계정 기록은 별도로 보관해요. 복원한 시점부터 같은 계정의 모든 기기에서 이어집니다." :
       "현재 기기 기록은 별도로 보관해요.";
     showPanel("이 기록으로 돌아갈까요?",
@@ -250,6 +323,7 @@ const cloudSaves = (() => {
           checkUser(uid);
           if (sending) await sending;
           if (leaving || vault.slot()?.uid !== uid || !vault.slot().shared) throw Error("account");
+          if (expectedRevision && (vault.slot().revision !== expectedRevision || vault.slot().dirty)) throw Error("changed");
         }
         vault.replace(item.raw);
         leaving = true;
@@ -275,13 +349,13 @@ const cloudSaves = (() => {
       const old = previous ? button("previous", "이 기기의 이전 기록 확인", "save-text") : "";
       showPanel("기기와 계정", localCard() +
         `<p>${problem || "같은 Google 계정으로 로그인하면 휴대폰과 PC에서 마지막으로 저장한 곳부터 이어져요."}</p>` +
-        login + "<p class='save-note'>계정에 기록이 없으면 이 기기에서 시작해요. 로그인 전 기록은 기기에 남고, 이후 진행 상황은 Firebase에 자동 저장돼요.</p>" + old + files,
+        login + "<p class='save-note'>처음에는 가장 많이 진행한 기록으로 시작해요. 이후에는 자동 저장되며, 뒤늦게 더 앞선 기록을 찾으면 선택할 수 있어요.</p>" + old + files,
         async (cmd, box) => {
           if (cmd === "reload") return location.reload();
           if (cmd === "previous") return confirmRestore(previous);
           if (!enabled()) throw Error("offline");
           await api.login();
-          if (visible(box)) box.innerHTML = "<p>마지막으로 저장한 기록을 불러오고 있어요…</p>";
+          if (visible(box)) box.innerHTML = "<p>기기와 계정의 진행 상황을 확인하고 있어요…</p>";
           await runSync();
           if (!leaving && visible(box)) return open();
         });
@@ -363,5 +437,5 @@ const cloudSaves = (() => {
     }
   }
 
-  return { open, schedule, resume };
+  return { open, schedule, resume, review };
 })();

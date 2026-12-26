@@ -1004,6 +1004,7 @@ document.addEventListener("keydown", event => {
 });
 $("#motes").innerHTML = Array.from({length:28},(_,i) =>
   `<i style="left:${(i*47)%100}%;top:${(i*31)%89+7}%;animation-delay:-${i*.7}s"></i>`).join("");
+let gameStarted = false;
 async function startGame() {
   const loaded = await loadChapter();
   if (loaded && deviceSaves.slot()) {
@@ -1052,5 +1053,7 @@ async function startGame() {
     (document.querySelector("dialog[open]") || document.body).append(notice);
     setTimeout(() => notice.remove(), 8500);
   }
+  gameStarted = true;
+  if (typeof cloudSaves !== "undefined") cloudSaves.review();
 }
 startGame();

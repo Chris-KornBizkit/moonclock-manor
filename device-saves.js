@@ -5,6 +5,7 @@
 const deviceSaves = (() => {
   const prefix = saveKey + ".device.";
   const pointer = prefix + "active";
+  const guestStamp = prefix + "guestSavedAt";
   const slotKey = id => prefix + "slot." + id;
   const archive = prefix + "previous";
   let active = "", record = null, previous, blocked = false;
@@ -45,6 +46,10 @@ const deviceSaves = (() => {
     check();
     if (!active) {
       localStorage.setItem(saveKey, raw);
+      if (raw !== previous) {
+        try { localStorage.setItem(guestStamp, String(Date.now())); }
+        catch { /* The local game was saved. A missing tie-breaker is safe. */ }
+      }
       previous = raw;
     } else if (raw !== record.raw) {
       // A later move must not reuse an archive ID already in flight.
@@ -117,6 +122,11 @@ const deviceSaves = (() => {
     if (record?.conflict) commit({ ...record, conflict: false });
   }
 
+  function markReviewed() {
+    check();
+    if (record?.shared && !record.reviewed) commit({ ...record, reviewed: true });
+  }
+
   function protect(label) {
     check();
     const backup = create(record.uid, label, record.raw);
@@ -142,7 +152,7 @@ const deviceSaves = (() => {
     check();
     if (record?.shared) {
       protect("기록을 바꾸기 전");
-      commit({ ...record, raw, dirty: true, replace: true, conflict: false, draft: crypto.randomUUID(), changed: Date.now() });
+      commit({ ...record, raw, dirty: true, replace: true, reviewed: true, conflict: false, draft: crypto.randomUUID(), changed: Date.now() });
       blocked = true;
       return true;
     }
@@ -157,7 +167,8 @@ const deviceSaves = (() => {
     return false;
   }
 
-  return { shared, adopt, clearNotice, guest: () => localStorage.getItem(saveKey),
+  return { shared, adopt, clearNotice, markReviewed, guest: () => localStorage.getItem(saveKey),
+    guestTime: () => Number(localStorage.getItem(guestStamp)) || 0,
     read, write, current, check, create, select, list, replace, acknowledge,
     slot: () => record, backup: () => localStorage.getItem(archive) };
 })();
