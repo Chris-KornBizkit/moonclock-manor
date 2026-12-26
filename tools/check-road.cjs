@@ -14,14 +14,21 @@ const {chapters, towns} = load("road-story.js", "roadStory");
 const asset = name => assert.ok(fs.statSync(path.join(base, "assets", "road", name+".webp")).size);
 assert.equal(towns.length, 100);
 assert.equal(chapters.length, 40);
-assert.equal(M.total,2600);
+chapters.push(...load("road-south.js","roadSouth"), ...load("road-lakes.js","roadLakes"));
+assert.equal(chapters.length,60);
+assert.equal(towns[40][1],"Tulsa");
+assert.equal(towns[49][1],"New Orleans");
+assert.equal(towns[50][1],"Jackson");
+assert.equal(towns[59][1],"Detroit");
+for(const id of ["concert","signal","studio","workshop","prints4","prints5","cockpit","gramophone"]) asset(id);
+assert.equal(M.total,3900);
 assert.equal(towns[10][1], "Juneau");
 assert.equal(towns[19][1], "Phoenix");
 assert.equal(towns[20][1], "Tucson");
 assert.equal(towns[29][1], "Rapid City");
 assert.equal(towns[30][1], "Bismarck");
 assert.equal(towns[39][1], "Oklahoma City");
-for(let i=0;i<8;i++) asset("album"+i);
+for(let i=0;i<12;i++) asset("album"+i);
 asset("aurora");
 asset("garden");
 asset("darkroom");
@@ -39,7 +46,11 @@ for (const [c,b] of chapters.entries()) {
   assert.equal(b.items.length, 6);
   assert.ok([b.routes,b.signals,b.drive].every(group=>group.length===3));
   for (const type of ["ride","gift","host","wide","mark"]) asset(type+c);
-  if(c>=30) {
+  if(c>=40) {
+    assert.ok(b.memory && (c<50?b.sound:b.module));
+    assert.ok(/^https:\/\//.test(b.guide));
+  }
+  if(c>=30&&c<40) {
     assert.equal(b.letter.length,5);
     assert.ok(b.letter.every(Boolean));
     for(let j=0;j<3;j++) {
@@ -94,7 +105,28 @@ for(let p=0;p<M.total;p++){
   else if(p%13!==12) deliver();
   else if(a%5===4) ride(M.count(s),2,true);
   else {
-    if(a>=150&&a%5===2) {
+    if(a>=250&&a%5===2) {
+      const t=M.trial(a);
+      assert.equal(new Set(t.path).size,9);
+      assert.equal(t.wires[t.path[0]][0],2);
+      assert.equal(t.wires[t.path[8]][1],0);
+      for(let j=0;j<8;j++) {
+        const k=t.path[j],l=t.path[j+1],d=t.wires[k][1];
+        assert.equal(l,k+[1,3,-1,-3][d]);
+        assert.equal(t.wires[l][0],(d+2)%4);
+        assert.ok(Math.abs(k%3-l%3)<=1);
+      }
+      assert.ok(!M.solve(a,[]).done);
+      invalid(x=>x.moves=[9]);
+    }
+    if(a>=200&&a<250&&a%5===2) {
+      const t=M.solve(a,[]);
+      assert.ok(t.melody&&t.goal.length===5);
+      assert.ok(t.goal.every(n=>n>=0&&n<5));
+      assert.equal(M.challenge(s,(t.hint+1)%5),false);
+      invalid(x=>x.moves=[(t.hint+1)%5]);
+    }
+    if(a>=150&&a<200&&a%5===2) {
       const t=M.solve(a,[]);
       assert.ok(t.letter);
       assert.equal(M.challenge(s,(t.hint+1)%3),false);
@@ -119,6 +151,34 @@ for(let p=0;p<M.total;p++){
   }
   assert.equal(s.progress,p+1);
   check();
+  if(s.progress===2600||s.progress===3250) {
+    const old=structuredClone(s);
+    const n=old.progress/65;
+    old.version=n/10;
+    delete old.engine;
+    if(n===40) delete old.tracks;
+    else { old.tracks.length=10; old.tracks[1]=9; }
+    for(const key of ["display","lights","lamps","letters"]) old[key].length=n/5;
+    for(const key of ["looks","jobs"]) old[key].length=n*5;
+    for(const key of ["routes","furniture","finish"]) old[key].length=n;
+    old.board.splice(0,5,11,124,133,236,M.family(n-1)*10+6);
+    old.run={city:n-1,route:0,leg:3};
+    old.jobs.fill(true,n*5-5);
+    old.letters[3]=9;old.lamps[0]=n-1;old.display[1]=n*5-1;old.lights[0]=2;
+    [old.furniture[0],old.furniture[n-1]]=[n-1,0];
+    old.finish[n-1]=2;
+    assert.ok(M.valid(old));
+    const next=M.extend(structuredClone(old));
+    assert.equal(next.version,old.version+1);
+    assert.ok(M.valid(next));
+    assert.deepEqual(M.extend(structuredClone(next)),structuredClone(next));
+    for(const k in old) if(k!=="version")
+      assert.deepEqual(Array.isArray(old[k])?next[k].slice(0,old[k].length):next[k],old[k]);
+    invalid(x=>x.tracks[n/5]=0);
+    invalid(x=>x.board[1]=M.family(n+1)*10+1);
+    if(n===50) invalid(x=>x.engine.started=true);
+    else invalid(x=>x.tracks[0]=0);
+  }
   if(s.progress===1950){
     const old=structuredClone(s);
     old.version=3;
@@ -200,14 +260,20 @@ for(let i=0;i<M.cities;i++) for(let r=0;r<3;r++) ride(i,r,false);
 for(let j=M.cities*5-1;j>=0;j--){deliver(j);check()}
 assert.ok(s.routes.every(mask=>mask===7));
 assert.ok(s.jobs.every(Boolean));
-assert.equal(s.progress,2600);
-s.lamps=[10,15,12,19,20,29,30,39];
-s.letters=[0,1,2,3,4,5,8,9];
+assert.equal(s.progress,3900);
+s.lamps=[10,15,12,19,20,29,30,39,40,49,50,59];
+s.letters=[0,1,2,3,4,5,8,9,0,1,4,9];
+s.tracks=[0,1,2,3,4,5,6,7,8,9,-1,0];
+s.engine={trim:1,whistle:2,started:true};
 check();
 invalid(x=>x.letters[0]=10);
 invalid(x=>x.letters.length=7);
-invalid(x=>x.lamps[2]=40);
+invalid(x=>x.lamps[2]=60);
+invalid(x=>x.engine.trim=3);
+invalid(x=>x.engine.whistle=-1);
+invalid(x=>x.engine.started="true");
+invalid(x=>x.tracks[1]=10);
 invalid(x=>x.routes[1]=0);
 invalid(x=>x.furniture[9]=0);
 invalid(x=>x.moves=[1]);
-console.log("Season 2 passed: 2600 objectives, 120 routes, 200 requests, 10 letters and all city assets.");
+console.log("Season 2 passed: 3900 objectives, 180 routes, 300 requests, 10 letters, 10 melodies, 10 circuits and all city assets.");

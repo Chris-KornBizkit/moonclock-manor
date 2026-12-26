@@ -33,7 +33,7 @@ const wingFiles=new Map();
 function wingFile(file){
   if(!wingFiles.has(file)){
     const css=file.endsWith(".css"),el=document.createElement(css?"link":"script");
-    const url=file+(/^road/.test(file)?"?v=23":/^finale/.test(file)?"?v=20":"?v=19");
+    const url=file+(/^road/.test(file)?"?v=24":/^finale/.test(file)?"?v=20":"?v=19");
     if(css){ el.rel="stylesheet"; el.href=url; }
     else el.src=url;
     wingFiles.set(file,new Promise((resolve,reject)=>{

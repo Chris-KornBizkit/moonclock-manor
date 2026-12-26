@@ -2,8 +2,8 @@
 
 // The manor and the train share one atomic save, never a board or an inventory.
 const roadModel = (() => {
-  const cities=40, total=cities*65;
-  const coachStops=[0,7,11,16,21,26,31,36];
+  const cities=60, total=cities*65;
+  const coachStops=[0,7,11,16,21,26,31,36,41,46,51,56];
   // Family numbers 11–13 are the original shared cloth, gear and wood bins.
   const common=f=>f>=11 && f<=13;
   const family=city=>city<10?city+1:city+4;
@@ -36,6 +36,12 @@ const roadModel = (() => {
       s.display.push(-1,-1);
       s.version++;
       if(first===30) s.letters=Array(s.lights.length).fill(-1);
+      if(first>=40) s.letters.push(-1,-1);
+      if(first===40) s.tracks=Array(s.lights.length).fill(-1);
+      if(first===50) {
+        s.tracks.push(-1,-1);
+        s.engine={trim:0,whistle:0,started:false};
+      }
     }
     return s;
   }
@@ -84,6 +90,7 @@ const roadModel = (() => {
   // Earlier stops introduce other devices from the mail train.
   function trial(a) {
     const city=Math.floor(a/5), act=a%5;
+    if(city>=40) return easternTrial(city,act);
     if(city>=30) return plainsTrial(city,act);
     if(city>=20) return trailTrial(city,act);
     if(city>=10) return northernTrial(city,act);
@@ -157,6 +164,40 @@ const roadModel = (() => {
       :(city+act+1+i+Math.floor(i/2))%mod);
     return {kind,mod,seq,size,linked,start,goal};
   }
+  // The melody is both a visual score and a playable souvenir. Note codes
+  // are indices into the same five keys on the puzzle and in the carriage.
+  const scores=[
+    [0,2,3,2,0],[2,1,2,4,3],[0,0,3,2,1],[1,3,4,3,1],[4,3,2,0,2],
+    [2,4,2,1,0],[0,3,4,3,0],[1,2,1,3,4],[4,2,3,1,2],[0,2,3,4,0]
+  ];
+  // Every junction lies on the single path between the two exterior ports.
+  // The two directions on a straight tile are equivalent under a half-turn.
+  function wireTrial(city) {
+    const path=[..."012543678 036785412 674301258 014367852 630125478 678543012 036741258 630147852 012543678 674301258".split(" ")[city-50]].map(Number);
+    const wires=array(9,i=>{
+      const p=path.indexOf(i), dir=d=>({1:0,3:1,"-1":2,"-3":3})[d];
+      return [p===0?2:dir(path[p-1]-i),p===8?0:dir(path[p+1]-i)];
+    });
+    return {kind:61, wires, path, mod:4, size:9, seq:false, goal:Array(9).fill(0),
+      start:array(9,i=>(city*3+i*(city%3+1)+Math.floor(i/3))%4)};
+  }
+  function easternTrial(city,act) {
+    if(act===1) return filmTrial(city);
+    if(act===2) {
+      if(city>=50) return wireTrial(city);
+      return {kind:60, melody:true, size:5, mod:5, seq:true, start:[], goal:scores[city-40]};
+    }
+    const base=city<50?40:50;
+    const kind=act===3?city:base+(city-base+3+Math.floor(city/10))%9;
+    const j=kind-base, mod=[4,4,3,5,3,4,3,4,3,10][j];
+    const seq=[1,3,5,7,9].includes(j), linked=[0,4,8].includes(j);
+    const size=seq?mod:4+(city+act)%2;
+    const start=array(size,i=>(2*city+act+i+Math.floor(i/2))%mod);
+    const goal=array(size,i=>seq?(j===9?i:(city+act+mod-i)%mod)
+      :(city+act+3*i+Math.floor(i/3))%mod);
+    if(!seq && goal.every((v,i)=>v===start[i])) start[0]=(goal[0]+1)%mod;
+    return {kind,mod,seq,size,linked,start,goal};
+  }
   function solve(a,moves) {
     const t=trial(a);
     const value=t.seq?moves.slice():t.start.slice();
@@ -164,6 +205,7 @@ const roadModel = (() => {
       value[i]=(value[i]+1)%t.mod;
       if(t.linked&&i+1<t.size) value[i+1]=(value[i+1]+1)%t.mod;
     }
+    if(t.wires) t.wires.forEach(([p,q],i)=>{if(Math.abs(p-q)===2) value[i]%=2});
     const next=t.goal.findIndex((v,i)=>v!==value[i]);
     return {...t,value,next,done:next<0, hint:t.seq?t.goal[next]:next};
   }
@@ -205,6 +247,13 @@ const roadModel = (() => {
       (range(v,limit)&&lampReady(s,v)&&n>=coachStops[j]))) return false;
     if(s.version>=4 && !list(s.letters,rooms,(v,j)=>v===-1 ||
       (range(v,10)&&v+31<=n&&n>=coachStops[j]))) return false;
+    if(s.version>=5 && !list(s.tracks,rooms,(v,j)=>v===-1 ||
+      (range(v,10)&&v+41<=n&&n>=coachStops[j]))) return false;
+    if(s.version>=6) {
+      const e=s.engine;
+      if(!e||!range(e.trim,3)||!range(e.whistle,3)||typeof e.started!=="boolean"||
+        (n<51&&(e.trim||e.whistle))||(n<60&&e.started)) return false;
+    }
     if(r!==null && !(r && range(r.city,limit) && range(r.route,3) && range(r.leg,5) &&
       (r.city<n || s.progress===r.city*65+64))) return false;
     if(!Array.isArray(s.moves)) return false;
@@ -214,5 +263,5 @@ const roadModel = (() => {
     return s.moves.length<=t.size*(t.seq?1:t.mod-1) &&
       s.moves.every((v,i)=>range(v,t.size) && (t.seq?v===t.goal[i]:s.moves.filter(x=>x===v).length<t.mod));
   }
-  return {coachStops,lampReady,cities,total,extend,common,family,sourceCity,array,count,current,fresh,unit,cap,order,install,move,supply,trial,solve,challenge,arrive,valid};
+  return {scores,coachStops,lampReady,cities,total,extend,common,family,sourceCity,array,count,current,fresh,unit,cap,order,install,move,supply,trial,solve,challenge,arrive,valid};
 })();
