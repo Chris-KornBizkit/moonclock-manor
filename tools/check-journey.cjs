@@ -63,30 +63,34 @@ const initialBoard=Array(12).fill("leaf");
 const draft={stage:0,choice:"",board:initialBoard,picked:[],rot:Array(16).fill(0),steps:0,
   solved:false,endings:[],expert:false,medals:[],tips:0,mute:true};
 assert(!paperCourse.valid({...draft,board:Array(12).fill("constructor")}));
-for(const offset of [1,5,15,33,45,56,65]){
-  const task=atlasKey(12,offset);
-  const previous=chapters[11].goals.slice(0,offset-1);
+const storyDraft={...draft,board:Array(12).fill(null),moves:[],percent:0,before:0};
+assert(!paperCourse.valid({...storyDraft,moves:[-1]},13));
+assert(!paperCourse.valid({...storyDraft,board:Array(12).fill("constructor")},13));
+for(let n=12;n<=20;n++)for(const offset of [1,5,15,33,45,56,65]){
+  const task=atlasKey(n,offset);
+  const previous=chapters[n-1].goals.slice(0,offset-1);
   const installed=tasks[task].kind==="craft"?{[task]:[tasks[task].needs[0]]}:{};
   const record={
     answers:Array.from({length:10},(_,i)=>13*Math.floor(i/2)+(i%2?7:1)<offset?1:-1),
     decor:Array(20).fill(0),jobs:Array(5).fill(0),routes:[],run:null,
-    moves:[0,1,2,3].map(a=>trialStart(trialSpec(12,a)))
+    moves:[0,1,2,3].map(a=>trialStart(trialSpec(n,a)))
   };
   const old=record.answers.slice();
-  state={board:["wood3"],abyss:{locker:["gear3"]},voy12:record,task,
+  state={board:["wood3"],abyss:{locker:["gear3"]},[chapters[n-1].store]:record,task,
     complete:previous.slice(),installed,sound:true};
   const original=JSON.stringify(state);
   paperCourse.open();
-  const p=paperCourse.start(window.child,{...draft});
+  const p=paperCourse.start(window.child,{...(n===12?draft:storyDraft)});
+  if(n>12)assert.equal(p.before,offset-1);
   assert.equal(p.stage,Math.floor((offset-1)/13));
   assert.equal(original,JSON.stringify(state));
   for(;p.stage<5;p.stage++){
-    if(p.stage>=3)p.choice="invite";
+    if(p.stage>=3)p.choice=n===12?"invite":"a";
     p.solved=true;
     assert(paperCourse.store(window.child,JSON.stringify(p)));
     assert.equal(state.complete.length,(p.stage+1)*13);
     if(p.stage<4){
-      const d=trialSpec(12,p.stage);
+      const d=trialSpec(n,p.stage);
       assert(trialValid(d,record.moves[p.stage])&&trialSolved(d,record.moves[p.stage]));
     }
   }
@@ -95,10 +99,10 @@ for(const offset of [1,5,15,33,45,56,65]){
   assert.deepEqual(state.board,["wood3"]);
   assert.deepEqual(state.abyss.locker,["gear3"]);
   if(installed[task])assert.deepEqual(installed[task],tasks[task].needs);
-  assert.equal(state.task,"v12_65");
+  assert.equal(state.task,atlasKey(n,65));
   assert.equal(window.serialized.complete.length,65);
   const again=JSON.stringify(record.routes);
-  assert(paperCourse.store(window.child,JSON.stringify({...p,stage:4,choice:"dinner"})));
+  assert(paperCourse.store(window.child,JSON.stringify({...p,stage:4,choice:n===12?"dinner":"b"})));
   assert.equal(again,JSON.stringify(record.routes));
   assert.equal(state.complete.length,65);
   paperCourse.leave(window.child,false);
@@ -166,4 +170,4 @@ for(const [k,M,count] of [[2,roadModel,4280],[3,surModel,3340],[4,eveModel,5350]
   assert.equal(journey.travel(k,M.total).total,seen);
 }
 `);
-console.log("Journey pacing passed across 450 chapters, including recipe gates, alternate merges, old jobs and finales.");
+console.log("Journey pacing passed across 450 chapters, including 63 legacy workshop saves, recipe gates, alternate merges, old jobs and finales.");
