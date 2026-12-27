@@ -107,23 +107,27 @@ function atlasInvite(n) {
   show(b.extra?"atlas-dialog inn-cover":"atlas-dialog","제"+n+"장 · "+b.title,`<div class="hill-preview ${wingId(n,0)}"></div><p>${text}</p>
     <div class="item-row">${img("ride"+n)}<strong>${b.ride}</strong>5막 · ${n>12&&paperCourse.supports(n)?"두 결말":journey.plan(1,n).count+"개 목표"}</div>`,action("vbegin-"+n,b.stops[0].place+"에서 시작"));
 }
-function beginAtlas(n) {
-  if(!nextAtlas(n)) return;
-  const b=atlasBook(n);
-  state[b.store]={
+function newAtlasRecord(n) {
+  const b=atlasBook(n),entry={
     renewedFrom:1,answers:Array(10).fill(-1),jobs:Array(5).fill(0),decor:Array(20).fill(0),
     moves:[0,1,2,3].map(a=>trialStart(trialSpec(n,a))),routes:[],run:null
   };
-  if(b.gate) state[b.store].keepsake=-1;
-  if(n===100) Object.assign(state.voy100,{seals:0,welcome:-1});
-  if(b.inn) state[b.store].invited=false;
-  if(b.post) state[b.store].delivered=false;
-  if(b.grove) state[b.store].plant=-1;
+  if(b.gate) entry.keepsake=-1;
+  if(n===100) Object.assign(entry,{seals:0,welcome:-1});
+  if(b.inn) entry.invited=false;
+  if(b.post) entry.delivered=false;
+  if(b.grove) entry.plant=-1;
   if(n===51){
-    state.voy51.pots=groveStories.map((_,i)=>51+i);
-    state.voy51.season=0;
+    entry.pots=groveStories.map((_,i)=>51+i);
+    entry.season=0;
   }
-  if(b.coast) state[b.store].tuning=[0,0,0];
+  if(b.coast) entry.tuning=[0,0,0];
+  return entry;
+}
+function beginAtlas(n) {
+  if(!nextAtlas(n)) return;
+  const b=atlasBook(n);
+  state[b.store]=newAtlasRecord(n);
   state.task=atlasKey(n,1);
   state.lake.drawer=b.store;
   lastNeed=selected=undoBoard=helping7=null;
@@ -197,7 +201,7 @@ function atlasJournal(n,a=atlasStage(n)) {
   const plan=journey.plan(1,n);
   const saved=atlasSave(n);
   const originalEnd=n>12&&paperCourse.supports(n)?saved.tale?.before??65:(saved.renewedFrom??66)-1;
-  const history=Object.entries(b.tasks).filter(([id,g])=>done(id)&&g.n<=originalEnd&&(paperCourse.supports(n)||plan.grouped.has(g.n-1)));
+  const history=Object.entries(b.tasks).filter(([id,g])=>done(id)&&g.n<=originalEnd&&(!saved.skippedFrom||g.n<saved.skippedFrom)&&(paperCourse.supports(n)||plan.grouped.has(g.n-1)));
   const earlier=history.length?`<details><summary>이전 목표 기록 · ${history.length}개</summary>${history.map(([,g])=>action("vrecord-"+n+"-"+g.n,(g.act+1)+"막 · "+g.title,"line7")).join("")}</details>`:"";
   const list=Object.entries(b.tasks).filter(([id,g])=>g.act===a&&(id===state.task||!plan.grouped.has(g.n-1))).map(([id,g])=>
     `<button class="entry ${done(id)?"finished":""}" data-action="vrecord-${n}-${g.n}">${done(id)?icon("check"):available(id)?"✦":icon("lock")}<strong>${journey.task(g).title}</strong>${g.kind==="talk"?"이야기":g.kind==="trial"?"체험":"복원"}</button>`).join("");
@@ -205,6 +209,7 @@ function atlasJournal(n,a=atlasStage(n)) {
     const p=atlasSave(n).tale;
     return show("journal-page log9",b.host+"의 여행 수첩",journalTabs(n-1)+
       `<p>${b.title} · ${progress(n-1)}</p><p>결말 ${p?.endings.length||0} / 2 · 장인 소인 ${p?.medals.length||0} / 3</p>`+
+      (saved.skippedFrom?"<p>41장으로 바로 이동한 구역입니다. 편지와 선택 보상은 여기서 이어갈 수 있어요.</p>":"")+
       action("vstory-"+n,atlasEnd(n)?"이야기 다시 보기":"편지 펼치기","line7")+earlier,
       action("valbum-"+n,"여행 수첩","secondary small")+(nextAtlas(n+1)?action("vinvite-"+(n+1),(n+1)+"장 시작"):action("goal","현재 목표")));
   }

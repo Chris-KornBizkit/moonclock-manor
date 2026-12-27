@@ -144,5 +144,5 @@ window.paperCourse = (() => {
     render();
     if(album&&atlasEnd(book))atlasAlbum(book,true);
   }
-  return {supports,current,objective,open,info,start,store,valid,leave};
+  return {supports,current,objective,open,info,start,store,valid,leave,completedTrial};
 })();

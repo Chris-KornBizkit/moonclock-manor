@@ -512,7 +512,7 @@ function showSettings() {
   const toggles = [["sound", "효과음"], ["motion","움직임 효과"]].map(([key,label]) =>
     `<button class="toggle" data-action="${key}"><strong>${label}</strong><span>${state[key] ? "켜짐" : "꺼짐"}</span></button>`).join("");
   const files = action("account", "<strong>기기와 계정</strong><span>Google 저장 ›</span>", "toggle") + action("transfer", "<strong>저장 파일</strong><span>다른 기기로 옮기기 ›</span>", "toggle");
-  show("settings", "설정", toggles + files + (state.sur?.letter ? action("evening","<strong>시즌 4</strong><span>여섯 시, 서울역에서 ›</span>","toggle") : "") + (state.road?.message ? action("south","<strong>시즌 3</strong><span>두 개의 열쇠 ›</span>","toggle") : "") + (state.voy100?.welcome >= 0 ? action("road", "<strong>시즌 2</strong><span>뉴욕행, 백 번째 소인 ›</span>", "toggle") : "") + `<p>${saveFailed ? "이 기기에 자동 저장할 수 없어요. 저장 파일을 내려받아 주세요." : "진행 상황은 이 브라우저에 자동 저장됩니다."}</p>`,
+  show("settings", "설정", toggles + southPass.settings() + files + (state.sur?.letter ? action("evening","<strong>시즌 4</strong><span>여섯 시, 서울역에서 ›</span>","toggle") : "") + (state.road?.message ? action("south","<strong>시즌 3</strong><span>두 개의 열쇠 ›</span>","toggle") : "") + (state.voy100?.welcome >= 0 ? action("road", "<strong>시즌 2</strong><span>뉴욕행, 백 번째 소인 ›</span>", "toggle") : "") + `<p>${saveFailed ? "이 기기에 자동 저장할 수 없어요. 저장 파일을 내려받아 주세요." : "진행 상황은 이 브라우저에 자동 저장됩니다."}</p>`,
     action("reset", "처음부터", "secondary") + action("help","놀이 방법"));
 }
 function help() {
@@ -793,6 +793,7 @@ async function openEvening(beforeOpen, onError) {
 }
 
 const commands = {
+  southOffer:southPass.offer, southStart:southPass.start, southBackup:southPass.download,
   paper12: paperCourse.open,
   evening: () => openEvening(),
   south:()=>openSur(),
@@ -1059,6 +1060,7 @@ async function startGame() {
     setTimeout(() => notice.remove(), 8500);
   }
   gameStarted = true;
+  southPass.onLoad();
   if (typeof cloudSaves !== "undefined") cloudSaves.review();
 }
 startGame();
