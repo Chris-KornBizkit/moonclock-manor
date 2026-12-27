@@ -29,5 +29,30 @@ service cloud.firestore {
         allow update: if owner() && validSave() && nextRevision();
       }
     }
+    // Hudson 27 has a separate document, independent revision history and backups.
+    match /hudsonPlayers/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == 'google.com';
+      }
+      function validGame() {
+        let s = request.resource.data;
+        return s.keys().hasOnly(['raw', 'name', 'revision', 'savedAt'])
+          && s.raw is string && s.raw.size() > 0 && s.raw.size() <= 30000
+          && s.name is string && s.name.size() > 0 && s.name.size() <= 30
+          && s.revision is int && s.savedAt == request.time;
+      }
+      match /sync/current {
+        allow get: if owner();
+        allow create: if owner() && validGame() && request.resource.data.revision == 1;
+        allow update: if owner() && validGame()
+          && request.resource.data.revision == resource.data.revision + 1;
+      }
+      match /devices/{slot} {
+        allow read: if owner();
+        allow create: if owner() && slot.matches('[a-f0-9-]{36}') && validGame()
+          && request.resource.data.revision == 1;
+      }
+    }
   }
 }
