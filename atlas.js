@@ -201,15 +201,14 @@ function atlasJournal(n,a=atlasStage(n)) {
   const plan=journey.plan(1,n);
   const saved=atlasSave(n);
   const originalEnd=n>12&&paperCourse.supports(n)?saved.tale?.before??65:(saved.renewedFrom??66)-1;
-  const history=Object.entries(b.tasks).filter(([id,g])=>done(id)&&g.n<=originalEnd&&(!saved.skippedFrom||g.n<saved.skippedFrom)&&(paperCourse.supports(n)||plan.grouped.has(g.n-1)));
+  const history=Object.entries(b.tasks).filter(([id,g])=>done(id)&&g.n<=originalEnd&&(paperCourse.supports(n)||plan.grouped.has(g.n-1)));
   const earlier=history.length?`<details><summary>이전 목표 기록 · ${history.length}개</summary>${history.map(([,g])=>action("vrecord-"+n+"-"+g.n,(g.act+1)+"막 · "+g.title,"line7")).join("")}</details>`:"";
   const list=Object.entries(b.tasks).filter(([id,g])=>g.act===a&&(id===state.task||!plan.grouped.has(g.n-1))).map(([id,g])=>
     `<button class="entry ${done(id)?"finished":""}" data-action="vrecord-${n}-${g.n}">${done(id)?icon("check"):available(id)?"✦":icon("lock")}<strong>${journey.task(g).title}</strong>${g.kind==="talk"?"이야기":g.kind==="trial"?"체험":"복원"}</button>`).join("");
   if(n>12&&paperCourse.supports(n)&&!atlasSave(n).run){
     const p=atlasSave(n).tale;
     return show("journal-page log9",b.host+"의 여행 수첩",journalTabs(n-1)+
-      `<p>${b.title} · ${progress(n-1)}</p><p>결말 ${p?.endings.length||0} / 2 · 장인 소인 ${p?.medals.length||0} / 3</p>`+
-      (saved.skippedFrom?"<p>41장으로 바로 이동한 구역입니다. 편지와 선택 보상은 여기서 이어갈 수 있어요.</p>":"")+
+      `<p>${b.title} · ${progress(n-1)}${atlasEnd(n)?" · 완주":""}</p><p>결말 ${p?.endings.length||0} / 2 · 장인 소인 ${p?.medals.length||0} / 3</p>`+
       action("vstory-"+n,atlasEnd(n)?"이야기 다시 보기":"편지 펼치기","line7")+earlier,
       action("valbum-"+n,"여행 수첩","secondary small")+(nextAtlas(n+1)?action("vinvite-"+(n+1),(n+1)+"장 시작"):action("goal","현재 목표")));
   }

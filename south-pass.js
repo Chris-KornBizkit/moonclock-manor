@@ -28,7 +28,7 @@ const southPass = (() => {
     const linked=deviceSaves.slot()?.shared;
     show("south-offer","41장 · 소라문으로 이동",
       '<div class="item-row">'+img("coastShell")+'<strong>파도 소리가 나는 초인종</strong></div>'+
-      '<p>이 기기에 이동 전 기록을 보관하고 15~40장의 남은 목표를 건너뜁니다. 건너뛴 구역은 기본 모습과 첫 코스로 열려요. 이야기는 저택 일지에서 볼 수 있어요.</p>'+
+      '<p>이 기기에 이동 전 기록을 보관하고 15~40장의 남은 목표를 건너뜁니다. 모든 구역이 완주 상태로 열리고, 결말 한 개와 주민 부탁, 초대, 우편 배달이 기록돼요.</p>'+
       '<p>보드와 보관함은 그대로예요. 이동 전 기록은 이 기기의 설정에서 파일로 받을 수 있어요.</p>'+
       (linked?"<p>같은 Google 계정의 다른 기기에도 41장 진행이 동기화돼요.</p>":""),
       action("close","그대로 하기","secondary small")+action("southStart","41장 시작"));
@@ -39,13 +39,12 @@ const southPass = (() => {
     const next=JSON.parse(raw), complete=new Set(next.complete);
     for(let n=15;n<=40;n++){
       const b=atlasBook(n),s=next[b.store]??=newAtlasRecord(n);
-      s.skippedFrom=builtCount(n,complete)+1;
       s.answers=s.answers.map(v=>v===-1?0:v);
       s.moves=s.moves.map((m,i)=>{
         const d=trialSpec(n,i);
         return trialSolved(d,m)?m:paperCourse.completedTrial(d);
       });
-      if(!s.routes.length)s.routes.push(0);
+      finishBook(n,s,!next.sound);
       for(let i=1;i<=65;i++){
         const k=atlasKey(n,i);
         if(complete.has(k))continue;
@@ -61,8 +60,37 @@ const southPass = (() => {
     if(!isManorSave(next))throw Error("invalid");
     return next;
   }
-  function builtCount(n,complete){
-    return chapters[n-1].goals.filter(k=>complete.has(k)).length;
+  // Give each completed book one playable ending. Bonus routes, alternate
+  // endings and artisan medals remain available through the journal.
+  function finishBook(n,s,mute){
+    const prior=s.tale,choice=prior?.choice||((s.routes[0]??s.answers[9])===1?"b":"a");
+    if(!s.routes.length)s.routes.push(choice==="a"?0:1);
+    if(!prior?.endings.length)s.tale={
+      stage:4,solved:true,choice,moves:[],board:Array(12).fill(null),
+      medals:prior?.medals??[],endings:[choice],expert:prior?.expert??false,
+      mute:prior?.mute??mute,tips:prior?.tips??0,before:65,percent:100
+    };
+    s.jobs.fill(1);
+    if(atlasBook(n).inn)s.invited=true;
+    if(atlasBook(n).post)s.delivered=true;
+    delete s.skippedFrom;
+  }
+  function upgradeFirstPass(){
+    // Only saves created by the original chapter pass have these two markers.
+    if(!state.voy41?.pass||!state.voy40?.skippedFrom||saveFailed||unreadableSave!==null)return;
+    const next=JSON.parse(JSON.stringify(state));
+    for(let n=15;n<=40;n++){
+      const s=next[atlasBook(n).store];
+      if(s?.skippedFrom)finishBook(n,s,!next.sound);
+    }
+    if(!isManorSave(next))return;
+    try{
+      deviceSaves.write(JSON.stringify(next));
+    }catch{
+      return toast("완주 표시를 저장하지 못했어요. 새로고침 후 다시 확인해 주세요.");
+    }
+    state=next;
+    render();
   }
   async function start(){
     if(currentDialog!=="south-offer"||!popup.open||!eligible())return;
@@ -94,6 +122,7 @@ const southPass = (() => {
     openAtlas();
   }
   function onLoad(){
+    upgradeFirstPass();
     if(!requested||popup.open||unreadableSave!==null)return;
     if(eligible())return offer();
     if(state.voy41)return;
