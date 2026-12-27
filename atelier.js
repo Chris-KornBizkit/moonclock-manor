@@ -10,7 +10,7 @@ document.body.innerHTML=`
 </div>
 <dialog id="modal" aria-labelledby="mt"></dialog>
 `;
-const assets=new Proxy({}, {get:(_,key)=>(typeof eastArt==="function"&&eastArt(key))||"assets/"+key+".webp"});
+const assets=new Proxy({}, {get:(_,key)=>(typeof storyArt==="function"&&storyArt(key))||"assets/"+key+".webp"});
 const $=id=>document.getElementById(id);
 const icons={sound:'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 4q8 8 0 16',mute:'M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6',journal:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',help:'M12 21a9 9 0 1 0-.01 0M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.3',undo:'M8 4l-5 5 5 5M3 9h10a6 6 0 1 1 0 12H8',spark:'M10 4q0 9 8 9-8 0-8 9 0-9-8-9 8 0 8-9ZM19 2v6m-3-3h6',right:'M9 5l7 7-7 7',close:'M5 5l14 14M5 19L19 5',redo:'M5 4v6h6M5 10a8 8 0 1 1 0 6',check:'M4 12l5 5L20 6'};
 const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[id]+'"/></svg>';

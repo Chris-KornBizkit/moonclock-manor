@@ -1,3 +1,8 @@
+.shelf{display:grid;grid-template-columns:44px 1fr 1fr;align-items:center;padding:10px 0;border-bottom:3px double #cca672;margin-bottom:5px;color:var(--ink);font-size:13px}
+.souvenir{display:grid;justify-items:center;text-align:center;font-size:12px}
+.souvenir img,.souvenir span{height:59px;width:100%;line-height:59px;font-size:32px}
+.souvenir img{filter:drop-shadow(0 3px 2px #61351e52)}
+.souvenir span,.souvenir span+b{color:#886548}
 /* A different enamel colour for each letter. */
 #paper h2, .rail, .pick, .meter, dialog h2{color:var(--ink)}
 #progress .done, #progress .now{background:var(--ink)}

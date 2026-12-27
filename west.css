@@ -1,0 +1,73 @@
+/* Inside a west post letter only. */
+.game .wp,.parcel-face,.west-view,.luggage,.spoon{display:flex;align-items:center;justify-content:center}
+.game .wp{min-width:0;min-height:44px;flex-direction:column;border-radius:8px;background:#ffffff12;border:1px solid #f6d6974f;font-weight:700}
+.wp small,.west-view small{font:700 13px/1.4 system-ui}
+.wp img{height:39px;width:95%}
+.wp.lit,.game .wp.bridge{background:#e2ae59;color:#301e21}
+.game .faded{opacity:.42}
+.game .tile.wide,.game .reason{width:100%;margin-top:10px;font-size:16px}
+.west-view,.parcel-face{min-height:93px;border-radius:12px;gap:8px;position:relative;overflow:hidden;margin-bottom:10px;background:linear-gradient(145deg,#14233788,#171125ba),var(--night) center/cover}
+.west-view img,.parcel-face img{width:104px;height:100px;filter:drop-shadow(0 2px 4px #21100dc2)}
+.train-view small{background:#182129a8;padding:6px 10px;border-radius:6px;color:#fff2c1}
+.west-view svg{display:block;width:100%;height:auto}
+.west-view.skyline{background:linear-gradient(#285a82,#d98d7e)}
+.west-view.sight{background:linear-gradient(145deg,#3a2239,#100f20)}
+.parcel-face{height:126px;background:repeating-linear-gradient(130deg,#cc9966cc 0 4px,#d9ad7dcc 5px 8px)}
+.parcel-face span{position:absolute;height:26%;color:#321e21;border:6px solid var(--r);border-radius:28px;box-shadow:0 2px 3px #380d0dbb,inset 0 2px 3px #380d0d88}
+.parcel-face b,.loop-ends i{display:inline-block;height:21px;width:21px;line-height:21px;border-radius:50%;background:var(--r);text-align:center;box-shadow:0 2px 3px #10091bbb}
+.parcel-face b{position:absolute;top:-11px;left:-6px}
+.loop-ends .tile{flex-direction:row;gap:6px}
+.loop-ends i{height:16px;width:16px}
+.silver .tile{padding:11px 0}
+.spoon{width:85%;aspect-ratio:.8;max-width:56px;border-radius:51% 51% 45% 45%;background:linear-gradient(140deg,#437480,#eeecc9 24%,#b9c9dd 76%,#6793a3);color:#132e43;box-shadow:inset 0 0 0 3px #fffff099,inset 0 3px 6px #274455}
+.spoon b{display:block;font-size:24px}
+.silver small:before{content:"";display:block;background:#bfc5d4;border-radius:3px;margin:-3px auto 5px;width:6px;height:38px}
+.game .rivers .wp,.sacks .tile{flex-direction:row;justify-content:space-around}
+.rivers img,.sacks .tile img{width:21%;height:38px}
+.rivers .wet,.game .wp.stream,.game .tile.beacon{background:linear-gradient(#327783,#2a597a);color:#ffdfa5}
+.rivers b{font-size:16px}
+.rapids{gap:3px}
+.rapids .wp{min-height:32px;color:#f9d787;font-size:14px}
+.rapids img{height:30px}
+.game .tile{min-height:44px}
+.west-square .wp,.west-square .tile,.mills .wp,.strip .film{min-height:clamp(44px,7svh,60px)}
+.game .wp.paper-tile,.game .wp.printed{background:#e9cf9f;color:#553527}
+.game .wp.printed{background:#fae8c2;font-size:15px}
+.crumbs{display:block;font-size:20px;max-width:36px;line-height:.68;word-break:break-all;overflow-wrap:anywhere}
+.dew .span-two{grid-column:span 2}
+.dew .tile.safe{background:#387462}
+.holes .tile{font-size:25px}
+.game .crystals{gap:3px}
+.game .scales .wp{border-radius:8px 8px 42px 42px;min-height:58px}
+.wp.coat-0{background:#f3e1b7;color:#532b1a}
+.wp.coat-1{background:#56aeb9;color:#132834}
+.wp.coat-2{background:#18427d}
+.bridge-path .wp{min-height:57px}
+.bridge-path img{height:48px}
+.game .foam-line .wp{font-size:19px;line-height:1.05;color:#f7efbf;border-radius:50%}
+.bottle{position:relative;height:98px;width:36px;margin:14px auto 6px;overflow:hidden;border:2px solid #ffd884;border-radius:14px 14px 8px 8px;background:repeating-linear-gradient(transparent 0 calc(20% - 1px),#ffe9c988 calc(20% - 1px) 20%),#091c28}
+.bottle i{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(145deg,#a7ffe37f,#15b9bdce)}
+.game .bottle:after{content:"";position:absolute;bottom:40%;width:100%;left:0;border-top:3px solid #f6ce5c}
+.game .wp.pink{background:#ac3862}
+.wp.pink img{filter:hue-rotate(130deg) saturate(1.8)}
+.strip .tile.film{border-block:4px dotted #fec885;padding:9px 0}
+.film small{letter-spacing:2px}
+.game .star-row{display:grid;grid-template-columns:repeat(4,1fr);font-size:24px;gap:8px;padding:5px 8px}
+.game .star-row .wp{color:#ffd483;border:none;background:transparent;min-height:37px}
+.game .stubs .tile{padding:5px 0}
+.stubs img{height:clamp(37px,6svh,55px)}
+.game .shifts .tile{padding-block:10px}
+.luggage{padding:7px 0;background:#f6e1b7;border-block:2px dotted #b3854f;gap:1.5%;margin:-4px 0 12px}
+.luggage img{width:9.5%;aspect-ratio:1}
+.postmark{font-weight:bold;color:#903b28;letter-spacing:1px;border:2px dashed #b06142;border-radius:10px;background:#fff0d1;text-align:center;padding:10px 3px;font-size:14px}
+@media(max-width:360px),(max-height:680px){
+ .west-square,.bridge-path,.stubs,.foam-line,.bump,.dew,.platforms{gap:4px}
+ .wp small,.west-view small{font-size:12px}
+ .game .west-square .wp.printed{font-size:12px}
+ .game .wide{font-size:15px}
+ .stubs .tile small{font-size:11px}
+ .silver small:before{height:28px}
+ .game .sacks .tile{min-height:44px}
+ .game .sacks img{height:33px}
+ .crumbs{font-size:17px}
+}

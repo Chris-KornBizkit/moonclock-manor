@@ -1,20 +1,11 @@
 "use strict";
-// Small enamel keepsakes. Each one is drawn only when it appears in the letter.
-const eastArt=(()=>{
-  const cache=new Map();
-  const path=(d,c="gold",w=2,stroke="#692f1d")=>'<path d="'+d+'" fill="'+(c==="none"?c:'url(#'+c+')')+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
-  const line=(d,w=2,c="#ffeaa6")=>path(d,"none",w,c);
-  const dot=(x,y,r,c="gold")=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="url(#'+c+')" stroke="#7a3e27" stroke-width="1.6"/>';
-  const spin=(n,x,y,f)=>Array.from({length:n},(_,i)=>'<g transform="rotate('+360*i/n+' '+x+' '+y+')">'+f(i)+'</g>').join("");
-  const star=(x,y)=>'<g transform="translate('+x+' '+y+')">'+path("M0-11 3-3 10 0 3 3 0 11-3 3-10 0-3-3Z","gold",1)+'</g>';
-  const flower=(x,y)=>spin(5,x,y,()=>dot(x,y-8,6,"pink"))+dot(x,y,6);
-  const strokes=(d,w=6)=>line(d,w+3,"#69381c")+line(d,w,"#f7b34f")+line(d,1.5);
+const storyArt=enamel(({path,line,dot,spin,star,flower,strokes})=>{
   const wing="M49 55C18 48 6 21 8 9Q40 11 49 55Z";
   const body=()=>path("M34 32 23 10Q36 4 47 12Q56 4 76 9L65 32Q108 76 73 87Q45 96 22 84Q-2 72 34 32Z","aqua")+
     line("M34 40Q16 68 33 78M65 41Q85 71 65 79M35 15L40 27M64 16L58 26",3)+strokes("M29 30Q45 36 70 29");
   const rail=()=>path("M9 74Q48 75 74 13L91 24Q63 93 12 94Z","blue")+strokes("M9 74Q48 75 74 13M12 94Q63 93 91 24",4)+
     line("M17 77L19 91M31 73L37 87M45 64L55 76M58 49L70 60M68 33L80 43",4);
-  const cards={
+  return {
     east21a:()=>body()+flower(49,61)+flower(65,34)+line("M30 32Q2 21 20 52T5 75",3,"#9c4262"),
     east21b:()=>strokes("M48 43L61 91")+spin(4,48,44,i=>path("M48 44Q15 32 30 6L58 13Q40 14 48 44",i%2?"blue":"aqua")+line("M43 39Q27 26 31 11"))+dot(48,44,10)+dot(48,44,5,"pink"),
     east22a:()=>spin(10,50,36,()=>path("M44 26L50 3 56 27Z"))+dot(50,36,22)+path("M9 34H91V86H9Z","cream")+path("M9 34L50 68 91 34Z","gold")+line("M10 85L38 59M90 85L62 59",2,"#af723a")+flower(50,62),
@@ -36,11 +27,4 @@ const eastArt=(()=>{
     east30a:()=>path("M50 13Q26 15 23 46Q21 62 9 72H91Q78 57 77 43Q73 13 50 13Z")+path("M8 72Q50 58 92 72Q51 89 8 72Z","pink")+dot(50,79,11)+dot(50,13,8,"aqua")+star(50,45)+line("M18 18Q4 25 6 45M82 18Q97 25 94 45",3),
     east30b:()=>path("M9 21Q25 14 50 25Q72 14 91 22V88Q73 81 50 93Q31 82 9 89Z","pink")+path("M14 15Q27 10 50 20Q66 11 86 16V80Q65 75 50 86Q35 76 14 81Z","cream")+line("M50 21V85M20 32H39M20 44H39M20 56H39M20 68H39",2,"#97532a")+path("M51 63Q54 16 94 4Q98 51 68 56L57 53Z")+strokes("M43 77L86 17",3)
   };
-  const colors={gold:["fff7ad","f6b432","8d410e"],pink:["ffd2bb","de4268","751541"],blue:["98e8ff","2a629c","241d55"],aqua:["deffde","23b9a8","06505b"],cream:["fffdf0","ffe8c0","ce9564"]};
-  const defs=Object.entries(colors).map(([name,[a,b,c]])=>'<linearGradient id="'+name+'" x2=".45" y2="1"><stop stop-color="#'+a+'"/><stop offset=".52" stop-color="#'+b+'"/><stop offset="1" stop-color="#'+c+'"/></linearGradient>').join("");
-  return id=>{
-    if(!Object.hasOwn(cards,id))return null;
-    if(!cache.has(id))cache.set(id,"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" stroke-linecap="round" stroke-linejoin="round"><defs>'+defs+'</defs>'+cards[id]()+'</svg>'));
-    return cache.get(id);
-  };
-})();
+});

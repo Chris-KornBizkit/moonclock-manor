@@ -110,7 +110,7 @@ const journey = (() => {
   function mansion(save,n) {
     const b=chapters[n-1],p=plan(1,n);
     const completed=b.goals.filter(key=>save===state?done(key):save.complete.includes(key)).length;
-    if(n>=13 && n<=30 && completed<65){
+    if(n>=13 && n<=40 && completed<65){
       const story=save[b.store]?.tale;
       const act=Math.floor(completed/13);
       const start=p.prefix[13*act], width=p.prefix[13*act+13]-start;

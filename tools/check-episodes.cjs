@@ -3,13 +3,19 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const read = name => fs.readFileSync(path.join(__dirname, "..", name), "utf8");
-const eastArt=Function(read("east-art.js")+";return eastArt")();
-const pic=id=>eastArt(id)||"";
+const artFiles=book=>book==="tales.js"?[]:["keepsakes.js",book==="inn-tales.js"?"east-art.js":"west-art.js"];
+const pictures=new Map();
 function readPack(book,games){
-  // These are classic scripts in the same iframe and must share one scope.
-  Function(["atelier.js","story-engine.js",...(book==="inn-tales.js"?["east-art.js"]:[]),book,games,"episodes.js"].map(read).join("\n"));
-  return Function("pic",read("story-engine.js")+"\n"+read(book)+"\n"+read(games)+
-  "\nreturn {tales,prepareKits,challenges}")(pic);}
+  const files=["story-engine.js",...artFiles(book),book,games];
+  Function(["atelier.js",...files,"episodes.js"].map(read).join("\n"));
+  const pack=Function("pic",files.map(read).join("\n")+
+    "\nreturn {tales,prepareKits,challenges,draw:typeof storyArt==='function'?storyArt:null}")(id=>pictures.get(id)||"");
+  if(pack.draw)for(const tale of Object.values(pack.tales))for(const row of tale.kits.slice(1)){
+    const id=row[2].split(":")[0];
+    pictures.set(id,pack.draw(id));
+  }
+  return pack;
+}
 const atelier=read("atelier.js");
 const slice=(a,b)=>atelier.slice(atelier.indexOf(a),atelier.indexOf(b));
 // Exercise the same matching and search code as the iframe, without a DOM.
@@ -19,7 +25,7 @@ const engine=Function("ateliers","layouts","recipes","setKey","game",
 const puzzles=new Set(),layoutsSeen=new Set(),images=new Set();
 function art(id){
   if(images.has(id))return;
-  if(id.startsWith("east"))assert(eastArt(id)?.startsWith("data:image/svg+xml,"),id);
+  if(pictures.has(id))assert(pictures.get(id)?.startsWith("data:image/svg+xml,"),id);
   else assert(fs.existsSync(path.join(__dirname,"..","assets",id+".webp")), id);
   images.add(id);
 }
@@ -46,7 +52,7 @@ function checkWork(prepareKits,n,tale) {
   const {kits,layouts,ateliers,recipes}=prepareKits(n,tale);
   for(const key of ["start","a","b"]){
     const label=n+" "+key, kit=kits[key], separate=new Set();
-    if(n>=21&&key!=="start")assert.equal(kit.win[1],"east"+n+key);
+    if(n>=21&&key!=="start")assert.equal(kit.win[1],(n<=30?"east":"west")+n+key);
     for(const [id,[name,image]] of Object.entries(kit)){
       assert(/^(?:[LR]\d|win)$/.test(id) && name,label+" "+id);
       art(image);
@@ -70,11 +76,11 @@ function checkWork(prepareKits,n,tale) {
     }
   }
 }
-for(const [first,last,book,games] of [[13,20,"tales.js","challenges.js"],[21,30,"inn-tales.js","inn-puzzles.js"]]){
+for(const [first,last,book,games] of [[13,20,"tales.js","challenges.js"],[21,30,"inn-tales.js","inn-puzzles.js"],[31,40,"post-tales.js","post-puzzles.js"]]){
  const {tales,prepareKits,challenges}=readPack(book,games);
  layoutsSeen.clear();
  for(let n=first;n<=last;n++){
-  if(n===30)assert(tales[n].gift);
+  if(n===30||n===40)assert(tales[n].gift);
   const tale=tales[n];
   assert.equal(tale.scenes.length,5);
   assert.equal(new Set(tale.ends).size,2);
@@ -89,5 +95,5 @@ for(const [first,last,book,games] of [[13,20,"tales.js","challenges.js"],[21,30,
  }
  assert.equal(layoutsSeen.size,(last-first+1)*3);
 }
-assert.equal(puzzles.size,54);
-console.log("PASS chapters 13–30: 108 puzzle paths, 54 normal and 54 expert boards, "+images.size+" images");
+assert.equal(puzzles.size,84);
+console.log("PASS chapters 13–40: 168 puzzle paths, 84 normal and 84 expert boards, "+images.size+" images");

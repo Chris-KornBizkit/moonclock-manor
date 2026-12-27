@@ -80,8 +80,9 @@ function draw(){
     tale.scenes.map((_,j)=>'<i class="'+(j<i||j===i&&done?"done":j===i?"now":"")+'"></i>').join("");
   $("progress").setAttribute("aria-label",(i+1)+" / 5");
   $("scene").classList.toggle("final",i===4);
-  $("feature").innerHTML=pic(num>=21&&i===4&&game.choice?"east"+num+game.choice:done&&isBench()?catalog[goals().at(-1)][1]:art);
-  const quote=done?(i===4?info.ride+"의 첫 운행을 기억해 주세요.":title(i+1)+"에서 다음 이야기가 이어져요."):variant(line);
+  $("feature").innerHTML=pic(num>=21&&i===4&&game.choice?kits[game.choice].win[1]:done&&isBench()?catalog[goals().at(-1)][1]:art);
+  const goodbye=num===40?(game.choice==="b"?"오늘은 종도 자고, 나도 자고. 네 얘기는 집에 가면서 다 들을게.":"보리야, 가방은 여기 두자. 오늘은 우리도 손님이잖니."):info.ride+"의 첫 운행을 기억해 주세요.";
+  const quote=done?(i===4?goodbye:title(i+1)+"에서 다음 이야기가 이어져요."):variant(line);
   $("speech").innerHTML='<div class="avatar">'+pic("guest"+num)+'</div><div><b>'+info.host+'</b>'+quote+'</div>';
   if(done)return outcome();
   if(i>=branch&&!game.choice)return fork();
@@ -107,28 +108,31 @@ function outcome(){
   const stamp=isBench()&&game.expert?'<span class="medal">✦ 장인 소인 획득</span>':"";
   header(final?variant(tale.ends):title(i),final?num+"장 완주 · 결말 "+game.endings.length+" / 2":"단서 0"+(i+1)+" · 수첩에 기록했어요");
   const art=isBench()?goals().map(item).join(""):pic(current()[4]);
-  const story=final?'<div class="frame finale">'+pic("ride"+num)+'</div>':art;
+  const souvenirs=final&&num===40?'<div class="luggage" aria-label="두 사람과 함께 탄 아홉 소포">'+info.memories.map((v,j)=>westMemory(j,v)).join("")+'</div>':"";
+  const story=final?'<div class="frame finale">'+pic("ride"+num)+'</div>'+souvenirs:art;
   const controls=final?'<div class="prize">'+pic(tale.gift??(num===20?"innkey":tales[num+1].scenes[0][4]))+'<span>'+tale.hook+'</span></div>'+
     button("return",num+"장 완성 · 저택으로")+button("again","다른 결말 도전","btn")+
     '<div class="toolbar">'+small("journal","여행 수첩","journal")+small("replay","첫 장면부터","redo")+'</div>':
     button("next",info.places[i+1]+"에 가기","btn go","right");
   $("panel").innerHTML='<div class="outcome">'+stamp+'<div class="readout">'+story+'<p>'+variant(current()[3])+'</p></div>'+controls+'</div>';
 }
+const shelfName=firstBook===31?"서문 우편 진열장":"동관 기념품장";
 function collectionLink(){
   if(!info.collection)return "";
-  const count=info.collection.reduce((sum,row,i)=>sum+(i+21===num?game.endings:row).length,0);
-  return button("collection","동관 기념품장　"+count+" / 20","btn");
+  const count=info.collection.reduce((sum,row,i)=>sum+(i+firstBook===num?game.endings:row).length,0);
+  return button("collection",shelfName+"　"+count+" / 20","btn");
 }
 function collection(){
   const shelves=info.collection.map((row,i)=>{
-    const n=21+i,won=n===num?game.endings:row;
+    const n=firstBook+i,won=n===num?game.endings:row;
     const boxes=["a","b"].map((side,j)=>{
       const found=won.includes(side);
-      return '<div class="souvenir">'+(found?pic("east"+n+side)+'<b>'+tales[n].ends[j]+'</b>':'<span>◇</span><b>아직 없는 기념품</b>')+'</div>';
+      return '<div class="souvenir">'+(found?pic(keepsake(n,side))+'<b>'+tales[n].ends[j]+'</b>':'<span>◇</span><b>아직 없는 기념품</b>')+'</div>';
     });
     return '<div class="shelf"><strong>'+n+'장</strong>'+boxes.join("")+'</div>';
   });
-  pop("동관 기념품장",'<p class="note">한 결말마다 기념품을 하나씩 모아요. 저택 일지에서 완주한 장을 열면 다른 결말도 볼 수 있어요.</p>'+shelves.join("")+button("journal","여행 수첩으로"));
+  const stamps=info.stamps?'<div class="postmark">배달 소인　'+info.stamps.map(k=>k||"·").join("")+'</div>':"";
+  pop(shelfName,stamps+'<p class="note">한 결말마다 기념품을 하나씩 모아요. 저택 일지에서 완주한 장을 열면 다른 결말도 볼 수 있어요.</p>'+shelves.join("")+button("journal","여행 수첩으로"));
 }
 function journal(){
   const rows=tale.scenes.map((s,i)=>{
@@ -149,6 +153,7 @@ function puzzleView(){
 }
 function playMove(i){
   if(puzzle?.song)return beep(0,.52,[523.25,659.25,783.99,880][i]);
+  if(current()[0]==="whistle"&&i===3)return beep(0,.45,[262,294,330,349,392,440,494,523][position[1]]);
   if(current()[0]==="signal")return beep(3,i ? .7 : .19);
   beep(challenges.tone(i));
 }

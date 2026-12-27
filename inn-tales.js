@@ -15,33 +15,6 @@ const benchPaths=[
   "0145893726ba 3726ba041589 89ba76320145",
   "ba8945763201 3201457b6a89 7b6a89320145",
 ];
-const pieces={
-  ivy:"craft211:담쟁이잎+vine2:새순 craft212:담쟁이가지",wing:"craft214:날개비늘 craft215:푸른날개",
-  bud:"craft532:꽃잎 craft241:귤꽃",leaf:"vine2:새잎 vine3:덩굴",blossom:"craft531:꽃잎 craft532:누름꽃",
-  lavender:"craft221:라벤더 craft222:향기다발",oil:"craft223:향유+craft261:빗방울 craft224:비누",
-  water:"craft261:물방울 craft262:물병",foam:"craft224:비누+craft262:물병 craft225:거품송이",
-  crystal:"optic1:수정알 optic2:볼록렌즈",glass:"glass1:유리조각 glass2:유리판",
-  copper:"steam1:구리판 steam2:구리관",gear:"gear1:용수철 gear2:겹용수철",brass:"brass1:황동못 brass2:짝못",
-  rail:"steel1:철편 steel2:강철띠",axle:"craft281:바퀴 craft282:빨간차축",wind:"craft283:감기열쇠+gear1:용수철 craft284:태엽모터",
-  wood:"wood1:통나무 wood2:판자",carve:"carve1:나무토막 carve2:목마",cedar:"cedar1:삼나무 cedar2:휜살대",
-  paper:"craft121:닥잎 craft122:한지",ink:"craft181:먹방울 craft182:잉크",parcel:"parcel1:포장지 parcel2:봉투",
-  cloth:"cloth1:천조각 cloth2:덧댄천",sail:"sail1:돛실 sail2:돛천",silk:"silk1:명주실 silk2:비단",
-  rope:"rope1:삼실 rope2:밧줄",ribbon:"craft251:분홍끈 craft252:나비매듭",thread:"craft291:구름솜 craft292:흰실",
-  music:"score1:음표 score2:마디",pipe:"craft263:깔때기+steam1:구리판 craft264:울림관",
-  sugar:"craft141:각설탕 craft142:시럽",citrus:"craft241:귤꽃+craft261:물방울 craft242:귤",jam:"craft243:반달귤+craft141:각설탕 craft244:귤잼",
-  lens:"craft273:별거울+optic1:수정알 craft274:접안렌즈",star:"astro1:별가루 astro2:별조각",
-  comet:"craft271:별똥별 craft272:운석",sun:"craft301:햇살 craft302:황금깃털",quilt:"craft293:자수조각 craft294:조각보",
-  feather:"craft231:새깃+craft232:각목 craft233:새피리",pearl:"craft171:자개 craft172:분홍진주",
-  shellfish:"craft171:조가비 coastShell:소라",
-  seal:"seal1:고무띠 seal2:고무링",petal:"petal1:유리편 petal2:유리꽃잎",stamp:"type1:활자 type2:글자판"
-};
-function component(line){
-  const [a,b,c,part,goal]=line.split(" ");
-  if(!pieces[a]||!pieces[b]||!pieces[c]||!goal)throw Error("Missing material "+line);
-  return [pieces[a],pieces[b],pieces[c],part,goal].join(" ");
-}
-function makeKits(...rows){return rows.map(([a,b,end])=>[component(a),component(b),end])}
-
 const tales={
   21:{
     ink:"#245c56",glow:"#b5ead0",
