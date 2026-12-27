@@ -31,7 +31,7 @@ const cloudSaves = (() => {
   }
 
   // Rank the furthest unlocked story, even if the player is visiting an older room.
-  function progress(s) {
+  function coordinates(s) {
     if (s.eve) return { season: 4, chapter: eveModel.at(s.eve.progress).city + 1,
       goals: s.eve.progress, total: eveModel.total };
     if (s.sur) return { season: 3, chapter: surModel.at(s.sur.progress).city + 1,
@@ -42,12 +42,23 @@ const cloudSaves = (() => {
     return { season: 1, chapter: i + 1, goals: goals.filter(k => s.complete.includes(k)).length, total: goals.length };
   }
 
-  function summary({ season, chapter, goals, total }) {
+  function progress(s) {
+    const rank=coordinates(s);
+    // Compare legacy coordinates first. In a tie count steps within the
+    // current paper scene without changing the device or cloud save schema.
+    if(typeof journey!=="undefined"){
+      rank.display=rank.season===1?journey.mansion(s,rank.chapter):journey.travel(rank.season,rank.goals);
+    }
+    return rank;
+  }
+
+  function summary({ season, chapter, goals, total, display }) {
+    if(display)({goals,total}=display);
     return `시즌 ${season} · ${chapter}장 · 목표 ${goals} / ${total}`;
   }
 
   function compare(a, b) {
-    return a.season - b.season || a.chapter - b.chapter || a.goals - b.goals;
+    return a.season - b.season || a.chapter - b.chapter || a.goals - b.goals || (a.display?.goals||0) - (b.display?.goals||0);
   }
 
   async function inspect(raw) {

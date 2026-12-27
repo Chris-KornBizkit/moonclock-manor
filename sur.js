@@ -190,6 +190,16 @@ const surView = (function () {
     return [0, t.city === 0 || t.city === 3 ? 5 : 2, 1, 2, 0][t.act];
   }
   function task(t) {
+    const note=journey.sceneChoice(3,s,t.city,towns[t.city]);
+    if(t.kind==="hello" && t.act===0){
+      const town=towns[t.city];
+      return textRow(note.heading,town.dialog[0][0])+
+        (note.last?"<small>"+note.last+"</small>":"")+
+        '<div class="s-row">'+button("sendTo:0",note.labels[0])+button("sendTo:1",note.labels[1])+"</div>";
+    }
+    return (t.kind==="hello"&&t.act===4&&note.result?"<p>"+note.result+"</p>":"")+storyTask(t);
+  }
+  function storyTask(t) {
     const town = towns[t.city];
     if (t.kind === "hello" || t.kind === "reply")
       return (
@@ -311,7 +321,7 @@ const surView = (function () {
       scenery +
       panel(
         `<div class="s-meter">${Array.from({ length: 5 }, (_, i) => `<i class="${i <= t.act ? "lit" : ""}"></i>`).join("")}</div>` +
-          kicker(`${t.act + 1}막 · ${t.act === 0 ? town.title : acts[t.act]}　 ${t.step + 1} / ${t.width}`) +
+          kicker(`${t.act + 1}막 · ${t.act === 0 ? town.title : acts[t.act]}　 ${journey.section(3,t.city,t.act,t.step)}`) +
           task(t)
       )
     );
@@ -322,15 +332,16 @@ const surView = (function () {
       current = slot >= 0 ? s.board[slot] : 0;
     const drawer = wanted ? Math.floor(wanted / 10) : -1;
     const steps = wanted ? Array.from({ length: wanted % 10 }, (_, i) => itemName(drawer * 10 + 1 + i)) : [];
+    const mix=journey.mixLabel(3,s,wanted,itemName);
     const ready = wanted && s.board.includes(wanted);
     const order = wanted
-      ? `${itemImage(wanted)}<div>${kicker("현재 의뢰")}<h2>${itemName(wanted)}</h2><small>${ready ? "완성했어요." : steps.slice(0, -1).join(" → ") + " 두 개를 합치세요."}</small></div>${ready ? button("deliver", "납품", "s-main") : ""}`
+      ? `${itemImage(wanted)}<div>${kicker("현재 의뢰")}<h2>${itemName(wanted)}</h2><small>${ready ? "완성했어요." : steps.slice(0, -1).join(" → ") + " 두 개를 합치세요."}${mix&&!ready?"<br>"+mix:""}</small></div>${ready ? button("deliver", "납품", "s-main") : ""}`
       : kicker("여행 재료를 미리 준비할 수 있어요.");
     return `<div class="s-scroll">${panel(`<div class="s-order">${order}</div>`)}
       <div class="s-board">${s.board.map((n, i) => button("slot:" + i, n ? itemImage(n) + `<small>${n % 10}</small>` : "", i === slot ? "on" : "", `aria-label="${i + 1}번 칸 ${n ? itemName(n) : "비어 있음"}"`)).join("")}</div>
       <div class="s-drawers">${[0, 1, 2, t.city + 3].map((f) => button("supply:" + f, itemImage(f * 10 + 1) + `<b>${itemName(f * 10 + 1)}</b>`, f === drawer ? "on" : "")).join("")}</div>
       ${panel(
-        `<p>${current ? itemName(current) + " · 같은 물건이나 빈칸을 눌러 주세요." : "서랍에서 재료를 꺼내 같은 물건 두 개를 겹치거나 차례로 누르세요."}</p>` +
+        `<p>${current ? itemName(current) + " · 짝이 될 재료나 빈칸을 눌러 주세요." : "서랍에서 재료를 꺼내 같은 물건 두 개를 겹치거나 차례로 누르세요."}</p>` +
           `<div class="s-row">${button("undo", "되돌리기", "", undo ? "" : "disabled")}${button("discard", "재료 반환", "", current ? "" : "disabled")}${button("resume", "여행으로")}</div>`
       )}</div>`;
   }
@@ -344,6 +355,7 @@ const surView = (function () {
       }) +
       panel(
         kicker(`${c + 1}장 · ${town.title}`) +
+          "<small>"+journey.sceneChoice(3,s,c,town).result+"</small>"+
           `<div class="s-chips">${town.sites.map((p, i) => button("site:" + i, p, photo === i ? "on" : "", built || i === 0 || at().act >= i ? "" : "disabled")).join("")}</div>` +
           (built
             ? main("courses:" + c, "배달 다시 가기 · 엽서 " + sealCount(c) + "/3")
@@ -719,7 +731,7 @@ const surView = (function () {
   }
 
   function options() {
-    return `<div class="s-scroll">${pic("room3", "", "s-cover")}${panel(kicker("달시계 우편국 · 시즌 3") + textRow(title, `중남미 순회 ${s.progress} / ${M.total} 목표 · 이 기기에 자동 저장`) + main("resume", "여행 이어가기") + button("account", "기기와 계정 · Google 저장", "s-link") + `<div class="s-row">${button("sound", state.sound ? "효과음 켜짐" : "효과음 꺼짐")}${button("download", "저장 파일 받기")}${button("leave", "저택으로")}</div>`)}</div>`;
+    return `<div class="s-scroll">${pic("room3", "", "s-cover")}${panel(kicker("달시계 우편국 · 시즌 3") + textRow(title, `중남미 순회 ${journey.counter(3,s.progress)} 목표 · 이 기기에 자동 저장`) + main("resume", "여행 이어가기") + button("account", "기기와 계정 · Google 저장", "s-link") + `<div class="s-row">${button("sound", state.sound ? "효과음 켜짐" : "효과음 꺼짐")}${button("download", "저장 파일 받기")}${button("leave", "저택으로")}</div>`)}</div>`;
   }
   function draw() {
     cam?.destroy();
@@ -798,6 +810,7 @@ const surView = (function () {
   }
   function advance() {
     M.advance(s);
+    journey.follow(3,s);
     store();
     go("story");
   }
@@ -822,7 +835,7 @@ const surView = (function () {
       const i = b ? Number(b.dataset.sur.split(":")[1]) : -1;
       if (start >= 0 && i >= 0 && i !== start) {
         const before = s.board.slice();
-        if (M.move(s, start, i)) {
+        if (journey.mix(3,s,M.recipe(s),start,i) || M.move(s, start, i)) {
           undo = before;
           slot = -1;
           store();
@@ -929,6 +942,10 @@ const surView = (function () {
           root.querySelector('[data-sur="found"],[data-sur="rideStep"]').textContent +
           "’입니다."
       );
+    if (cmd === "sendTo" && t.kind === "hello" && !t.act && !s.trip && (i===0||i===1)) {
+      journey.choose(s,t.city,i);
+      return advance();
+    }
     if (cmd === "next" || cmd === "found") return advance();
     if (cmd === "align")
       return s.dial === dialTarget(t) ? advance() : tell("두 표시가 포개지도록 위치를 맞춰 주세요.");
@@ -938,6 +955,7 @@ const surView = (function () {
       const empty = s[arg].slice(start, start + 3).indexOf(-1);
       const dest = empty < 0 ? Number(root.querySelector('[name="shelf-' + arg + '"]').value) : empty;
       M.advance(s);
+      journey.follow(3,s);
       M.install(s, arg, start + dest, t.city);
       exhibition = section;
       room = arg;
@@ -956,7 +974,7 @@ const surView = (function () {
     if (cmd === "slot") {
       if (slot >= 0 && slot !== i) {
         const before = s.board.slice();
-        if (M.move(s, slot, i)) {
+        if (journey.mix(3,s,M.recipe(s),slot,i) || M.move(s, slot, i)) {
           undo = before;
           slot = -1;
           store();
@@ -981,6 +999,7 @@ const surView = (function () {
       return draw();
     }
     if (cmd === "deliver" && !s.trip && M.deliver(s)) {
+      journey.follow(3,s);
       store();
       play([392, 523], 0.13);
       return go("story");

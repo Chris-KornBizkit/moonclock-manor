@@ -56,7 +56,7 @@ function invite8() {
   if (!canStartSky()) return;
   const sub=state.abyss.replies[1]?"작은 고래":"별마중";
   show("invitation8","제8장 · 꽃이 피는 시각",
-    `<div class="hill-preview lily7"></div><p>잠수정 ‘${sub}’의 창 너머에서 은종이 울렸어요. 나래가 간직한 편지에 붉은 꽃 한 송이가 피어나요.</p><p>5막 · 60개 목표　꽃등 열기구</p>`,
+    `<div class="hill-preview lily7"></div><p>잠수정 ‘${sub}’의 창 너머에서 은종이 울렸어요. 나래가 간직한 편지에 붉은 꽃 한 송이가 피어나요.</p><p>5막 · 45개 목표　꽃등 열기구</p>`,
     action("close","나중에","secondary small")+action("begin8","은종 따라가기","primary small"));
 }
 function begin8() {
@@ -79,10 +79,10 @@ function skyObjective() {
     (canStartSnow()?action("openSky",label,"secondary small")+action("invite9","9장 시작"):action("openSky",label));
 }
 function skyJournal(act=currentSky()?.act??4) {
-  const entries=Object.entries(skyTasks).filter(([,g])=>g.act===act).map(([id,g])=>
+  const entries=Object.entries(skyTasks).filter(([id,g])=>g.act===act&&(id===state.task||!journey.plan(1,8).grouped.has(g.n-1))).map(([id,g])=>
     `<button class="entry ${done(id)?"finished":""}" data-action="record8-${g.n}">${done(id)?icon("check"):available(id)?"✦":icon("lock")}<strong>${g.title}</strong>${g.kind==="talk"?"대화":g.kind==="trial"?"체험":rooms[g.room]}</button>`).join("");
   show("journal-page log8","저택 일지",journalTabs(7)+`<p>꽃이 피는 시각　<b>${progress(7)}</b></p>`+
-    segmented(skyActs.map((_,i)=>["act8-"+i,(i+1)+"막"]),"act8-"+act)+`<p><b>${skyActs[act]}</b></p>`+entries,
+    segmented(skyActs.map((_,i)=>["act8-"+i,(i+1)+"막"]),"act8-"+act)+`<p><b>${skyActs[act]}</b></p>`+entries+journey.log(8,act),
     action("skyGuide","정원 안내","secondary small")+(canStartSnow()?action("invite9","9장 시작"):action("goal","현재 목표","primary small")));
 }
 function skyRecord(n) {

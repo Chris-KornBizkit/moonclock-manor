@@ -167,7 +167,7 @@ const roadView = (() => {
       ${gold("resume","첫 편지 열기 · 호놀룰루")}</div>`;
   }
   function options(){
-    return area(banner("start","달시계 우편국 · 밤기차")+`<h2>여행 설정</h2><p>목표 ${s.progress} / ${M.total}　·　이 브라우저에 자동 저장</p>
+    return area(banner("start","달시계 우편국 · 밤기차")+`<h2>여행 설정</h2><p>목표 ${journey.counter(2,s.progress)}　·　이 브라우저에 자동 저장</p>
     <div class="r-row">${B("sound","효과음 "+(state.sound?"켜짐":"꺼짐"))+B("motion","움직임 "+(state.motion?"켜짐":"꺼짐"))}</div>
     <p>도시와 기차, 지도에서 두 손가락으로 확대하고 끌어서 둘러보세요. 합성판에서 같은 물건을 겹쳐 다음 단계를 만드세요. 소인을 찍을 때마다 객차에 선물이 도착합니다.</p>
     ${B("account","기기와 계정 · Google 저장","r-long")+B("download","전체 저장 파일 내려받기","r-long")}
@@ -189,7 +189,7 @@ const roadView = (() => {
     const k=step(), here=stop(a);
     if(built(a)) return "복원 완료";
     if(!k) return books[c].title;
-    if(k===6)return "빛을 고르는 시간";
+    if(k===6)return "자정 방송 · 사라진 7초";
     if(k===12)return a%5===4?books[c].ride:"마지막 조정";
     const part=here[k<6?2:3], verbs=["자리 표시","기초 손질","부속 연결","윤곽 잡기","고정","안쪽 보강","덮개 조립","무늬 새기기","장식 달기","설치"];
     return part+" · "+verbs[k-(k<6?1:2)];
@@ -214,16 +214,31 @@ const roadView = (() => {
   }
   function scene(){
     const b=books[c], k=step(), complete=built(a), [place,land,,,start,clue]=stop(a);
+    const tracks=[
+      ["파도 원음","반송음","파도가 잦아들자 아직 도착하지 않은 역의 이름이 들려요.","거꾸로 들어 보니 발신자는 열차 안에 있어요."],
+      ["바퀴의 진동","공연의 박자","레일이 끊긴 자리에서 차륜 소리가 한 번 더 울렸어요.","앵콜 뒤에 숨은 일곱 박자가 다음 역을 가리켜요."],
+      ["현장 연주","재방송","연주가 끝난 뒤 누군가 마이크를 옮겼어요.","관객의 기침이 두 방송에서 똑같아요."],
+      ["악기 소리","안내 방송","반주를 걷어 내자 기다리라는 목소리가 남았어요.","차장이 부른 역명이 시간표와 달라요."],
+      ["미나의 육성","첫 역의 파도","일곱 초의 빈자리에 미나의 숨소리가 들려요.","호놀룰루의 첫 녹음이 마지막 구간과 이어져요."]
+    ][c<10?0:c<30?1:c<50?2:c<80?3:4];
+    const audio=[
+      ["현장 채집","열차 수신",land+" 현장음에 기차가 멎은 뒤에도 일곱 번 진동이 남아요.",place+"에 들어오기 전부터 누군가 이곳 이름을 부르고 있었어요."],
+      ["첫 녹음","마지막 녹음",b.host+"의 첫마디 앞에 짧은 기적이 붙어 있어요.","끝부분을 늘려 들으니 ‘"+b.stops[2][0]+"’이라는 말이 들려요."],
+      tracks,
+      ["잡음 지우기","두 소리 겹치기","잡음 아래서 승차권을 끊는 가위 소리가 나요.",land+"의 소리를 겹치자 두 녹음이 정확히 7초 어긋나요."],
+      ["미나에게 송신","객차로 생중계","미나가 답신을 보냈어요. ‘"+b.ride+" 출발 소리를 들었어요.’","‘"+b.ride+"’의 첫 운행을 알리는 방송에 승객들이 화답해요."]
+    ][a%5];
+    const signal=c===99&&a%5===4?"미나의 목소리예요. “이제 저도 타도 될까요?”":audio[2+s.looks[a]];
     let card;
     if(complete) {
-      card=`<div class="r-row">${B("look","조명 · "+tag(s.looks[a]))}${s.jobs[a]?B("frame:"+a,"객차에 전시"):B("job:"+a,"주민 의뢰")}</div>`+
+      card=`<p>${signal}</p><div class="r-row">${B("look","조명 · "+tag(s.looks[a]))}${s.jobs[a]?B("frame:"+a,"객차에 전시"):B("job:"+a,"주민 의뢰")}</div>`+
         (a%5===4?gold("depart",b.ride+" 다시 타기"):gold("visit:"+(a+1),"다음 장소 · "+stop(a+1)[0]));
     } else if(k===0||k===6) {
       card=`<div class="r-speech">${art("host"+c)}<div><small>${b.host}</small><p>${k?clue:start}</p></div></div>`+
-        (k?`<div class="r-row">${gold("answer:0","호박빛으로")+B("answer:1","월광빛으로")}</div>`:gold("talk",place+" 복원 시작"));
+        (k?`<div class="r-row">${gold("answer:0",audio[0]+" · 호박빛")+B("answer:1",audio[1]+" · 월광")}</div>`:gold("talk",place+" 복원 시작"));
     } else if(k===12) {
       const t=a%5===4?null:M.trial(a);
-      card=gold(t?"trial":"depart",!t?"첫 운행 · 코스 고르기":t.film?"사진 조각 맞추기":
+      card=`<p>${place} 녹음 · ${signal}</p>`+gold(t?"trial":"depart",!t?"첫 운행 · 코스 고르기":t.film?"사진 조각 맞추기":
         t.letter?"편지의 주인 찾기":t.melody?"한 소절 연주하기":t.wires?"동력 회로 잇기":
         t.pane?"색유리 무늬 맞추기":t.beacon?"등대 신호 보내기":
         t.gear?"톱니바퀴 맞추기":t.pairs?"기억의 우표 찾기":"장치 조정하기");
@@ -233,7 +248,7 @@ const roadView = (() => {
     return view(photo(a),s.looks[a],lvl,extra+restoreLights(complete?13:k,s.looks[a]===1))+
       `<div class="r-caption">${B("picture",`${land}　⌕`)}${B("panorama","도시 전경")}</div>
       <div class="r-panel"><div class="r-steps">${many(5,i=>B("visit:"+(5*c+i),built(5*c+i)?"✓":i+1,i===a%5?"r-on":built(5*c+i)?"r-done":"","제"+(i+1)+"막 "+b.stops[i][0]))}</div>
-      <small>${a%5+1}막 · ${place}　${complete?13:k} / 13</small><h2>${actTitle()}</h2>${card}</div>`;
+      <small>${a%5+1}막 · ${place}　${journey.section(2,c,a%5,complete?12:k)}</small><h2>${actTitle()}</h2>${card}</div>`;
   }
   function picture(){
     if(marks==="panes"||marks==="ny"){
@@ -458,7 +473,7 @@ const roadView = (() => {
   }
   function tools(){
     const x=s.board[slot];
-    return `${B("undo",icon("undo"),"","한 수 취소")}<div>${x?itemName(x)+" · "+x%10+"단계":"같은 물건 두 개를 겹쳐요"}</div>`+
+    return `${B("undo",icon("undo"),"","한 수 취소")}<div>${x?itemName(x)+" · "+x%10+"단계":(job<0&&journey.mixLabel(2,s,needs()[0],itemName)||"같은 물건 두 개를 겹쳐요")}</div>`+
       B("trash","버리기")+B("chain","도감");
   }
   function materials(){
@@ -469,7 +484,7 @@ const roadView = (() => {
     const part=job%5;
     const task=job<0?actTitle():c>=10?stop(job)[2]+" · 추가 제작":["야간 손님 안내판","수집가의 기념패","아이들의 관찰대","야근자의 휴게석","여행자 승차권"][part];
     return `<div class="r-table">
-      <div class="r-task">${art("host"+c)}<div><small>${job>=0?books[c].host+"의 부탁 · 사진 액자 보상":stop(a)[0]+"　"+step()+" / 13"}</small><h2>${task}</h2></div>${B("visit:"+a,"풍경")}</div>
+      <div class="r-task">${art("host"+c)}<div><small>${job>=0?books[c].host+"의 부탁 · 사진 액자 보상":stop(a)[0]+"　"+journey.section(2,c,a%5,step())}</small><h2>${task}</h2></div>${B("visit:"+a,"풍경")}</div>
       <div class="r-materials">${materials()}</div>
       <div class="r-grid">${cells()}</div>
       <div class="r-tools">${tools()}</div>
@@ -485,7 +500,7 @@ const roadView = (() => {
   }
   function chain(){
     return area(`<h2>합성 도감</h2><p>같은 단계 두 개를 차례로 누르거나 겹치면 한 단계 올라가요. 아래 공방은 기본 재료 하나, 목표 칸은 필요한 재료를 두 개씩 줘요. 4단계 이상의 목표에는 한 단계 가공한 재료가 도착해요.</p>
-      <p>${books[c].usage}</p>`+
+      <p>${books[c].usage}</p><p>${job<0?journey.mixLabel(2,s,needs()[0],itemName):""}</p>`+
       [M.family(c),11,12,13].map(f=>`<div class="r-chain">${many(M.cap(f),i=>{
         const id=f*10+i+1;
         return `<div>${itemArt(id)}${i+1} · ${itemName(id)}</div>`;
@@ -510,7 +525,7 @@ const roadView = (() => {
   function join(from,to) {
     if(from===to || !s.board[from]) return;
     undo=s.board.slice();
-    M.move(s.board,from,to);
+    if(job>=0||!journey.mix(2,s,needs()[0],from,to)) M.move(s.board,from,to);
     slot=-1;
     refresh();
     play([523,659],.13);
@@ -592,7 +607,7 @@ const roadView = (() => {
     const strip=s.version>=5?`<div class="r-regions" role="group" aria-label="노선 확대">${regions}</div>`:"";
     return strip+port('<img src="assets/road/usa.svg" alt="미국, 하와이와 알래스카는 축소 삽도">'+lines+pins,1100,705,"usa",strip?"":regions)+
       `<div class="r-panel"><div class="r-stops">${many(books.length,j=>B("pin:"+j,`${j+1} ${name(j)}`,j===i?"r-on":j<count()?"r-done":""))}</div>
-      <div class="r-task">${opened?art("mark"+i):art("engine")}<div><small>${towns[i][1]} · ${towns[i][2]}　${opened?Math.min(65,s.progress-65*i)+"/65":"예정"}</small><h2>${townLabel(i)}</h2></div>${B("list","100도시")}</div>
+      <div class="r-task">${opened?art("mark"+i):art("engine")}<div><small>${towns[i][1]} · ${towns[i][2]}　${opened?journey.chapterCount(i+1,s.progress):"예정"}</small><h2>${townLabel(i)}</h2></div>${B("list","100도시")}</div>
       ${opened?`<div class="r-row">${B("citybook:"+i,"명소 수첩")+gold("visit:"+Math.min(now(),i*5+4),i<count()?"다시 방문":b.hub+" ›")}</div>`:
         `<p>${name(i-1)}에서 첫 운행을 마치면 열립니다.</p>`}</div>`;
   }
@@ -1100,11 +1115,11 @@ const roadView = (() => {
       case "map":selectedCity=c;return go("map");
       case "pin":selectedCity=i;go("map");return zoom.city(i);
       case "talk":
-        if(!built(a)&&!step()){s.progress++;persist();play([330,494]);go("board")}
+        if(!built(a)&&!step()){s.progress++;journey.follow(2,s);persist();play([330,494]);go(M.order(s).length?"board":"scene")}
         return;
       case "answer":
         if(built(a)||step()!==6) return;
-        s.looks[a]=i;s.progress++;persist();play([523,659]);return go("board");
+        s.looks[a]=i;s.progress++;journey.follow(2,s);persist();play([523,659]);return go(M.order(s).length?"board":"scene");
       case "look":s.looks[a]=1-s.looks[a];persist();return draw();
       case "board":
         a=now();c=cityOf(a);job=-1;
@@ -1125,6 +1140,7 @@ const roadView = (() => {
         s.board=undo;undo=null;slot=-1;return refresh();
       case "install":
         if(!M.install(s,job)) return say("위쪽 목표 칸을 눌러 재료를 받고 같은 단계끼리 합쳐요.");
+        if(job<0)journey.follow(2,s);
         slot=-1;undo=null;persist();play([494,659,784]);
         if(job>=0){
           go("book");return say(M.lampReady(s,c)?name(c)+" 장식등과 액자를 받았어요!":"사진 액자를 받았어요. 밤기차에 걸어 보세요.");

@@ -177,11 +177,12 @@ function drawTools() {
     + round("settings", "settings", "설정");
 }
 function currentNeed() {
-  const needs = tasks[state.task].needs;
+  const needs = journey.task().needs;
   return needs.find(id => !installed(id) && !owns(id)) ?? needs.find(id => !installed(id)) ?? needs[0];
 }
 
 function objective() {
+  if (paperCourse.current()) return paperCourse.objective();
   if (atlasEvent()) return atlasObjective();
   if (onSnowEvent()) return snowObjective();
   if (onSkyEvent()) return skyObjective();
@@ -190,7 +191,7 @@ function objective() {
   if (onShowTask()) return showObjective();
   if (onRailTask()) return railObjective();
   if (atFinale()) return finaleObjective();
-  const task = tasks[state.task];
+  const task = journey.task();
   if (state.task === "album") return voyageObjective();
   const complete = state.task === "ride" && done("ride");
   const id = currentNeed();
@@ -229,7 +230,7 @@ function hintText() {
   if (selected !== null) {
     const id = state.board[selected];
     const item = items[id];
-    const used = tasks[state.task].needs.includes(id) && !installed(id) && available(state.task);
+    const used = journey.task().needs.includes(id) && !installed(id) && available(state.task);
     return `<strong>${item.name}</strong> ${used ? action("task", "목표에 사용", "inline") : item.next ? "→ " + items[item.next].name : "· 최고 단계"}${action("return",icon("box"),"return")}`;
   }
   if (state.abyss) {
@@ -375,6 +376,7 @@ function show(id, title, content, footer = "", dismiss = true) {
   if (state.voy10 && popup.classList.contains('journal-page')) centerAtlasTab(popup);
 }
 function taskDialog() {
+  if (paperCourse.current()) return paperCourse.open();
   if (atlasEvent()) return openAtlas();
   if (onSnowEvent()) return openSnow();
   if (onSkyEvent()) return openSky();
@@ -386,7 +388,7 @@ function taskDialog() {
   if (state.task === "album") return resumeSailing();
   if (done("ride") && !state.lake) return lakeIntro();
   const key = state.task;
-  const task = tasks[key];
+  const task = journey.task();
   if (state.room !== task.room) {
     return show("goal", task.title, itemIcon(currentNeed()) + `<p>${task.story}</p>`,
       action("go-" + task.room, rooms[task.room] + "으로 이동"));
@@ -527,6 +529,7 @@ function photo() {
     <div class="item-row">${img("letter")}<strong>공방 봉투</strong>${done("mail") ? "발송 완료" : "일지에 보관 중"}</div>`,action("close","확인"));
 }
 function finish() {
+  if (paperCourse.current()) return paperCourse.open();
   if (!ready() || !available(state.task)) return;
   if (atlasTasks[state.task] && atlasStyles[tasks[state.task].step]) return wingStyle(tasks[state.task],true);
   if (snowTasks[state.task] && snowStyles[tasks[state.task].n]) return snowStyle(tasks[state.task].n,true);
@@ -540,7 +543,7 @@ function finish() {
   if (isMailTask()) {
     if (mailStatus() !== "waiting") return shipping();
     setMailStatus("stamped");
-    for (const id of tasks[state.task].needs) if (items[id].family) install(id);
+    for (const id of journey.task().needs) if (items[id].family) install(id);
     selected = undoBoard = null;
     save();
     drawBoard();
@@ -675,7 +678,7 @@ function move(from,to) {
     sparkle(target);
     const item = state.board[to];
     play([523,659,784,1047].slice(0,items[item].level),.35);
-    if (tasks[state.task].needs.includes(item) && !installed(item) && available(state.task)) toast(items[item].name + " 완성!");
+    if (journey.task().needs.includes(item) && !installed(item) && available(state.task)) toast(items[item].name + " 완성!");
   } else play([330],.13);
 }
 
@@ -790,6 +793,7 @@ async function openEvening(beforeOpen, onError) {
 }
 
 const commands = {
+  paper12: paperCourse.open,
   evening: () => openEvening(),
   south:()=>openSur(),
   road: openRoad,
@@ -809,6 +813,7 @@ const commands = {
   ...lakeCommands,
   ...estateCommands,
   goal() {
+    if (paperCourse.current()) return paperCourse.open();
     if (atlasEvent()) return openAtlas();
     if (onSnowEvent()) return openSnow();
     if (onSkyEvent()) return openSky();
@@ -818,7 +823,7 @@ const commands = {
     if (onRailTask()) return openRail();
     if (atFinale()) return openFinale();
     if (currentDialog === "journal-page") closeDialog();
-    const task = tasks[state.task];
+    const task = journey.task();
     if (state.task === "album" || (done("ride") && !state.lake)) return taskDialog();
     if (task.room !== state.room) return go(task.room,state.forest?state.task:undefined);
     if (state.abyss?.locker.includes(currentNeed()) && !ready()) return locker7();

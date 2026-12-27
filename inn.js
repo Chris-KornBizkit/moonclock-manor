@@ -20,7 +20,7 @@ function innScene(room,decor,made) {
   if(made(3)) place(a===4?"flagred":"vine3",0,54,21,24);
   if(made(4)) place(crest?b.family+3:grove?"groveCan":coast?"coastShell":post?"mailparcel":"innkey",77,58,19,17);
   if(made(5)&&!made(12)) place(a===2?"toolbox":post?"mailcart":"inncart",5,21,29,27);
-  if(made(6)) place(grove?(seat?"groveBench":"mailsofa"):coast?(seat?"coastChair":"mailsofa"):post?(seat?"mailchair":"mailsofa"):seat?"innchair":"innsofa",61,20,37,18);
+  if(made(6)) place(journey.exhibit(n,a,6)?.[seat]??(grove?(seat?"groveBench":"mailsofa"):coast?(seat?"coastChair":"mailsofa"):post?(seat?"mailchair":"mailsofa"):seat?"innchair":"innsofa"),61,20,37,18);
   if(made(8)&&!made(12)) place(b.family+(a<2?3:a<4?4:5),25,34,50,30);
   if(made(9)&&!made(12)) place(b.partner+3,33,21,21,14);
   if(made(12)){
@@ -36,7 +36,7 @@ function innScene(room,decor,made) {
     if(n===23&&a===1) place("canary",41,39,18,16,"cat-v");
     if(n===29&&a===3) place("marmalade",41,39,18,16,"cat-v");
   }
-  if(made(10)) place(lamp?"lantern":post?"lilybell8":"lantern9",22,20,15,14);
+  if(made(10)) place(journey.exhibit(n,a,10)?.[lamp]??(lamp?"lantern":post?"lilybell8":"lantern9"),22,20,15,14);
   if(made(11)) place(grove?"vine4":post?"mailtree":n===21||a===4?"innpalm":"gardenrose8",0,20,24,19);
   if(s.jobs[a]) place(b.family+6,39,20,21,14);
   if(post&&s.delivered&&a===post.mail.place)place("mailboxred",7,37,16,20);

@@ -521,8 +521,8 @@ function chapterIndex(s = state) {
   return 0;
 }
 function progress(index = chapterIndex()) {
-  const goals = chapters[index].goals;
-  return goals.filter(done).length + " / " + goals.length;
+  const {goals,total}=journey.mansion(state,index+1);
+  return goals + " / " + total;
 }
 function canVisit(room) {
   if (atlasRoom[room]) return wingOpen(room);
@@ -581,7 +581,7 @@ function done(id) {
 }
 const unlocked = task => chapterOf[task] <= chapterIndex() && tasks[task].unlocks.every(done);
 const available = task => unlocked(task) && !done(task);
-const installed = item => state.installed[state.task]?.includes(item);
+const installed = item => state.installed[state.task]?.includes(journey.slot(item));
 const count = item => state.board.filter(id => id === item).length;
 function owns(item) {
   if (atlasEvent() && tasks[state.task].needs.includes(item)) return atlasReady();
@@ -610,15 +610,15 @@ function owns(item) {
 }
 
 function ready() {
-  return tasks[state.task].needs.every(item => installed(item) || owns(item));
+  return journey.task().needs.every(item => installed(item) || owns(item));
 }
 
 function install(item) {
-  if (installed(item) || !owns(item) || !tasks[state.task].needs.includes(item)) return;
+  if (installed(item) || !owns(item) || !journey.task().needs.includes(item)) return;
   const index = state.board.indexOf(item);
   if (index !== -1) state.board[index] = null;
   state.installed[state.task] ??= [];
-  state.installed[state.task].push(item);
+  state.installed[state.task].push(journey.slot(item));
   savedHistory = null;
 }
 
@@ -636,9 +636,10 @@ function visit(room, goal) {
 function finishTask() {
   const key = state.task;
   if (!available(key) || !ready()) return;
-  for (const item of tasks[key].needs) install(item);
+  for (const item of journey.task().needs) install(item);
   state.complete.push(key);
   completedGoals.add(key);
+  journey.joinNext(key);
   if (key === "mail") state.shipment = "collected";
   if (key === "lakeMail") state.lake.mail = "collected";
   if (key === "bellMail") state.hill.mail = "collected";

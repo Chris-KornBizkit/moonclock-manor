@@ -33,8 +33,8 @@ const wingFiles=new Map();
 function wingFile(file){
   if(!wingFiles.has(file)){
     const css=file.endsWith(".css"),el=document.createElement(css?"link":"script");
-    const updated = ["road.js","sur.js","eve.js"].includes(file);
-    const url=file+(file==="cloud-saves.js"?"?v=32":updated?"?v=30":["road.css","eve-data.js","eve.css"].includes(file)?"?v=29":/^(road|sur|eve)/.test(file)?"?v=28":/^finale/.test(file)?"?v=20":"?v=19");
+    const updated = ["cloud-saves.js","road.js","sur.js","eve.js"].includes(file);
+    const url=file+(updated?"?v=33":["road.css","eve-data.js","eve.css"].includes(file)?"?v=29":/^(road|sur|eve)/.test(file)?"?v=28":/^finale/.test(file)?"?v=20":"?v=19");
     if(css){ el.rel="stylesheet"; el.href=url; }
     else el.src=url;
     wingFiles.set(file,new Promise((resolve,reject)=>{
@@ -105,13 +105,13 @@ function atlasInvite(n) {
     "스노볼을 뒤집자 눈송이가 모래로 변해요. 금빛 모래시계에 ‘해가 두 번 지는 날’이라고 새겨져 있어요.":
     foxName()+"의 가방에 금빛 모래시계가 있어요. 윤이 승차권을 펼쳐요. ‘해가 두 번 지는 날, 사막의 역에서.’ 남은 소인은 나중에 모아도 돼요.":previous.ending;
   show(b.extra?"atlas-dialog inn-cover":"atlas-dialog","제"+n+"장 · "+b.title,`<div class="hill-preview ${wingId(n,0)}"></div><p>${text}</p>
-    <div class="item-row">${img("ride"+n)}<strong>${b.ride}</strong>5막 · 65개</div>`,action("vbegin-"+n,b.stops[0].place+"에서 시작"));
+    <div class="item-row">${img("ride"+n)}<strong>${b.ride}</strong>5막 · ${journey.plan(1,n).count}개 목표</div>`,action("vbegin-"+n,b.stops[0].place+"에서 시작"));
 }
 function beginAtlas(n) {
   if(!nextAtlas(n)) return;
   const b=atlasBook(n);
   state[b.store]={
-    answers:Array(10).fill(-1),jobs:Array(5).fill(0),decor:Array(20).fill(0),
+    renewedFrom:1,answers:Array(10).fill(-1),jobs:Array(5).fill(0),decor:Array(20).fill(0),
     moves:[0,1,2,3].map(a=>trialStart(trialSpec(n,a))),routes:[],run:null
   };
   if(b.gate) state[b.store].keepsake=-1;
@@ -127,7 +127,9 @@ function beginAtlas(n) {
   state.task=atlasKey(n,1);
   state.lake.drawer=b.store;
   lastNeed=selected=undoBoard=helping7=null;
-  go(wingId(n,0));openAtlas();
+  go(wingId(n,0));
+  if(n===12) return paperCourse.open();
+  openAtlas();
 }
 function atlasReady(){
   const g=atlasNow(),s=atlasSave(g.book);
@@ -143,6 +145,7 @@ function atlasObjective(){
     (n===100&&end?(s.welcome<0?action("vceremony","개장식"):action("road","시즌 2")):nextAtlas(n+1)?action("vinvite-"+(n+1),(n+1)+"장 시작"):action("vopen",label)));
 }
 function openAtlas(){
+  if(paperCourse.current())return paperCourse.open();
   const g=atlasNow();
   if(!g) return;
   if(state.room!==g.room) go(g.room);
@@ -166,14 +169,15 @@ function atlasPortrait(n) {
 function atlasTalk(g,archive=false) {
   const n=g.book,b=atlasBook(n),s=atlasSave(n),stop=b.stops[g.act],slot=storySlot(g);
   const fav=s.answers[slot];
-  const title=slot===0?b.ride+"에 붙일 별명":slot===9&&b.grove?"화분 표찰에 새길 그림":slot===9&&b.coast?"연주회 표지에 남길 그림":slot===9&&b.post?"우표에 새길 그림":slot===9&&b.inn?"객실 문패에 새길 그림":slot===9?"첫 승객에게 줄 선물":"여행 일지에 간직할 것";
-  const pictures=slot===0?(b.gate?[b.family+4,b.family+6]:b.grove?["groveMole","groveSquirrel"]:b.coast?["coastCrab","coastGull"]:b.post?["mailparcel","mailboxred"]:["starvane","craft204"]):g.step===7?[b.family+Math.min(6,g.act+2),stop.figure]:["guest"+n,g.room];
-  const labels=slot===0?nameOptions(n):g.step===7?[b.chain[Math.min(5,g.act+1)],stop.work[9]]:[b.host+"의 초상",stop.place+" 풍경"];
+  const clue=journey.prompt(g);
+  const title=clue?clue[0]:slot===0?b.ride+"에 붙일 별명":slot===9&&b.grove?"화분 표찰에 새길 그림":slot===9&&b.coast?"연주회 표지에 남길 그림":slot===9&&b.post?"우표에 새길 그림":slot===9&&b.inn?"객실 문패에 새길 그림":slot===9?"첫 승객에게 줄 선물":"여행 일지에 간직할 것";
+  const pictures=clue&&n===13?[["craft123","craft134"],["craft133","craft131"],["craft182","craft135"],["craft324","guest13"],["craft134","calico"]][g.act]:slot===0?(b.gate?[b.family+4,b.family+6]:b.grove?["groveMole","groveSquirrel"]:b.coast?["coastCrab","coastGull"]:b.post?["mailparcel","mailboxred"]:["starvane","craft204"]):g.step===7?[b.family+Math.min(6,g.act+2),stop.figure]:["guest"+n,g.room];
+  const labels=clue?clue.slice(2,4):slot===0?nameOptions(n):g.step===7?[b.chain[Math.min(5,g.act+1)],stop.work[9]]:[b.host+"의 초상",stop.place+" 풍경"];
   const options=labels.map((name,i)=>action("vanswer-"+i,img(pictures[i])+"<b>"+name+"</b>","card7")).join("");
   const result=fav<0?`<b>${title}</b><div class="guide7">${options}</div>`:
     `<div class="item-row">${img(pictures[fav])}<strong>${labels[fav]}</strong>${slot===0?"이름표":"기록"}</div>`;
   const tail=slot===9?`<p>‘${atlasNickname(n)}’ 출발 준비를 마칠 시간이에요.</p>`:"";
-  show("atlas-dialog talk-v",g.title,atlasPortrait(n)+`<p>${g.story}</p>`+tail+result,
+  show("atlas-dialog talk-v",g.title,atlasPortrait(n)+`<p>${g.story}</p>`+tail+(clue?`<p>${clue[fav<0?1:4+fav]}</p>`:"")+result,
     archive?action("vact-"+n+"-"+g.act,"일지로"):fav<0?"":action("vcontinue","이야기 계속"));
 }
 function atlasFinished(g){
@@ -186,19 +190,26 @@ function atlasFinished(g){
       action("close","둘러보기","secondary small")+action("vopen",(g.act+2)+"막 시작","primary small"));
   }
   if(g.n===2) return show("unlock7",b.shop+" 개방",img(b.family+6)+`<p>‘${b.label}’ 서랍에서 새 재료를 꺼내요.</p><p>${b.chain.join(" → ")}</p>`,action("close","확인"));
-  toast(g.kind==="talk"?"일지에 기록했어요.":g.title+" 완료!");
+  toast(g.kind==="talk"?"일지에 기록했어요.":journey.task(g).title+" 완료!");
 }
 function atlasJournal(n,a=atlasStage(n)) {
   const b=atlasBook(n);
-  const list=Object.entries(b.tasks).filter(([,g])=>g.act===a).map(([id,g])=>
-    `<button class="entry ${done(id)?"finished":""}" data-action="vrecord-${n}-${g.n}">${done(id)?icon("check"):available(id)?"✦":icon("lock")}<strong>${g.title}</strong>${g.kind==="talk"?"이야기":g.kind==="trial"?"체험":"복원"}</button>`).join("");
+  const plan=journey.plan(1,n);
+  const originalEnd=(atlasSave(n).renewedFrom??66)-1;
+  const history=Object.entries(b.tasks).filter(([id,g])=>done(id)&&g.n<=originalEnd&&(n===12||plan.grouped.has(g.n-1)));
+  const earlier=history.length?`<details><summary>이전 목표 기록 · ${history.length}개</summary>${history.map(([,g])=>action("vrecord-"+n+"-"+g.n,(g.act+1)+"막 · "+g.title,"line7")).join("")}</details>`:"";
+  const list=Object.entries(b.tasks).filter(([id,g])=>g.act===a&&(id===state.task||!plan.grouped.has(g.n-1))).map(([id,g])=>
+    `<button class="entry ${done(id)?"finished":""}" data-action="vrecord-${n}-${g.n}">${done(id)?icon("check"):available(id)?"✦":icon("lock")}<strong>${journey.task(g).title}</strong>${g.kind==="talk"?"이야기":g.kind==="trial"?"체험":"복원"}</button>`).join("");
+  if(n===12 && !state.voy12.run)return show("journal-page log9","다온의 여행 수첩",journalTabs(n-1)+
+    `<p>강을 거슬러 온 종이학 · ${progress(11)}</p><p>결말 ${state.voy12.paper?.endings.length||0} / 2 · 장인 소인 ${state.voy12.paper?.medals.length||0} / 3</p>`+
+    action("paper12","다온의 편지 펼치기","line7")+earlier,action("valbum-12","여행 수첩"));
   show("journal-page log9","저택 일지",journalTabs(n-1)+`<p>${n}장 · ${b.title}　<b>${progress(n-1)}</b></p>`+
     segmented(b.stops.map((_,i)=>["vact-"+n+"-"+i,(i+1)+"막"]),"vact-"+n+"-"+a)+`<p><b>${b.stops[a].heading}</b></p>`+
-    (nextAtlas(n+1)?action("vinvite-"+(n+1),(n+1)+"장 시작 · "+wingIntro(n+1).title,"line7"):"")+list,
+    (nextAtlas(n+1)?action("vinvite-"+(n+1),(n+1)+"장 시작 · "+wingIntro(n+1).title,"line7"):"")+list+earlier,
     action("valbum-"+n,"여행 수첩","secondary small")+action("goal","현재 목표","primary small"));
 }
 function atlasRecord(n,i) {
-  const key=atlasKey(n,i),g=atlasTasks[key];
+  const key=atlasKey(n,i),g=journey.task(atlasTasks[key]);
   if(available(key)) return run("entry-"+key);
   if(!done(key)) return show("locked",g.title,"<p>‘"+tasks[g.unlocks[0]].title+"’ 다음에 열려요.</p>",action("book-"+(n-1),"일지로"));
   if(i===65) return atlasDepart(n);
@@ -217,14 +228,14 @@ function wingScene(room,decor,preview=0){
   if(made(3)) put((n+a)%2?"flagred":"flagblue",5,58,18,18);
   if(made(4)) put(mark?"craft204":"starvane",76,58,17,16);
   if(made(5)&&!made(12)) put(a%2?"parcel5":"toolbox",2,20,26,19);
-  if(made(6)) put(seat?"benchgreen9":"benchred9",a===4?62:54,20,a===4?37:45,a===4?17:23);
+  if(made(6)) put(journey.exhibit(n,a,6)?.[seat]??(seat?"benchgreen9":"benchred9"),a===4?62:54,20,a===4?37:45,a===4?17:23);
   if(made(8)&&!made(12)) put(b.family+(a<2?3:a<4?4:5),25,31,49,35);
   if(made(9)&&!made(12)) put(a===4?"gear4":b.partner+3,19,20,19,14);
   if(made(12)) {
     const wide=a===4;
     put(stop.figure,wide?4:16,wide?35:32,wide?92:68,wide?37:38,(finish?"opal-v ":"")+(wide&&atlasEnd(n)?"float-v":""));
   }
-  if(made(10)) put(light?"lantern":"lantern9",19,21,17,14);
+  if(made(10)) put(journey.exhibit(n,a,10)?.[light]??(light?"lantern":"lantern9"),19,21,17,14);
   if(made(11)) put(["gardenrose8","gardenmint8","vine3","petal4","gardenrose8"][a],0,21,21,18);
   if(s.jobs[a]) put(b.family+6,38,20,21,15);
   if(n===13&&a===3&&made(7)) put("calico",47,25,18,14,"cat-v");
@@ -247,7 +258,7 @@ function wingStyles(n) {
   const result=b.stops.map(({place},a)=>{
     const buttons=Object.entries(atlasStyles).map(([step,[label]])=>{
       const i=a*13+Number(step);
-      return atlasBuilt(n,i)?action("vstyle-"+n+"-"+i,label,"secondary small"):"";
+      return atlasBuilt(n,i)?action("vstyle-"+n+"-"+i,journey.style(atlasTasks[atlasKey(n,i)])?.[0]??label,"secondary small"):"";
     }).join("");
     return buttons?"<h3>"+place+"</h3>"+buttons:"";
   }).join("");
@@ -259,9 +270,9 @@ function wingStyle(g,build=false,pick){
   const temp=atlasSave(g.book).decor.slice();
   if(pick!==undefined) temp[index]=pick;
   wingDraft={g,build,index,pick:temp[index]};
-  const [label,...values]=(atlasBook(g.book).gate?gateStyles:atlasBook(g.book).grove?groveStyles:atlasBook(g.book).coast?coastStyles:atlasBook(g.book).post?postStyles:atlasBook(g.book).inn?innStyles:atlasStyles)[g.step];
+  const [label,...values]=journey.style(g)??(atlasBook(g.book).gate?gateStyles:atlasBook(g.book).grove?groveStyles:atlasBook(g.book).coast?coastStyles:atlasBook(g.book).post?postStyles:atlasBook(g.book).inn?innStyles:atlasStyles)[g.step];
   const buttons=values.map((text,i)=>`<button aria-pressed="${temp[index]===i}" data-action="vpaint-${i}">${text}</button>`).join("");
-  show("wing-style",g.title,`<div class="hill-preview sample7">${wingScene(g.room,temp,g.n)}</div><div class="choice"><strong>${label}</strong><div>${buttons}</div></div>`,
+  show("wing-style",journey.task(g).title,`<div class="hill-preview sample7">${wingScene(g.room,temp,g.n)}</div><div class="choice"><strong>${label}</strong><div>${buttons}</div></div>`,
     action("vkeep",build?"완성하기":"저장하기"));
 }
 function wingKeep(){
@@ -277,7 +288,7 @@ function atlasJobs(n){
   const rows=b.stops.map((stop,a)=>{
     const unlocked=atlasBuilt(n,a*13+5),complete=s.jobs[a];
     const id=stop.gift,canGive=owns(id)||state.abyss.locker.includes(id);
-    const desc=!unlocked?(a+1)+"막 5번째 목표 뒤에 열려요":complete?"창고 +1칸":items[id].name;
+    const desc=!unlocked?(a+1)+"막 전반부에 열려요":complete?"창고 +1칸":items[id].name;
     return `<div class="item-row favor-v">${img(unlocked?id:"watch9")}<strong>${stop.favor}<small>${desc}</small></strong>`+
       (complete?action("vnote-"+n+"-"+a,"답례","secondary small"):!unlocked?icon("lock"):action((canGive?"vgive-":"recipe-")+(canGive?n+"-"+a:id),canGive?"전달":"만드는 법","primary small"))+"</div>";
   }).join("");
@@ -324,6 +335,7 @@ function atlasAlbum(n,first=false){
   const start=first?`<button type="button" data-action="vista" class="hill-preview ${wingId(n,4)} medal-v vista-reward">${img("ride"+n)}<b>저택 전경 보기 ›</b></button>`:"";
   show((b.extra)&&first?"atlas-dialog inn-cover":"atlas-dialog",first?n+"장 완성 · "+b.ride:b.label+" 여행 수첩",start+
     `<p>${end?b.ending:b.gate?"첫 코스를 완주하면 다음 문이 열려요. 설계도에 기념패를 달아 보세요.":b.grove?"첫 기념패를 받으면 씨앗 봉투가 열려요. 마음에 드는 품종을 골라 옥상에 심어 보세요.":b.coast?"한 코스를 마치면 소라에 소리가 담겨요. 수첩에서 악보를 맞춰 보세요.":b.post?"한 코스를 마치면 우표첩에 배달할 편지가 나타나요. 다른 코스는 나중에 탈 수 있어요.":b.inn?"한 코스를 완주하면 객실 열쇠가 생겨요. 다른 코스는 언제든 돌아와서 탈 수 있어요.":"첫 운행에서 "+(n-9)+"시를 되찾고 세 코스의 기념패를 모아 보세요."}</p>`+invite+
+    (n===12&&!s.run?action("paper12","다온의 편지 · 두 갈래의 답장","line7"):"")+
     (n===100&&s.welcome>=0?action("road","시즌 2 · 미국 순회","line7"):"")+
     (n===100&&end?action("vceremony",s.welcome<0?"시즌 1 개장식":"시즌 1 엔딩 다시 보기","line7"):"")+
     `<h3>${atlasNickname(n)??b.ride}　${s.routes.length} / 3</h3>`+cards+
@@ -431,6 +443,8 @@ function validAtlas(save,complete,record,unique,index) {
       continue;
     }
     if(!record(s)||n>10&&!built(n-1,65)) return false;
+    if(n===12 && s.paper!==undefined && !paperCourse.valid(s.paper))return false;
+    if(s.renewedFrom!==undefined && (!Number.isInteger(s.renewedFrom)||s.renewedFrom<1||s.renewedFrom>66))return false;
     if(b.inn&&(typeof s.invited!=="boolean"||(s.invited&&!built(n,65)))) return false;
     if(b.grove&&(![-1,0,1].includes(s.plant)||(s.plant!==-1&&!built(n,65)))) return false;
     if(b.gate&&(!Number.isInteger(s.keepsake)||s.keepsake!==-1&&(!Array.isArray(s.routes)||!s.routes.includes(s.keepsake))))return false;

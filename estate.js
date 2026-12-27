@@ -346,14 +346,14 @@ function updateBenchUI() {
   const header = $("#benchHeader");
   if (!toggle || !header) return;
 
-  const task = tasks[state.task];
+  const task = journey.task();
   const ch1Done = state.task === "ride" && done("ride");
   const needId = currentNeed();
   const isReady = ready() && available(state.task);
   const canInstall = !isReady && available(state.task) &&
     task.needs.some(n => items[n].family && owns(n) && !installed(n));
 
-  const finale = atFinale() || onRailTask() || onShowTask() || onTideTask() || onDeepEvent() || onSkyEvent() || onSnowEvent() || atlasEvent();
+  const finale = atFinale() || onRailTask() || onShowTask() || onTideTask() || onDeepEvent() || onSkyEvent() || onSnowEvent() || atlasEvent() || paperCourse.current();
   const iconId = finale ? needId : ch1Done ? (state.design.cups ? "stars" : "berry") : (items[needId]?.family ? needId : "moon");
   const sub = ch1Done || finale ? "자유롭게 합성하기"
     : isReady ? "재료 준비 완료!"
@@ -367,7 +367,7 @@ function updateBenchUI() {
   if (!benchOpen) return;
 
   const needStatus = ch1Done ? "1장 복원 완료"
-    : atlasEvent() ? "작업대를 닫고 여정을 이어 가세요"
+    : atlasEvent() || paperCourse.current() ? "작업대를 닫고 여정을 이어 가세요"
     : onSnowEvent() ? done("frost65")?"9장 개통 완료":"작업대를 닫고 밤기차 이야기를 이어 가세요"
     : onSkyEvent() ? done("bloom60")?"8장 개장 완료":"작업대를 닫고 이야기를 이어 가세요"
     : onDeepEvent() ? done("deep55")?"7장 개장 완료":"작업대를 닫고 탐험을 계속하세요"

@@ -57,7 +57,7 @@ function portrait9(i) {
 function invite9() {
   if (!canStartSnow()) return;
   show("invite9","제9장 · 집으로 오는 밤기차",
-    `<div class="hill-preview snow8"></div><p>‘${airName()}’에서 가져온 빛에 눈송이 하나가 걸렸어요. 유리 너머의 밤기차가 저택의 우편함에 승차권 한 장을 떨어뜨려요.</p><p>5막 · 65개 목표　눈꽃 특급</p>`,
+    `<div class="hill-preview snow8"></div><p>‘${airName()}’에서 가져온 빛에 눈송이 하나가 걸렸어요. 유리 너머의 밤기차가 저택의 우편함에 승차권 한 장을 떨어뜨려요.</p><p>5막 · 50개 목표　눈꽃 특급</p>`,
     action("close","나중에","secondary small")+action("begin9","분류소로 가기","primary small"));
 }
 function begin9() {
@@ -77,10 +77,10 @@ function snowObjective() {
     action(end?"stamps9":"openSnow",`<strong>${end?"눈꽃 특급":g.title}</strong><span>${note}</span>`,"quest-body")+(nextAtlas(10)?action("openSnow",label,"secondary small")+action("vinvite-10","10장 시작"):action("openSnow",label));
 }
 function snowJournal(act=currentSnow()?.act??4) {
-  const entries=Object.entries(snowTasks).filter(([,g])=>g.act===act).map(([id,g])=>
+  const entries=Object.entries(snowTasks).filter(([id,g])=>g.act===act&&(id===state.task||!journey.plan(1,9).grouped.has(g.n-1))).map(([id,g])=>
     `<button class="entry ${done(id)?"finished":""}" data-action="record9-${g.n}">${done(id)?icon("check"):available(id)?"✦":icon("lock")}<strong>${g.title}</strong>${g.kind==="talk"?"대화":g.kind==="trial"?"체험":rooms[g.room]}</button>`).join("");
   show("journal-page log9","저택 일지",journalTabs(8)+`<p>집으로 오는 밤기차　<b>${progress(8)}</b></p>`+
-    segmented(snowActs.map((_,i)=>["act9-"+i,(i+1)+"막"]),"act9-"+act)+`<p><b>${snowActs[act]}</b></p>`+(nextAtlas(10)?action("vinvite-10","10장 시작 · 사막의 역","line7"):"")+entries,
+    segmented(snowActs.map((_,i)=>["act9-"+i,(i+1)+"막"]),"act9-"+act)+`<p><b>${snowActs[act]}</b></p>`+(nextAtlas(10)?action("vinvite-10","10장 시작 · 사막의 역","line7"):"")+entries+journey.log(9,act),
     action("snowGuide","운행 안내","secondary small")+action("goal","현재 목표","primary small"));
 }
 function snowRecord(n) {

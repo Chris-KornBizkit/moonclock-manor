@@ -74,7 +74,7 @@ function invite7() {
   if (!canStartDeep()) return;
   show("deep-invite","제7장 · 바다 아래 잠든 별",
     `<div class="hill-preview depths deep-letter">${img("letter7")}</div>
-     <p>유리병 안에 편지가 한 장 있어요.<br>“일곱 번째 별을 찾거든 내 동생에게 보여 주세요.”</p><p>5막 · 55개 목표　창고와 주민 의뢰가 열려요.</p>`,
+     <p>유리병 안에 편지가 한 장 있어요.<br>“일곱 번째 별을 찾거든 내 동생에게 보여 주세요.”</p><p>5막 · 40개 목표　창고와 주민 의뢰가 열려요.</p>`,
     action("close","나중에","secondary small")+action("begin7","편지 펼치기 · 7장","primary small"));
 }
 function begin7() {
@@ -96,10 +96,10 @@ function deepObjective() {
     (canStartSky()?action("openDeep",label,"secondary small")+action("invite8","8장 시작"):action("openDeep",label));
 }
 function deepJournal(act=currentDeep()?.act??4) {
-  const entries=Object.entries(abyssTasks).filter(([,g])=>g.act===act).map(([id,g])=>
+  const entries=Object.entries(abyssTasks).filter(([id,g])=>g.act===act&&(id===state.task||!journey.plan(1,7).grouped.has(g.n-1))).map(([id,g])=>
     `<button class="entry ${done(id)?"finished":""}" data-action="record7-${g.n}">${done(id)?icon("check"):available(id)?"✦":icon("lock")}<strong>${g.title}</strong>${g.kind==="talk"?"대화":g.kind==="trial"?"체험":rooms[g.room]}</button>`).join("");
   const tabs=segmented(deepActs.map((_,i)=>["act7-"+i,(i+1)+"막"]),"act7-"+act);
-  show("journal-page log7","저택 일지",journalTabs(6)+`<p>바다 아래 잠든 별　<b>${progress(6)}</b></p>${tabs}<p><b>${deepActs[act]}</b></p>`+entries,
+  show("journal-page log7","저택 일지",journalTabs(6)+`<p>바다 아래 잠든 별　<b>${progress(6)}</b></p>${tabs}<p><b>${deepActs[act]}</b></p>`+entries+journey.log(7,act),
     action("deepGuide","탐험 안내","secondary small")+(canStartSky()?action("invite8","8장 시작"):action("goal","현재 목표","primary small")));
 }
 function record7(n) {

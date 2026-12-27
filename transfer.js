@@ -6,6 +6,10 @@ function isManorSave(s) {
   const known = (dict, key) => typeof key === "string" && Object.hasOwn(dict, key);
   const unique = list => Array.isArray(list) && new Set(list).size === list.length;
   if (!record(s) || !Array.isArray(s.complete)) return false;
+  for(const part of [s.sur,s.eve]){
+    if(part?.dispatch!==undefined && (typeof part.dispatch!=="string" ||
+        part.dispatch.length>(part===s.sur?100:150) || /[^01-]/.test(part.dispatch)))return false;
+  }
   const goals = new Set(s.complete);
   const complete = key => goals.has(key);
   const unlockedTask = key => known(tasks,key) && tasks[key].unlocks.every(complete);
@@ -173,11 +177,10 @@ document.querySelector("#saveFile").addEventListener("change", async event => {
       action("readSave","다시 선택"));
   }
   const number = chapterIndex(loaded)+1;
-  const goals = chapters[number-1].goals;
-  const count = goals.filter(key=>loaded.complete.includes(key)).length;
+  const {goals:count,total}=journey.mansion(loaded,number);
   const warning = deviceSaves.slot() ? "현재 기록을 보관하고, 이 파일을 같은 계정의 모든 기기에 적용할까요?" : unreadableSave !== null || $("#titleScreen").hidden ? "이 브라우저의 진행 상황을 파일 내용으로 바꿀까요?" : "여기서 이어서 플레이할까요?";
   show("restore","저장 파일 불러오기",
-    `<p>제${number}장 · ${rooms[loaded.room]} · 목표 ${count} / ${goals.length}</p>${loaded.road ? "<p>시즌 2 · 미국 순회 " + loaded.road.progress + " / " + roadModel.total + "</p>" : ""}${loaded.sur?"<p>시즌 3 · 두 개의 열쇠 "+loaded.sur.progress+" / "+surModel.total+"</p>":""}${loaded.eve?"<p>시즌 4 · 여섯 시, 서울역에서 "+loaded.eve.progress+" / "+eveModel.total+"</p>":""}<p>${warning}</p>`,
+    `<p>제${number}장 · ${rooms[loaded.room]} · 목표 ${count} / ${total}</p>${loaded.road ? "<p>시즌 2 · 미국 순회 " + journey.counter(2,loaded.road.progress) + "</p>" : ""}${loaded.sur?"<p>시즌 3 · 두 개의 열쇠 "+journey.counter(3,loaded.sur.progress)+"</p>":""}${loaded.eve?"<p>시즌 4 · 여섯 시, 서울역에서 "+journey.counter(4,loaded.eve.progress)+"</p>":""}<p>${warning}</p>`,
     action("close","취소","secondary") + '<button class="primary" id="loadConfirmed">불러오기</button>');
   $("#loadConfirmed").onclick = () => {
     try {
