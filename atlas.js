@@ -105,7 +105,7 @@ function atlasInvite(n) {
     "스노볼을 뒤집자 눈송이가 모래로 변해요. 금빛 모래시계에 ‘해가 두 번 지는 날’이라고 새겨져 있어요.":
     foxName()+"의 가방에 금빛 모래시계가 있어요. 윤이 승차권을 펼쳐요. ‘해가 두 번 지는 날, 사막의 역에서.’ 남은 소인은 나중에 모아도 돼요.":previous.ending;
   show(b.extra?"atlas-dialog inn-cover":"atlas-dialog","제"+n+"장 · "+b.title,`<div class="hill-preview ${wingId(n,0)}"></div><p>${text}</p>
-    <div class="item-row">${img("ride"+n)}<strong>${b.ride}</strong>5막 · ${n>=13&&n<=20?"두 결말":journey.plan(1,n).count+"개 목표"}</div>`,action("vbegin-"+n,b.stops[0].place+"에서 시작"));
+    <div class="item-row">${img("ride"+n)}<strong>${b.ride}</strong>5막 · ${n>12&&paperCourse.supports(n)?"두 결말":journey.plan(1,n).count+"개 목표"}</div>`,action("vbegin-"+n,b.stops[0].place+"에서 시작"));
 }
 function beginAtlas(n) {
   if(!nextAtlas(n)) return;
@@ -196,12 +196,12 @@ function atlasJournal(n,a=atlasStage(n)) {
   const b=atlasBook(n);
   const plan=journey.plan(1,n);
   const saved=atlasSave(n);
-  const originalEnd=n>=13&&n<=20?saved.tale?.before??65:(saved.renewedFrom??66)-1;
+  const originalEnd=n>12&&paperCourse.supports(n)?saved.tale?.before??65:(saved.renewedFrom??66)-1;
   const history=Object.entries(b.tasks).filter(([id,g])=>done(id)&&g.n<=originalEnd&&(paperCourse.supports(n)||plan.grouped.has(g.n-1)));
   const earlier=history.length?`<details><summary>이전 목표 기록 · ${history.length}개</summary>${history.map(([,g])=>action("vrecord-"+n+"-"+g.n,(g.act+1)+"막 · "+g.title,"line7")).join("")}</details>`:"";
   const list=Object.entries(b.tasks).filter(([id,g])=>g.act===a&&(id===state.task||!plan.grouped.has(g.n-1))).map(([id,g])=>
     `<button class="entry ${done(id)?"finished":""}" data-action="vrecord-${n}-${g.n}">${done(id)?icon("check"):available(id)?"✦":icon("lock")}<strong>${journey.task(g).title}</strong>${g.kind==="talk"?"이야기":g.kind==="trial"?"체험":"복원"}</button>`).join("");
-  if(n>=13&&n<=20&&!atlasSave(n).run){
+  if(n>12&&paperCourse.supports(n)&&!atlasSave(n).run){
     const p=atlasSave(n).tale;
     return show("journal-page log9",b.host+"의 여행 수첩",journalTabs(n-1)+
       `<p>${b.title} · ${progress(n-1)}</p><p>결말 ${p?.endings.length||0} / 2 · 장인 소인 ${p?.medals.length||0} / 3</p>`+
@@ -343,7 +343,7 @@ function atlasAlbum(n,first=false){
   const start=first?`<button type="button" data-action="vista" class="hill-preview ${wingId(n,4)} medal-v vista-reward">${img("ride"+n)}<b>저택 전경 보기 ›</b></button>`:"";
   show((b.extra)&&first?"atlas-dialog inn-cover":"atlas-dialog",first?n+"장 완성 · "+b.ride:b.label+" 여행 수첩",start+
     `<p>${end?b.ending:b.gate?"첫 코스를 완주하면 다음 문이 열려요. 설계도에 기념패를 달아 보세요.":b.grove?"첫 기념패를 받으면 씨앗 봉투가 열려요. 마음에 드는 품종을 골라 옥상에 심어 보세요.":b.coast?"한 코스를 마치면 소라에 소리가 담겨요. 수첩에서 악보를 맞춰 보세요.":b.post?"한 코스를 마치면 우표첩에 배달할 편지가 나타나요. 다른 코스는 나중에 탈 수 있어요.":b.inn?"한 코스를 완주하면 객실 열쇠가 생겨요. 다른 코스는 언제든 돌아와서 탈 수 있어요.":"첫 운행에서 "+(n-9)+"시를 되찾고 세 코스의 기념패를 모아 보세요."}</p>`+invite+
-    (n>=13&&n<=20&&!s.run?action("vstory-"+n,b.host+"의 편지 · 결말 "+(s.tale?.endings.length||0)+" / 2","line7"):"")+
+    (n>12&&paperCourse.supports(n)&&!s.run?action("vstory-"+n,b.host+"의 편지 · 결말 "+(s.tale?.endings.length||0)+" / 2","line7"):"")+
     (n===12&&!s.run?action("vstory-12","다온의 편지 · 두 갈래의 답장","line7"):"")+
     (n===100&&s.welcome>=0?action("road","시즌 2 · 미국 순회","line7"):"")+
     (n===100&&end?action("vceremony",s.welcome<0?"시즌 1 개장식":"시즌 1 엔딩 다시 보기","line7"):"")+
@@ -453,7 +453,7 @@ function validAtlas(save,complete,record,unique,index) {
       continue;
     }
     if(!record(s)||n>10&&!built(n-1,65)) return false;
-    if(s.tale!==undefined && (n<13||n>20||!paperCourse.valid(s.tale,n)))return false;
+    if(s.tale!==undefined && (n<13||!paperCourse.valid(s.tale,n)))return false;
     if(n===12 && s.paper!==undefined && !paperCourse.valid(s.paper))return false;
     if(s.renewedFrom!==undefined && (!Number.isInteger(s.renewedFrom)||s.renewedFrom<1||s.renewedFrom>66))return false;
     if(b.inn&&(typeof s.invited!=="boolean"||(s.invited&&!built(n,65)))) return false;

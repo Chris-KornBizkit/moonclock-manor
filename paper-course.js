@@ -7,7 +7,7 @@ window.paperCourse = (() => {
   const routeNames = ["invite","dinner"];
   const tokens = new Set("leaf paper pattern fold wing bird thread bow petal flower ink bottle feather pen script sealed bead wax stamp card invite veg dew water broth pot ore spoon pair meal swatch wrap dinner".split(" "));
   const acts = ["종이학과 매듭 편지","사라진 네 글자","단풍 물레방아","다온의 답장","종이학 비행탑"];
-  const supports = n => Number.isInteger(n) && n>=12 && n<=20;
+  const supports = n => Number.isInteger(n) && n>=12 && n<=30;
   const current = () => {
     const n=atlasNow()?.book;
     return supports(n) && !atlasEnd(n) && !atlasSave(n).run;
@@ -49,10 +49,12 @@ window.paperCourse = (() => {
     const el=frame=document.createElement("iframe");
     el.title=n+"장 · "+atlasBook(n).title;
     el.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;background:#112c2c;z-index:9999";
-    const files=n===12?["atelier","paper"]:["atelier","tales","challenges","episodes"];
+    const pack=n<=20?["tales","challenges"]:["east-art","inn-tales","inn-puzzles"];
+    const files=n===12?["atelier","paper"]:["atelier","story-engine",...pack,"episodes"];
     el.srcdoc='<!doctype html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="paper.css?v=33">'+
-      (n===12?"":'<link rel="stylesheet" href="episodes.css?v=34">')+
-      '</head><body>'+files.map(id=>'<script src="'+id+'.js?v=34"></script>').join("")+'</body></html>';
+      (n===12?"":'<link rel="stylesheet" href="episodes.css?v=35">')+
+      (n>=21?'<link rel="stylesheet" href="east.css?v=35">':"")+
+      '</head><body>'+files.map(id=>'<script src="'+id+'.js?v=35"></script>').join("")+'</body></html>';
     el.onload=()=>{
       if(frame===el&&!el.contentDocument.querySelector("#panel > *")){
         leave(el.contentWindow,false);
@@ -66,7 +68,9 @@ window.paperCourse = (() => {
     if(!ownsFrame(w))throw Error("No active workshop");
     const b=atlasBook(book);
     return {n:book,title:b.title,host:b.host,ride:b.ride,places:b.stops.map(s=>s.place),
-      motion:state.motion, memories:Array.from({length:7},(_,i)=>atlasSave(13+i)?.tale?.endings[0]||"")};
+      motion:state.motion,
+      collection:b.inn?Array.from({length:10},(_,i)=>[...(atlasSave(21+i)?.tale?.endings||[])]):null,
+      memories:Array.from({length:book>=21?9:7},(_,i)=>atlasSave((book>=21?21:13)+i)?.tale?.endings[0]||"")};
   }
   function start(w,defaults){
     if(!ownsFrame(w))throw Error("No active workshop");
@@ -87,7 +91,7 @@ window.paperCourse = (() => {
       case "balance":return heatHint(d,[]);
       case "picture":return [0,0,0,0];
       case "pairs":case "order":return d.target.map((_,i)=>i).sort((x,y)=>d.target[x]-d.target[y]);
-      case "stars":case "repeat":return d.target.slice();
+      case "weave":case "measure":case "stars":case "repeat":return d.target.slice();
       default:throw Error("Unknown album puzzle");
     }
   }

@@ -80,7 +80,7 @@ function draw(){
     tale.scenes.map((_,j)=>'<i class="'+(j<i||j===i&&done?"done":j===i?"now":"")+'"></i>').join("");
   $("progress").setAttribute("aria-label",(i+1)+" / 5");
   $("scene").classList.toggle("final",i===4);
-  $("feature").innerHTML=pic(done&&isBench()?catalog[goals().at(-1)][1]:art);
+  $("feature").innerHTML=pic(num>=21&&i===4&&game.choice?"east"+num+game.choice:done&&isBench()?catalog[goals().at(-1)][1]:art);
   const quote=done?(i===4?info.ride+"의 첫 운행을 기억해 주세요.":title(i+1)+"에서 다음 이야기가 이어져요."):variant(line);
   $("speech").innerHTML='<div class="avatar">'+pic("guest"+num)+'</div><div><b>'+info.host+'</b>'+quote+'</div>';
   if(done)return outcome();
@@ -108,19 +108,36 @@ function outcome(){
   header(final?variant(tale.ends):title(i),final?num+"장 완주 · 결말 "+game.endings.length+" / 2":"단서 0"+(i+1)+" · 수첩에 기록했어요");
   const art=isBench()?goals().map(item).join(""):pic(current()[4]);
   const story=final?'<div class="frame finale">'+pic("ride"+num)+'</div>':art;
-  const controls=final?'<div class="prize">'+pic(num===20?"innkey":tales[num+1].scenes[0][4])+'<span>'+tale.hook+'</span></div>'+
+  const controls=final?'<div class="prize">'+pic(tale.gift??(num===20?"innkey":tales[num+1].scenes[0][4]))+'<span>'+tale.hook+'</span></div>'+
     button("return",num+"장 완성 · 저택으로")+button("again","다른 결말 도전","btn")+
     '<div class="toolbar">'+small("journal","여행 수첩","journal")+small("replay","첫 장면부터","redo")+'</div>':
     button("next",info.places[i+1]+"에 가기","btn go","right");
   $("panel").innerHTML='<div class="outcome">'+stamp+'<div class="readout">'+story+'<p>'+variant(current()[3])+'</p></div>'+controls+'</div>';
 }
+function collectionLink(){
+  if(!info.collection)return "";
+  const count=info.collection.reduce((sum,row,i)=>sum+(i+21===num?game.endings:row).length,0);
+  return button("collection","동관 기념품장　"+count+" / 20","btn");
+}
+function collection(){
+  const shelves=info.collection.map((row,i)=>{
+    const n=21+i,won=n===num?game.endings:row;
+    const boxes=["a","b"].map((side,j)=>{
+      const found=won.includes(side);
+      return '<div class="souvenir">'+(found?pic("east"+n+side)+'<b>'+tales[n].ends[j]+'</b>':'<span>◇</span><b>아직 없는 기념품</b>')+'</div>';
+    });
+    return '<div class="shelf"><strong>'+n+'장</strong>'+boxes.join("")+'</div>';
+  });
+  pop("동관 기념품장",'<p class="note">한 결말마다 기념품을 하나씩 모아요. 저택 일지에서 완주한 장을 열면 다른 결말도 볼 수 있어요.</p>'+shelves.join("")+button("journal","여행 수첩으로"));
+}
 function journal(){
   const rows=tale.scenes.map((s,i)=>{
+    const badge=num>=21&&i===branch&&game.choice?kits[game.choice].win[1]:spot(i);
     const known=i<game.stage||i===game.stage&&game.solved;
     const note=known?variant(s[3]):i===game.stage?"지금 이곳":"아직 열리지 않은 장소";
-    return '<div class="logitem">'+pic(spot(i))+'<div><b>0'+(i+1)+'　'+s[1]+'</b><small>'+note+'</small></div></div>';
+    return '<div class="logitem">'+pic(badge)+'<div><b>0'+(i+1)+'　'+s[1]+'</b><small>'+note+'</small></div></div>';
   });
-  pop(info.host+"의 여행 수첩",rows.join("")+'<p class="note">결말 '+game.endings.length+' / 2　'+
+  pop(info.host+"의 여행 수첩",collectionLink()+rows.join("")+'<p class="note">결말 '+game.endings.length+' / 2　'+
     game.endings.map(k=>tale.ends[Number(k==="b")]).join(" · ")+'</p><p class="footnote">장인 소인 '+game.medals.length+" / 3　"+
     game.medals.map(k=>k==="start"?title(workshopIndex):tale.options[Number(k==="b")]).join(" · ")+'</p>'+button("dismiss","돌아가기"));
 }
@@ -131,7 +148,7 @@ function puzzleView(){
   hint(game.moves.length?"다음 수를 골라요.":"막히면 힌트로 다음 수를 볼 수 있어요.");
 }
 function playMove(i){
-  if(puzzle.song)return beep(0,.52,[523.25,659.25,783.99,880][i]);
+  if(puzzle?.song)return beep(0,.52,[523.25,659.25,783.99,880][i]);
   if(current()[0]==="signal")return beep(3,i ? .7 : .19);
   beep(challenges.tone(i));
 }
@@ -173,7 +190,7 @@ async function listen(){
     el.classList.remove("lit");
     await new Promise(resolve=>setTimeout(resolve,130));
   }
-  if(musicId===id){playing=false;hint("들린 순서대로 눌러요. 필요하면 다시 들을 수 있어요.")}
+  if(musicId===id){playing=false;hint(puzzle.afterSong||"들린 순서대로 눌러요. 필요하면 다시 들을 수 있어요.")}
 }
 function chime(){
   const id=musicId;
@@ -188,6 +205,7 @@ function act(v){
   if(k==="exit"||k==="return")return bridge.leave(window,k==="return");
   if(k==="dismiss")return $("modal").close();
   if(k==="journal")return journal();
+  if(k==="collection"&&info.collection)return collection();
   if(k==="sound"){game.mute=!game.mute;record();nav();beep();return popUp(game.mute?"소리 끔":"소리 켬")}
   if(k==="help")return pop("여행 안내",'<p class="note">다섯 장소에서 수수께끼를 풀고 답장을 만들어요. 저택의 재료는 소모되지 않아요. 퍼즐은 한 수씩 되돌릴 수 있고 맞춘 기록은 자동 저장돼요.</p><p class="note">합성은 두 재료를 차례로 누르거나 끌어 겹쳐요. 조합법에서 재료를 확인하세요. 완주한 뒤 다른 결말도 모을 수 있어요.</p>'+button("dismiss","계속하기"));
   if(k==="next"&&game.solved&&game.stage<4)return next(game.stage+1);

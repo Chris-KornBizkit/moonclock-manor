@@ -2,6 +2,7 @@
 
 // Scenes follow the five original locations. Each workbench has two six-piece
 // halves. A pair with '+' mixes unlike items. Otherwise it needs two copies.
+const firstBook=13;
 const tales={
   13:{
     ink:"#553578",glow:"#f4c7ff",
@@ -180,34 +181,3 @@ const benchPaths=[
   "0415893276ba 736201ba8945 ba7632849501",
   "3201457b6a89 894501ba7632 013276ba8945",
 ];
-
-function prepareKits(n,book){
-  const kits={},layouts={},ateliers={},recipes={};
-  for(const [index,lines] of book.kits.entries()){
-    const key=["start","a","b"][index];
-    const labels=kits[key]={},pairs=recipes[key]=[],board=Array(12);
-    const path=Array.from(benchPaths[n-13].split(" ")[index],x=>parseInt(x,12));
-    const item=(token,source)=>{
-      const [image,name]=source.split(":");
-      labels[token]=[name,image];
-      return token;
-    };
-    for(const [k,side] of ["L","R"].entries()){
-      const words=lines[k].split(" ");
-      for(let row=0;row<3;row++){
-        const [a,b]=words[2*row].split("+");
-        const one=item(side+row,a);
-        const two=b?item(side+(8+row),b):one;
-        pairs.push([one,two,item(side+(row+3),words[row*2+1])]);
-        const offset=k*6+row*2;
-        board[path[offset]]=one;board[path[offset+1]]=two;
-      }
-      pairs.push([side+3,side+4,item(side+6,words[6])],[side+6,side+5,item(side+7,words[7])]);
-    }
-    if(index)pairs.push(["L7","R7",item("win",lines[2])]);
-    const pin=path[(n+index)%2?5:11];
-    ateliers[key]={board,spots:index?{[pin]:"win"}:{[path[5]]:"L7",[path[11]]:"R7"}};
-    layouts[key]=board.map((_,j)=>board[(j*5+n+index*3)%12]).join(" ");
-  }
-  return {kits,layouts,ateliers,recipes};
-}

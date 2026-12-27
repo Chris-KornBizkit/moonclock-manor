@@ -8,7 +8,7 @@ const vm = require("node:vm");
 const context=vm.createContext({assert,window:{}});
 const run=code=>vm.runInContext(code,context);
 for(const name of ["abyss-data","sky-data","snow-data","atlas-stories","inn-stories","post-stories",
-  "atlas-data","chapter","atlas-trials","atlas","coast","finale","coast-stories","grove-stories",
+  "atlas-data","chapter","atlas-trials","atlas","inn","coast","finale","coast-stories","grove-stories",
   "mirror-stories","weather-stories","hearth-stories","jubilee-stories","road-model","sur-model","eve-model","journey","paper-course","sur-story","eve-data"]){
   const file=name+".js";
   vm.runInContext(fs.readFileSync(path.resolve(__dirname,"..",file),"utf8"),context,{filename:file});
@@ -66,7 +66,7 @@ assert(!paperCourse.valid({...draft,board:Array(12).fill("constructor")}));
 const storyDraft={...draft,board:Array(12).fill(null),moves:[],percent:0,before:0};
 assert(!paperCourse.valid({...storyDraft,moves:[-1]},13));
 assert(!paperCourse.valid({...storyDraft,board:Array(12).fill("constructor")},13));
-for(let n=12;n<=20;n++)for(const offset of [1,5,15,33,45,56,65]){
+for(let n=12;n<=30;n++)for(const offset of [1,5,15,33,45,56,65]){
   const task=atlasKey(n,offset);
   const previous=chapters[n-1].goals.slice(0,offset-1);
   const installed=tasks[task].kind==="craft"?{[task]:[tasks[task].needs[0]]}:{};
@@ -75,6 +75,7 @@ for(let n=12;n<=20;n++)for(const offset of [1,5,15,33,45,56,65]){
     decor:Array(20).fill(0),jobs:Array(5).fill(0),routes:[],run:null,
     moves:[0,1,2,3].map(a=>trialStart(trialSpec(n,a)))
   };
+  if(n>=21)record.invited=false;
   const old=record.answers.slice();
   state={board:["wood3"],abyss:{locker:["gear3"]},[chapters[n-1].store]:record,task,
     complete:previous.slice(),installed,sound:true};
@@ -101,9 +102,11 @@ for(let n=12;n<=20;n++)for(const offset of [1,5,15,33,45,56,65]){
   if(installed[task])assert.deepEqual(installed[task],tasks[task].needs);
   assert.equal(state.task,atlasKey(n,65));
   assert.equal(window.serialized.complete.length,65);
+  if(n>=21){assert.equal(record.invited,false);record.invited=true;}
   const again=JSON.stringify(record.routes);
   assert(paperCourse.store(window.child,JSON.stringify({...p,stage:4,choice:n===12?"dinner":"b"})));
   assert.equal(again,JSON.stringify(record.routes));
+  if(n>=21)assert.equal(record.invited,true);
   assert.equal(state.complete.length,65);
   paperCourse.leave(window.child,false);
 }
@@ -170,4 +173,4 @@ for(const [k,M,count] of [[2,roadModel,4280],[3,surModel,3340],[4,eveModel,5350]
   assert.equal(journey.travel(k,M.total).total,seen);
 }
 `);
-console.log("Journey pacing passed across 450 chapters, including 63 legacy workshop saves, recipe gates, alternate merges, old jobs and finales.");
+console.log("Journey pacing passed across 450 chapters, including 133 legacy workshop saves, recipe gates, alternate merges, old jobs and finales.");
