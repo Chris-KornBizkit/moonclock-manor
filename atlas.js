@@ -105,7 +105,7 @@ function atlasInvite(n) {
     "스노볼을 뒤집자 눈송이가 모래로 변해요. 금빛 모래시계에 ‘해가 두 번 지는 날’이라고 새겨져 있어요.":
     foxName()+"의 가방에 금빛 모래시계가 있어요. 윤이 승차권을 펼쳐요. ‘해가 두 번 지는 날, 사막의 역에서.’ 남은 소인은 나중에 모아도 돼요.":previous.ending;
   show(b.extra?"atlas-dialog inn-cover":"atlas-dialog","제"+n+"장 · "+b.title,`<div class="hill-preview ${wingId(n,0)}"></div><p>${text}</p>
-    <div class="item-row">${img("ride"+n)}<strong>${b.ride}</strong>5막 · ${n>12&&paperCourse.supports(n)?"두 결말":journey.plan(1,n).count+"개 목표"}</div>`,action("vbegin-"+n,b.stops[0].place+"에서 시작"));
+    <div class="item-row">${img("ride"+n)}<strong>${b.ride}</strong>5막 · ${n>12&&paperCourse.supports(n)?"두 결말":journey.plan(1,n).count+"개 목표"}</div>`,(n===15?action("southOffer","41장 바로 가기","secondary small"):"")+action("vbegin-"+n,b.stops[0].place+"에서 시작"));
 }
 function newAtlasRecord(n) {
   const b=atlasBook(n),entry={

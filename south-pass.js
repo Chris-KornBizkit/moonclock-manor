@@ -1,13 +1,17 @@
 "use strict";
 
-// A player may choose the original merge route on the device holding the save.
-// Never advance a save just because a URL was opened or an account was loaded.
+// The dedicated top-level link enters the merge route immediately. Ordinary
+// visits and account changes on the main game page keep their original pace.
 const southPass = (() => {
-  const requested = new URLSearchParams(location.search).get("start")==="41";
+  const requested = window.top===window && new URLSearchParams(location.search).get("start")==="41";
+  function clearRequest(){
+    if(!requested)return;
+    try { history.replaceState(null,"",location.pathname); } catch { /* file preview */ }
+  }
   const eligible = () => {
     const n=chapterIndex()+1;
     return (n===14 && atlasEnd(14) || n===15 && !atlasEnd(15)) &&
-      !atlasSave(n).run && !state.voy16 && !state.voy41;
+      !state.voy16 && !state.voy41;
   };
   const key = id => saveKey+".beforeSouth."+(deviceSaves.slot()?.id || "guest")+"."+id;
   function original(){
@@ -71,6 +75,7 @@ const southPass = (() => {
       mute:prior?.mute??mute,tips:prior?.tips??0,before:65,percent:100
     };
     s.jobs.fill(1);
+    s.run=null;
     if(atlasBook(n).inn)s.invited=true;
     if(atlasBook(n).post)s.delivered=true;
     delete s.skippedFrom;
@@ -92,9 +97,9 @@ const southPass = (() => {
     state=next;
     render();
   }
-  async function start(){
-    if(currentDialog!=="south-offer"||!popup.open||!eligible())return;
-    const owner=state,slot=deviceSaves.slot();
+  async function start(direct=false){
+    if(!eligible()||(!direct && (currentDialog!=="south-offer"||!popup.open)))return;
+    const owner=state,slot=deviceSaves.slot()?.id;
     show("south-load","소라문을 여는 중","<p>41장의 지도와 저장 기록을 확인하고 있어요.</p>",action("close","취소","secondary"));
     const panel=popup.firstElementChild;
     const ready=await loadWings(41);
@@ -102,7 +107,7 @@ const southPass = (() => {
     if(!ready)return wingLoadError(false);
     let next;
     try{
-      if(state!==owner||!eligible()||deviceSaves.slot()!==slot||unreadableSave!==null||saveFailed||
+      if(state!==owner||!eligible()||deviceSaves.slot()?.id!==slot||unreadableSave!==null||saveFailed||
          !deviceSaves.current()||!isManorSave(state))throw Error("changed");
       const raw=JSON.stringify(state),id=crypto.randomUUID();
       next=prepare(raw,id);
@@ -114,6 +119,7 @@ const southPass = (() => {
       return show("south-error","이동을 멈췄어요","<p>현재 기록을 바꾸지 않았어요. 다른 탭의 진행과 이 기기의 저장 공간을 확인한 뒤 새로고침해 주세요.</p>",
         action("close","닫기","secondary")+action("writeSave","현재 기록 받기"));
     }
+    clearRequest();
     state=next;
     lastNeed=selected=undoBoard=helping7=savedHistory=null;
     closeDialog();
@@ -124,9 +130,13 @@ const southPass = (() => {
   function onLoad(){
     upgradeFirstPass();
     if(!requested||popup.open||unreadableSave!==null)return;
-    if(eligible())return offer();
-    if(state.voy41)return;
-    show("south-info","15장 기록에서 출발해요","<p>14장을 마쳤거나 15장을 진행 중인 기록에서만 이동할 수 있어요. 플레이하던 브라우저나 계정을 확인해 주세요. 탑승 중인 코스가 있다면 먼저 마쳐 주세요.</p>",
+    if(eligible())return start(true);
+    if(state.voy41){
+      clearRequest();
+      if(state.task===atlasKey(41,1))openAtlas();
+      return;
+    }
+    show("south-info","15장 기록에서 출발해요","<p>14장을 마쳤거나 15장을 진행 중인 기록에서만 이동할 수 있어요. 플레이하던 브라우저나 계정을 확인해 주세요.</p>",
       action("close","닫기","secondary")+action("account","기기와 계정"));
   }
   return {onLoad,settings,offer,start,download};

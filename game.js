@@ -793,7 +793,7 @@ async function openEvening(beforeOpen, onError) {
 }
 
 const commands = {
-  southOffer:southPass.offer, southStart:southPass.start, southBackup:southPass.download,
+  southOffer:southPass.offer, southStart:()=>southPass.start(), southBackup:southPass.download,
   paper12: paperCourse.open,
   evening: () => openEvening(),
   south:()=>openSur(),
@@ -1059,8 +1059,8 @@ async function startGame() {
     (document.querySelector("dialog[open]") || document.body).append(notice);
     setTimeout(() => notice.remove(), 8500);
   }
+  await southPass.onLoad();
   gameStarted = true;
-  southPass.onLoad();
   if (typeof cloudSaves !== "undefined") cloudSaves.review();
 }
 startGame();
